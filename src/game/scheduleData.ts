@@ -23,6 +23,7 @@ export interface ClassFacultyDef {
   name: BilingualText;
   role: BilingualText;
   subject: BilingualText;
+  gender: 'male' | 'female';
   portrait?: string;
   appearanceTop: string;
   appearanceBottom: string;
@@ -83,6 +84,7 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     name: { bn: 'Dr. Moumita Mitra', en: 'Dr. Moumita Mitra' },
     role: { bn: 'Asst. Prof. (Bengali)', en: 'Asst. Prof. (Bengali)' },
     subject: { bn: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy', en: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy' },
+    gender: 'female',
     portrait: GAME_ASSETS.portraitProfAparna,
     appearanceTop: '#F5EFE6',
     appearanceBottom: '#9A3412',
@@ -129,6 +131,7 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     name: { bn: 'Mr. Malay Kanti Acharya', en: 'Mr. Malay Kanti Acharya' },
     role: { bn: 'Teacher in Charge (Foundation)', en: 'Teacher in Charge (Foundation)' },
     subject: { bn: '1.1.2 / 1.2.3 · Foundations & Learning', en: '1.1.2 / 1.2.3 · Foundations & Learning' },
+    gender: 'male',
     appearanceTop: '#1E3A5F',
     appearanceBottom: '#334155',
     accent: '#CBD5E1',
@@ -174,6 +177,7 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     name: { bn: 'Mr. Dipak Kumar Manna', en: 'Mr. Dipak Kumar Manna' },
     role: { bn: 'Asst. Prof. (Mathematics)', en: 'Asst. Prof. (Mathematics)' },
     subject: { bn: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT', en: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT' },
+    gender: 'male',
     appearanceTop: '#0369A1',
     appearanceBottom: '#1E293B',
     accent: '#E0F2FE',
@@ -219,6 +223,7 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     name: { bn: 'Mrs. Sonali Paul', en: 'Mrs. Sonali Paul' },
     role: { bn: 'Asst. Prof. (Foundation)', en: 'Asst. Prof. (Foundation)' },
     subject: { bn: '1.4.6 / 1.4.10 · Inclusive Ed. & Society', en: '1.4.6 / 1.4.10 · Inclusive Ed. & Society' },
+    gender: 'female',
     appearanceTop: '#ECFDF5',
     appearanceBottom: '#065F46',
     accent: '#059669',
@@ -264,6 +269,7 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     name: { bn: 'Mr. Debabrata Baishnab', en: 'Mr. Debabrata Baishnab' },
     role: { bn: 'Asst. Prof. (History)', en: 'Asst. Prof. (History)' },
     subject: { bn: '1.2.9 / 1.3.7B · Assessment & History', en: '1.2.9 / 1.3.7B · Assessment & History' },
+    gender: 'male',
     appearanceTop: '#F8FAFC',
     appearanceBottom: '#1E293B',
     accent: '#7C2D12',
@@ -309,6 +315,7 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     name: { bn: 'Mr. Gobinda Santra', en: 'Mr. Gobinda Santra' },
     role: { bn: 'Librarian (Library Science)', en: 'Librarian (Library Science)' },
     subject: { bn: '1.1 EPC1 / 1.1.5 · Reading & Library Science', en: '1.1 EPC1 / 1.1.5 · Reading & Library Science' },
+    gender: 'male',
     appearanceTop: '#0F766E',
     appearanceBottom: '#1E293B',
     accent: '#CCFBF1',
@@ -351,9 +358,50 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
 ];
 
+const TEACHING_FACULTY_IDS = [
+  'dr_moumita',
+  'malay_acharya',
+  'dipak_manna',
+  'sonali_paul',
+  'debabrata_baishnab',
+] as const;
+
+export function getFacultyById(id: string): ClassFacultyDef {
+  return CLASS_FACULTY_POOL.find((f) => f.id === id) || CLASS_FACULTY_POOL[0];
+}
+
+// Each semester rotates teachers across campus rooms, while Librarian (Mr. Gobinda Santra) ALWAYS remains unchanged!
+export function getSemesterRoomFacultyMap(semester: Semester): Record<string, ClassFacultyDef> {
+  const offset = Math.max(0, (semester - 1) % TEACHING_FACULTY_IDS.length);
+  const pick = (slot: number) =>
+    getFacultyById(TEACHING_FACULTY_IDS[(slot + offset) % TEACHING_FACULTY_IDS.length]);
+
+  return {
+    prof_aparna: pick(0),     // Room 101
+    dr_bose: pick(1),         // Psychology Lab
+    mr_roy: pick(2),          // ICT Lab
+    ms_banerjee: pick(3),     // Inclusive Room
+    exam_controller: pick(4), // Exam Hall
+    mrs_dutta: getFacultyById('gobinda_santra'), // Fixed Librarian across all 4 semesters
+  };
+}
+
+export function getSemesterRoomFacultyByRoomId(semester: Semester, roomId: string): ClassFacultyDef | undefined {
+  const map = getSemesterRoomFacultyMap(semester);
+  if (roomId === 'room101') return map.prof_aparna;
+  if (roomId === 'psych_lab') return map.dr_bose;
+  if (roomId === 'ict_lab') return map.mr_roy;
+  if (roomId === 'inclusive_room') return map.ms_banerjee;
+  if (roomId === 'exam_hall') return map.exam_controller;
+  if (roomId === 'library') return map.mrs_dutta;
+  return undefined;
+}
+
 export function pickNextClassTeacher(usedIds: string[], seedOffset = 0): ClassFacultyDef {
-  const unused = CLASS_FACULTY_POOL.filter((f) => !usedIds.includes(f.id));
-  const pool = unused.length > 0 ? unused : CLASS_FACULTY_POOL;
+  // Rotate through teaching faculty (Librarian Mr. Gobinda Santra stays dedicated to the Library)
+  const teachingPool = CLASS_FACULTY_POOL.filter((f) => f.id !== 'gobinda_santra');
+  const unused = teachingPool.filter((f) => !usedIds.includes(f.id));
+  const pool = unused.length > 0 ? unused : teachingPool;
   return pool[Math.abs(seedOffset) % pool.length];
 }
 
@@ -411,6 +459,9 @@ export interface ActivityScenarioDef {
   xpReward: number;
   creditReward: number;
   hintReward: number;
+  speakerNpcId?: string;
+  speakerName?: string;
+  speakerGender?: 'male' | 'female';
 }
 
 // SEMESTER 3 — Government School Internship: Practice Teaching + Co-Curricular Activities
@@ -747,6 +798,9 @@ export const MONSOON_VILLAGE_ACTIVITIES: ActivityScenarioDef[] = [
   {
     id: 'vl_stagnant_water',
     category: 'outreach',
+    speakerNpcId: 'village_head',
+    speakerName: 'Mr. Haripada Mondal',
+    speakerGender: 'male',
     title: { bn: 'Stagnant Water Cleanup', en: 'Stagnant Water Cleanup' },
     location: { bn: 'East Village · Rainwater Lanes', en: 'East Village · Rainwater Lanes' },
     description: {
@@ -776,6 +830,9 @@ export const MONSOON_VILLAGE_ACTIVITIES: ActivityScenarioDef[] = [
   {
     id: 'vl_mosquito_nets',
     category: 'outreach',
+    speakerNpcId: 'asha_didi',
+    speakerName: 'Mrs. Kabita Das',
+    speakerGender: 'female',
     title: { bn: 'Mosquito Net & Safety Camp', en: 'Mosquito Net & Safety Camp' },
     location: { bn: 'Village Health Stall · ASHA Desk', en: 'Village Health Stall · ASHA Desk' },
     description: {
@@ -805,6 +862,9 @@ export const MONSOON_VILLAGE_ACTIVITIES: ActivityScenarioDef[] = [
   {
     id: 'vl_fever_awareness',
     category: 'outreach',
+    speakerNpcId: 'asha_didi',
+    speakerName: 'Mrs. Kabita Das',
+    speakerGender: 'female',
     title: { bn: 'Fever Signs & Clinic Referral', en: 'Fever Signs & Clinic Referral' },
     location: { bn: 'East Village · Community Yard', en: 'East Village · Community Yard' },
     description: {
@@ -834,6 +894,9 @@ export const MONSOON_VILLAGE_ACTIVITIES: ActivityScenarioDef[] = [
   {
     id: 'vl_ors_hygiene',
     category: 'outreach',
+    speakerNpcId: 'village_head',
+    speakerName: 'Mr. Haripada Mondal',
+    speakerGender: 'male',
     title: { bn: 'Safe Water & ORS Drive', en: 'Safe Water & ORS Drive' },
     location: { bn: 'Village Handpump · Monsoon Point', en: 'Village Handpump · Monsoon Point' },
     description: {
@@ -863,6 +926,9 @@ export const MONSOON_VILLAGE_ACTIVITIES: ActivityScenarioDef[] = [
   {
     id: 'vl_awareness_rally',
     category: 'outreach',
+    speakerNpcId: 'village_youth',
+    speakerName: 'Subhajit Roy',
+    speakerGender: 'male',
     title: { bn: 'Rainy-Day Awareness Rally', en: 'Rainy-Day Awareness Rally' },
     location: { bn: 'Village Main Lane', en: 'Village Main Lane' },
     description: {

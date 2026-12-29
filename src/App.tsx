@@ -27,6 +27,7 @@ import {
   MessageCircle,
   Mic,
   Users,
+  Flower2,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import {
@@ -34,8 +35,11 @@ import {
   setAudioMuted,
   setRainAmbience,
   speakLecture,
+  startVandeMataram,
   stopLectureSpeech,
+  stopVandeMataram,
   subscribeSpeechState,
+  subscribeVandeMataramState,
 } from './game/audio';
 import { FESTIVAL_THEMES } from './game/classmatesData';
 import { REWARD_SHOP_ITEMS } from './game/featuresData';
@@ -115,6 +119,8 @@ import {
 import { SheetsExportModal } from './components/SheetsExportModal';
 import { SyllabusModal } from './components/SyllabusModal';
 import { AdminPortal } from './components/AdminPortal';
+import { CulturalFestModal, PTMModal } from './components/EventsAndPTMModals';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
 import { OPTIONAL_COURSES_1411 } from './game/syllabusData';
 import { testFirestoreConnection } from './services/firebaseClient';
 import {
@@ -140,6 +146,8 @@ import {
   EXAM_PASS_RATIO,
   getClassQuestions,
   getRotatedExamQuestions,
+  getSemesterRoomFacultyByRoomId,
+  getSemesterRoomFacultyMap,
   pickNextClassTeacher,
 } from './game/scheduleData';
 
@@ -331,6 +339,7 @@ export default function App() {
   const [nearestNpcId, setNearestNpcId] = useState<string | null>(null);
   const [nearestPeerId, setNearestPeerId] = useState<string | null>(null);
   const [speakingTag, setSpeakingTag] = useState<string>('');
+  const [vmActive, setVmActive] = useState<boolean>(false);
   const [compassInfo, setCompassInfo] = useState<{ label: string; angleDeg: number; distM: number } | null>(null);
   const [breakGameSec, setBreakGameSec] = useState<number>(BREAK_GAME_SECONDS);
   const [classElapsedSec, setClassElapsedSec] = useState<number>(0);
@@ -346,7 +355,13 @@ export default function App() {
   const lastCompassTickRef = useRef<number>(0);
 
   useEffect(() => {
-    return subscribeSpeechState(setSpeakingTag);
+    const unsubSpeech = subscribeSpeechState(setSpeakingTag);
+    const unsubVm = subscribeVandeMataramState(setVmActive);
+    return () => {
+      unsubSpeech();
+      unsubVm();
+      stopVandeMataram();
+    };
   }, []);
 
   useEffect(() => {
@@ -450,8 +465,10 @@ export default function App() {
   const completedRoomsRef = useRef(completedRooms);
   completedRoomsRef.current = completedRooms;
 
-  // Dynamically position active quest faculty & rotating Room 101 class teacher
+  // Dynamically rotate faculty per semester (keeping Librarian Mr. Gobinda Santra fixed!) & active Room 101 class teacher
   const liveNpcs = useMemo(() => {
+    const activeSem = (save?.currentSemester || 1) as Semester;
+    const semFacultyMap = getSemesterRoomFacultyMap(activeSem);
     const isClassOn = save?.bellPhase === 'class_active';
     const classTeacher = isClassOn
       ? CLASS_FACULTY_POOL.find((f) => f.id === save?.currentClassTeacherId) || CLASS_FACULTY_POOL[0]
@@ -478,17 +495,36 @@ export default function App() {
           },
         };
       }
-      if (activeQuest && npc.id === activeQuest.npcId && npc.roomId !== activeQuest.roomId) {
+      // Rotate teachers across rooms for each semester (Librarian mrs_dutta always stays Mr. Gobinda Santra)
+      const assigned = semFacultyMap[npc.id];
+      let nextNpc = npc;
+      if (assigned && npc.id !== 'mrs_dutta') {
+        nextNpc = {
+          ...npc,
+          name: assigned.name,
+          role: assigned.role,
+          portrait: assigned.portrait,
+          appearance: {
+            ...npc.appearance,
+            top: assigned.appearanceTop,
+            bottom: assigned.appearanceBottom,
+            accent: assigned.accent,
+            outfit: assigned.outfit,
+            hairStyle: assigned.hairStyle,
+          },
+        };
+      }
+      if (activeQuest && nextNpc.id === activeQuest.npcId && nextNpc.roomId !== activeQuest.roomId) {
         if (activeQuest.roomId === 'room102') {
-          return { ...npc, roomId: 'room102', x: 1840, y: 208, facing: 'down' as Direction };
+          return { ...nextNpc, roomId: 'room102', x: 1840, y: 208, facing: 'down' as Direction };
         }
         if (activeQuest.roomId === 'micro_studio') {
-          return { ...npc, roomId: 'micro_studio', x: 2190, y: 790, facing: 'down' as Direction };
+          return { ...nextNpc, roomId: 'micro_studio', x: 2190, y: 790, facing: 'down' as Direction };
         }
       }
-      return npc;
+      return nextNpc;
     });
-  }, [activeQuest, save?.bellPhase, save?.currentClassTeacherId]);
+  }, [activeQuest, save?.bellPhase, save?.currentClassTeacherId, save?.currentSemester]);
 
   const liveNpcsRef = useRef(liveNpcs);
   liveNpcsRef.current = liveNpcs;
@@ -612,19 +648,23 @@ export default function App() {
           teacher.lecture.unitSummary[lang],
           ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
         ].join(' ');
-        speakLecture(narration, `room_live_${teacher.id}`, lang);
+        speakLecture(narration, `room_live_${teacher.id}`, lang, teacher.gender);
       }
       return;
     }
 
     if (roomLecture && modal.type === 'none') {
-      const playKey = `rm_${curRoom}_${save.language}`;
+      const sem = (save.currentSemester || 1) as Semester;
+      const roomFaculty = getSemesterRoomFacultyByRoomId(sem, curRoom);
+      const voiceGender = roomFaculty ? roomFaculty.gender : roomLecture.voiceGender;
+      const playKey = `rm_${curRoom}_s${sem}_${save.language}`;
       if (roomLectureAutoPlayedKeyRef.current !== playKey) {
         roomLectureAutoPlayedKeyRef.current = playKey;
         speakLecture(
           `${roomLecture.title}. ${roomLecture.narration[save.language]}`,
           `room_lecture_${curRoom}`,
-          save.language
+          save.language,
+          voiceGender
         );
       }
     }
@@ -828,7 +868,7 @@ export default function App() {
         return;
       }
       if (npc.stationAction === 'village_dengue_camp') {
-        setModal({ type: 'monsoon_village' });
+        setModal({ type: 'monsoon_village', speakerNpcId: npc.id });
         return;
       }
 
@@ -1182,6 +1222,18 @@ export default function App() {
       if (closestPeerId !== lastNearestPeerIdRef.current) {
         lastNearestPeerIdRef.current = closestPeerId;
         setNearestPeerId(closestPeerId);
+      }
+
+      // National Flag Vande Mataram soft instrumental (cy_flag center ≈ 1489, 743 in courtyard)
+      const flagDist = Math.hypot(sim.x - 1489, sim.y - 743);
+      const canPlayFlagMusic =
+        sim.roomId === 'courtyard' &&
+        !curSave?.muted &&
+        modalRef.current.type === 'none';
+      if (canPlayFlagMusic && flagDist < 128) {
+        startVandeMataram();
+      } else if (!canPlayFlagMusic || flagDist > 168) {
+        stopVandeMataram();
       }
 
       // Throttled floating direction compass arrow (~6 times/sec)
@@ -2031,6 +2083,7 @@ export default function App() {
               <Award className="w-4 h-4 text-[#5EEAD4]" />
               <span className="hidden xl:inline">Outreach</span>
             </button>
+            <PWAInstallButton compact />
             <button
               type="button"
               onClick={() => setModal({ type: 'sheets' })}
@@ -2241,7 +2294,7 @@ export default function App() {
                         teacher.lecture.unitSummary[lang],
                         ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
                       ].join(' ');
-                      speakLecture(narration, tag, lang);
+                      speakLecture(narration, tag, lang, teacher.gender);
                     }
                   }}
                   className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/95 border border-[#5EEAD4]/70 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
@@ -2257,6 +2310,9 @@ export default function App() {
             }
             const lec = ROOM_AUDIO_LECTURES[save.currentRoomId];
             if (!lec) return null;
+            const sem = (save.currentSemester || 1) as Semester;
+            const roomFaculty = getSemesterRoomFacultyByRoomId(sem, save.currentRoomId);
+            const voiceGender = roomFaculty ? roomFaculty.gender : lec.voiceGender;
             const tag = `room_lecture_${save.currentRoomId}`;
             const isSpeaking = speakingTag === tag;
             return (
@@ -2267,7 +2323,12 @@ export default function App() {
                     if (isSpeaking) {
                       stopLectureSpeech();
                     } else {
-                      speakLecture(`${lec.title}. ${lec.narration[save.language]}`, tag, save.language);
+                      speakLecture(
+                        `${lec.title}. ${lec.narration[save.language]}`,
+                        tag,
+                        save.language,
+                        voiceGender
+                      );
                     }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/92 border border-[#5EEAD4]/60 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
@@ -2291,7 +2352,35 @@ export default function App() {
             );
           })()}
 
-        {/* Contextual Quick Action Pills for Canteen & Exam Hall */}
+        {/* Soft Vande Mataram Instrumental Indicator near National Flag */}
+        {modal.type === 'none' && vmActive && (
+          <div className="pointer-events-none self-start inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/92 border border-[#FDBA74]/80 px-3 py-1 text-[11px] font-bold text-[#FEF3C7] shadow-md">
+            <Volume2 className="w-3.5 h-3.5 animate-pulse text-[#FDE68A]" />
+            <span>♪ Vande Mataram · National Flag</span>
+          </div>
+        )}
+
+        {/* Contextual Quick Action Pills for Courtyard Events, Canteen & Exam Hall */}
+        {modal.type === 'none' && save.currentRoomId === 'courtyard' && (
+          <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'cultural_fest' })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/95 border border-[#FDE68A]/80 px-2.5 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
+            >
+              <Flower2 className="w-3.5 h-3.5 text-[#FDE68A]" />
+              Puja & Fest
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'ptm' })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D]/95 border border-[#86EFAC]/80 px-2.5 py-1 text-[11px] font-bold text-[#DCFCE7] cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5 text-[#BBF7D0]" />
+              PTM Roleplay
+            </button>
+          </div>
+        )}
         {modal.type === 'none' && save.currentRoomId === 'canteen' && (
           <button
             type="button"
@@ -2532,6 +2621,8 @@ export default function App() {
       {modal.type === 'monsoon_village' && (
         <MonsoonVillageModal
           language={save.language}
+          playerGender={save.gender}
+          speakerNpcId={modal.speakerNpcId}
           doneIds={save.villageMissionsDone || []}
           onCompleteMission={(item) => {
             const firstTimeNow = !(save.villageMissionsDone || []).includes(item.id);
@@ -3106,6 +3197,80 @@ export default function App() {
           onClose={() => setModal({ type: 'none' })}
         />
       )}
+
+      {modal.type === 'cultural_fest' && (
+        <CulturalFestModal
+          save={save}
+          onCompleteItem={(id, xp, credits) => {
+            updateSave((p) => {
+              const done = p.culturalDoneIds || [];
+              const firstTime = !done.includes(id);
+              const xpGain = firstTime ? xp : 20;
+              const crGain = firstTime ? credits : 10;
+              const nextXp = p.xp + xpGain;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + crGain,
+                confidence: Math.min(100, p.confidence + 4),
+                culturalDoneIds: firstTime ? [...done, id] : done,
+              };
+            });
+            spawnFloatingText(`+${xp} XP · Fest`, '#FDE68A');
+            showToast('Cultural Fest & Saraswati Puja activity completed!');
+          }}
+          onCompleteAlpana={() => {
+            updateSave((p) => {
+              if (p.alpanaDone) return p;
+              const nextXp = p.xp + 100;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + 50,
+                confidence: Math.min(100, p.confidence + 6),
+                alpanaDone: true,
+              };
+            });
+            spawnFloatingText('+100 XP · Alpana!', '#FDE047');
+            showToast('Campus Lotus Alpana completed! (+100 XP · +50 Cr)');
+          }}
+          onSelectFestivalTheme={(theme) => {
+            updateSave((p) => ({ ...p, festivalTheme: theme }));
+            showToast(theme === 'saraswati_puja' ? 'Saraswati Puja campus decor ON!' : 'Campus decor reset.');
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'ptm' && (
+        <PTMModal
+          save={save}
+          onCompletePTM={(ptmId, xp, credits, confDelta) => {
+            updateSave((p) => {
+              const done = p.ptmDoneIds || [];
+              const firstTime = !done.includes(ptmId);
+              const xpGain = firstTime ? xp : 20;
+              const crGain = firstTime ? credits : 10;
+              const nextXp = p.xp + xpGain;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + crGain,
+                confidence: Math.min(100, p.confidence + confDelta),
+                ptmDoneIds: firstTime ? [...done, ptmId] : done,
+              };
+            });
+            spawnFloatingText(`+${xp} XP · PTM`, '#86EFAC');
+            showToast('Parent-Teacher Meeting completed with empathy!');
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      <OfflineIndicator />
     </div>
   );
 }

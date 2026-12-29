@@ -208,7 +208,7 @@ export function StudyToolsModal({
       return;
     }
     const text = `${activeMockQ.question[lang]} ${activeMockQ.options.map((o, idx) => `${String.fromCharCode(65 + idx)}: ${o[lang]}`).join('. ')}`;
-    speakLecture(text, tag, lang);
+    speakLecture(text, tag, lang, save.gender);
   };
 
   return (

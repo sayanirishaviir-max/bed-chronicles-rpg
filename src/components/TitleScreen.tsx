@@ -7,6 +7,7 @@ import {
   verifyAuthorizedStudentLogin,
 } from '../game/authorizedStudents';
 import { PlayerSave, Semester } from '../game/types';
+import { PWAInstallButton } from './PWAInstallBanner';
 
 interface TitleScreenProps {
   existingSave: PlayerSave | null;
@@ -98,16 +99,19 @@ export function TitleScreen({
           </span>
         </div>
 
-        {onOpenAdmin && (
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#0F1824]/60 hover:bg-[#162435]/85 border border-[#FAF7F0]/18 text-xs font-medium text-[#E2E8F0] hover:text-[#FDE68A] transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#D9A441]" />
-            Admin
-          </button>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton compact />
+          {onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#0F1824]/60 hover:bg-[#162435]/85 border border-[#FAF7F0]/18 text-xs font-medium text-[#E2E8F0] hover:text-[#FDE68A] transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-sm"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D9A441]" />
+              Admin
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Main Split Focal Composition: Game Name (Left) + Login Portal (Right) */}

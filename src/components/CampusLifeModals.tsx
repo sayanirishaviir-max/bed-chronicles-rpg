@@ -86,7 +86,7 @@ export function ClassSessionModal({
     if (speakingTag === lectureTag) {
       stopLectureSpeech();
     } else {
-      speakLecture(lectureNarration, lectureTag, language);
+      speakLecture(lectureNarration, lectureTag, language, teacher.gender);
     }
   };
 
@@ -308,7 +308,8 @@ export function ClassSessionModal({
                       speakLecture(
                         `${q.question[language]} ${q.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o[language]}`).join('. ')}`,
                         qTag,
-                        language
+                        language,
+                        teacher.gender
                       );
                     }
                   }}
@@ -567,6 +568,9 @@ function ActivityHubModal({
   items,
   doneIds,
   language,
+  playerGender = 'male',
+  speakVillageDialogues = false,
+  preferredSpeakerNpcId,
   onCompleteItem,
   onClose,
 }: {
@@ -577,13 +581,46 @@ function ActivityHubModal({
   items: ActivityScenarioDef[];
   doneIds: string[];
   language: Language;
+  playerGender?: 'male' | 'female';
+  speakVillageDialogues?: boolean;
+  preferredSpeakerNpcId?: string;
   onCompleteItem: (item: ActivityScenarioDef) => void;
   onClose: () => void;
 }) {
-  const [active, setActive] = useState<ActivityScenarioDef | null>(null);
+  const [active, setActive] = useState<ActivityScenarioDef | null>(() => {
+    if (!speakVillageDialogues || !preferredSpeakerNpcId) return null;
+    return items.find((i) => i.speakerNpcId === preferredSpeakerNpcId && !doneIds.includes(i.id)) ||
+      items.find((i) => i.speakerNpcId === preferredSpeakerNpcId) ||
+      null;
+  });
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
+  const [speakingTag, setSpeakingTag] = useState('');
 
   const chosenOption = active && pickedIdx !== null ? active.options[pickedIdx] : null;
+
+  useEffect(() => {
+    const unsub = subscribeSpeechState(setSpeakingTag);
+    return () => {
+      unsub();
+      stopLectureSpeech();
+    };
+  }, []);
+
+  // Automatically speak the villager's problem in their matching male/female voice when selected
+  useEffect(() => {
+    if (!speakVillageDialogues || !active) return;
+    const tag = `villager_problem_${active.id}`;
+    const line =
+      language === 'bn'
+        ? `${active.speakerName || 'গ্রামবাসী'} বলছেন। ${active.description.bn} ${active.prompt.bn}`
+        : `${active.speakerName || 'Villager'} says. ${active.description.en} ${active.prompt.en}`;
+    speakLecture(line, tag, language, active.speakerGender || 'male');
+  }, [active, speakVillageDialogues, language]);
+
+  const handleCloseModal = () => {
+    stopLectureSpeech();
+    onClose();
+  };
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/75 p-3 sm:p-5 backdrop-blur-[2px]">
@@ -596,7 +633,7 @@ function ActivityHubModal({
               <p className="text-[11px] text-white/80 truncate">{subtitle}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0">
+          <button type="button" onClick={handleCloseModal} className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -628,6 +665,7 @@ function ActivityHubModal({
                   >
                     <div className="min-w-0">
                       <div className="text-[11px] font-semibold text-[#92400E]">
+                        {item.speakerName ? `${item.speakerName} · ` : ''}
                         {item.location[language]}
                         {item.category === 'cocurricular'
                           ? language === 'bn'
@@ -655,10 +693,49 @@ function ActivityHubModal({
             </>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-xl bg-[#F3EFE4] border border-[#D6CEBC] p-4">
-                <div className="text-[11px] font-semibold text-[#92400E]">{active.location[language]}</div>
-                <h4 className="font-bold text-base text-[#14202E] mt-0.5">{active.title[language]}</h4>
-                <p className="text-sm text-[#334155] mt-1.5 leading-relaxed">{active.description[language]}</p>
+              <div className="rounded-xl bg-[#F3EFE4] border border-[#D6CEBC] p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="text-[11px] font-semibold text-[#92400E]">
+                    {active.speakerName ? `${active.speakerName} · ` : ''}
+                    {active.location[language]}
+                  </div>
+                  {speakVillageDialogues && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tag = `villager_problem_${active.id}`;
+                        if (speakingTag === tag) {
+                          stopLectureSpeech();
+                        } else {
+                          const line =
+                            language === 'bn'
+                              ? `${active.speakerName || 'গ্রামবাসী'} বলছেন। ${active.description.bn} ${active.prompt.bn}`
+                              : `${active.speakerName || 'Villager'} says. ${active.description.en} ${active.prompt.en}`;
+                          speakLecture(line, tag, language, active.speakerGender || 'male');
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1 min-h-[28px] px-2.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        speakingTag === `villager_problem_${active.id}`
+                          ? 'bg-[#DC2626] text-white'
+                          : 'bg-[#0C4A6E] text-[#E0F2FE]'
+                      }`}
+                    >
+                      {speakingTag === `villager_problem_${active.id}` ? (
+                        <>
+                          <Square className="w-2.5 h-2.5 fill-current" />
+                          Stop
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-3 h-3" />
+                          Listen Problem
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+                <h4 className="font-bold text-base text-[#14202E]">{active.title[language]}</h4>
+                <p className="text-sm text-[#334155] leading-relaxed">{active.description[language]}</p>
               </div>
 
               <p className="text-sm sm:text-base font-bold text-[#14202E]">{active.prompt[language]}</p>
@@ -685,6 +762,28 @@ function ActivityHubModal({
                         } else {
                           sfx.wrong();
                         }
+                        if (speakVillageDialogues) {
+                          // Player character speaks the chosen solution aloud in their own voice!
+                          const solutionLine =
+                            language === 'bn'
+                              ? `আমার সমাধান: ${opt.text.bn}`
+                              : `My solution: ${opt.text.en}`;
+                          speakLecture(
+                            solutionLine,
+                            `player_solution_${active.id}`,
+                            language,
+                            playerGender,
+                            () => {
+                              // Then villager responds warmly with feedback
+                              speakLecture(
+                                opt.feedback[language],
+                                `villager_reply_${active.id}`,
+                                language,
+                                active.speakerGender || 'male'
+                              );
+                            }
+                          );
+                        }
                       }}
                       className={`w-full min-h-[46px] px-4 py-3 rounded-xl border text-left text-sm cursor-pointer ${cls}`}
                     >
@@ -696,13 +795,19 @@ function ActivityHubModal({
 
               {chosenOption && (
                 <>
-                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 text-xs text-[#334155]">
-                    {chosenOption.feedback[language]}
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 text-xs text-[#334155] space-y-1">
+                    {speakVillageDialogues && (
+                      <div className="text-[11px] font-bold text-[#0C4A6E]">
+                        {active.speakerName || 'Villager'}
+                      </div>
+                    )}
+                    <p>{chosenOption.feedback[language]}</p>
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => {
+                        stopLectureSpeech();
                         setActive(null);
                         setPickedIdx(null);
                       }}
@@ -713,6 +818,7 @@ function ActivityHubModal({
                     <button
                       type="button"
                       onClick={() => {
+                        stopLectureSpeech();
                         onCompleteItem(active);
                         setActive(null);
                         setPickedIdx(null);
@@ -860,6 +966,7 @@ export function LateEntryModal({
                     if (opt.isHonestBest) sfx.correct();
                     else sfx.lateWarning();
                     setPicked(opt);
+                    speakLecture(opt.teacherReply.bn, `late_reply_${teacher.id}`, 'bn', teacher.gender);
                   }}
                   className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-white border border-[#D6CEBC] hover:border-[#92400E] text-left text-xs sm:text-sm font-medium text-[#1C242B] cursor-pointer"
                 >
@@ -900,11 +1007,15 @@ export function LateEntryModal({
 // ---------------- 6. MONSOON VILLAGE DENGUE & MALARIA AWARENESS HUB ----------------
 export function MonsoonVillageModal({
   language,
+  playerGender = 'male',
+  speakerNpcId,
   doneIds,
   onCompleteMission,
   onClose,
 }: {
   language: Language;
+  playerGender?: 'male' | 'female';
+  speakerNpcId?: string;
   doneIds: string[];
   onCompleteMission: (item: ActivityScenarioDef) => void;
   onClose: () => void;
@@ -918,6 +1029,9 @@ export function MonsoonVillageModal({
       items={MONSOON_VILLAGE_ACTIVITIES}
       doneIds={doneIds}
       language={language}
+      playerGender={playerGender}
+      speakVillageDialogues
+      preferredSpeakerNpcId={speakerNpcId}
       onCompleteItem={onCompleteMission}
       onClose={onClose}
     />

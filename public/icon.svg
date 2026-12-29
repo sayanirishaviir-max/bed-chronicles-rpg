@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="B.Ed. Chronicles">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E3A5F" />
+      <stop offset="100%" stop-color="#0F1C2A" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#C5902E" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#gold)" stroke-width="10" stroke-opacity="0.72" />
+  <!-- Open heritage book -->
+  <path d="M126 320 C168 300 218 302 256 326 C294 302 344 300 386 320 L386 196 C344 176 294 178 256 204 C218 178 168 176 126 196 Z" fill="#FAF7F0" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round" />
+  <line x1="256" y1="204" x2="256" y2="326" stroke="#C5902E" stroke-width="8" />
+  <!-- Subtle gold text lines -->
+  <line x1="158" y1="230" x2="226" y2="238" stroke="#1E3A5F" stroke-width="8" stroke-linecap="round" opacity="0.65" />
+  <line x1="158" y1="262" x2="226" y2="270" stroke="#1E3A5F" stroke-width="8" stroke-linecap="round" opacity="0.5" />
+  <line x1="286" y1="238" x2="354" y2="230" stroke="#1E3A5F" stroke-width="8" stroke-linecap="round" opacity="0.65" />
+  <line x1="286" y1="270" x2="354" y2="262" stroke="#1E3A5F" stroke-width="8" stroke-linecap="round" opacity="0.5" />
+  <!-- Star crest -->
+  <path d="M256 108 L269 138 L302 141 L277 162 L285 194 L256 177 L227 194 L235 162 L210 141 L243 138 Z" fill="url(#gold)" />
+  <text x="256" y="410" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="68" fill="#FDE68A" letter-spacing="4">B.Ed.</text>
+</svg>

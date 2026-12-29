@@ -280,6 +280,10 @@ export interface PlayerSave {
   equippedFrame?: string;
   weeklyChallengeClaimedKey?: string;
   groupQuizCount?: number;
+  culturalDoneIds?: string[];
+  ptmDoneIds?: string[];
+  alpanaDone?: boolean;
+  vivaVoiceCount?: number;
 }
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
@@ -291,7 +295,7 @@ export type ActiveModal =
   | { type: 'minigame'; gameType: MiniGameType; questId?: string }
   | { type: 'class_session'; semester: Semester; classNumber: number; teacherId: string; questionIds: string[] }
   | { type: 'late_entry'; teacherId: string; lateSeconds: number; semester: Semester }
-  | { type: 'monsoon_village' }
+  | { type: 'monsoon_village'; speakerNpcId?: string }
   | { type: 'remedial'; semester: Semester; attemptIndex: number }
   | { type: 'govt_school' }
   | { type: 'outreach' }
@@ -309,6 +313,8 @@ export type ActiveModal =
   | { type: 'library_books' }
   | { type: 'group_quiz' }
   | { type: 'rewards_shop' }
+  | { type: 'cultural_fest' }
+  | { type: 'ptm' }
   | { type: 'quest_complete'; questTitle: BilingualText; xp: number; credits: number; score?: number; total?: number; badge?: BadgeDef; note?: StudyNoteDef; isExam?: boolean; examPassed?: boolean; needsRemedial?: boolean }
   | { type: 'graduation' };
 

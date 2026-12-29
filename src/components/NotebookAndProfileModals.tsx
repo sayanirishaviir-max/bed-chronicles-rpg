@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   X,
   Coffee,
@@ -19,12 +19,13 @@ import {
   PartyPopper,
   AlertCircle,
   Volume2,
+  Square,
   Flame,
   ShoppingBag,
   Mic,
 } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
-import { sfx, speakLecture } from '../game/audio';
+import { sfx, speakLecture, stopLectureSpeech, subscribeSpeechState } from '../game/audio';
 import { downloadAchievementCardPng } from '../game/cardExporter';
 import { FESTIVAL_THEMES, FestivalTheme } from '../game/classmatesData';
 import { METHOD_SUBJECTS, REWARD_SHOP_ITEMS } from '../game/featuresData';
@@ -267,7 +268,8 @@ export function NotebookModal({
                               speakLecture(
                                 `${q.question[lang]}. ${q.explanation[lang]}`,
                                 `weak_${q.id}`,
-                                lang
+                                lang,
+                                save.gender
                               )
                             }
                             className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#EFE9DC] text-[11px] font-bold text-[#1E3A5F] cursor-pointer shrink-0"
@@ -855,127 +857,182 @@ export function CanteenModal({
   onClose: () => void;
 }) {
   const lang = save.language;
-  const sections = [
-    {
-      title: { bn: 'গরম চা ও ঠাণ্ডা পানীয়', en: 'Chai & Beverages' },
-      items: [
-        {
-          id: 'ginger_chai',
-          name: { bn: 'গরম আদা চা', en: 'Hot Ginger Chai' },
-          desc: { bn: '+৩০ এনার্জি · +৫ আত্মবিশ্বাস', en: '+30 Stamina · +5 Confidence' },
-          cost: 10,
-          stamina: 30,
-          conf: 5,
-          hints: 0,
-        },
-        {
-          id: 'masala_tea',
-          name: { bn: 'মশলা দার্জিলিং চা', en: 'Masala Darjeeling Tea' },
-          desc: { bn: '+৪০ এনার্জি · +৮ আত্মবিশ্বাস', en: '+40 Stamina · +8 Confidence' },
-          cost: 15,
-          stamina: 40,
-          conf: 8,
-          hints: 0,
-        },
-        {
-          id: 'cold_coffee',
-          name: { bn: 'কোল্ড কফি ও লেবু শরবত', en: 'Iced Coffee / Nimbu Pani' },
-          desc: { bn: '+৪৫ এনার্জি · +১০ আত্মবিশ্বাস', en: '+45 Stamina · +10 Confidence' },
-          cost: 20,
-          stamina: 45,
-          conf: 10,
-          hints: 0,
-        },
-      ],
-    },
-    {
-      title: { bn: 'ক্যাম্পাস জলখাবার ও স্ন্যাকস', en: 'Snacks & Tiffin' },
-      items: [
-        {
-          id: 'singara',
-          name: { bn: 'মুচমুচে আলু সিঙ্গারা (২টি)', en: 'Crispy Veg Singara (2 pcs)' },
-          desc: { bn: '+৪০ এনার্জি · +৬ আত্মবিশ্বাস', en: '+40 Stamina · +6 Confidence' },
-          cost: 15,
-          stamina: 40,
-          conf: 6,
-          hints: 0,
-        },
-        {
-          id: 'aloo_chop',
-          name: { bn: 'আলুর চপ ও ঝাল মুড়ি', en: 'Aloo Chop & Jhal Muri' },
-          desc: { bn: '+৪৮ এনার্জি · +৭ আত্মবিশ্বাস', en: '+48 Stamina · +7 Confidence' },
-          cost: 18,
-          stamina: 48,
-          conf: 7,
-          hints: 0,
-        },
-        {
-          id: 'egg_roll',
-          name: { bn: 'কলকাতা এগ রোল', en: 'Kolkata Egg Roll' },
-          desc: { bn: '+৬৫ এনার্জি · +১০ আত্মবিশ্বাস', en: '+65 Stamina · +10 Confidence' },
-          cost: 28,
-          stamina: 65,
-          conf: 10,
-          hints: 0,
-        },
-        {
-          id: 'luchi_aloor_dom',
-          name: { bn: 'লুচি ও আলুর দম', en: 'Luchi & Aloor Dom' },
-          desc: { bn: '+৭৫ এনার্জি · +১২ আত্মবিশ্বাস', en: '+75 Stamina · +12 Confidence' },
-          cost: 32,
-          stamina: 75,
-          conf: 12,
-          hints: 0,
-        },
-      ],
-    },
-    {
-      title: { bn: 'স্টাডি কম্বো ও হিন্ট বুস্টার', en: 'Study Combos & Boosters' },
-      items: [
-        {
-          id: 'biscuit_hint',
-          name: { bn: 'বাদাম বিস্কুট ও হিন্ট প্যাক', en: 'Almond Biscuit & Hint Pack' },
-          desc: { bn: '+২৫ এনার্জি · +২টি 50/50 হিন্ট', en: '+25 Stamina · +2 50/50 Hints' },
-          cost: 35,
-          stamina: 25,
-          conf: 5,
-          hints: 2,
-        },
-        {
-          id: 'chai_singara_combo',
-          name: { bn: 'চা ও সিঙ্গারা কম্বো', en: 'Chai & Singara Combo' },
-          desc: { bn: '+৬০ এনার্জি · +১০ আত্মবিশ্বাস · +১ হিন্ট', en: '+60 Stamina · +10 Confidence · +1 Hint' },
-          cost: 40,
-          stamina: 60,
-          conf: 10,
-          hints: 1,
-        },
-        {
-          id: 'full_tiffin',
-          name: { bn: 'স্পেশাল ক্যাম্পাস টিফিন প্ল্যাটার', en: 'Special Campus Tiffin Platter' },
-          desc: { bn: '১০০% এনার্জি · +১৫ আত্মবিশ্বাস · +২ হিন্ট', en: 'Full Stamina · +15 Confidence · +2 Hints' },
-          cost: 55,
-          stamina: 100,
-          conf: 15,
-          hints: 2,
-        },
-      ],
-    },
-  ];
+  const [speakingTag, setSpeakingTag] = useState('');
+  const menuTag = 'bandana_didi_menu';
+
+  const sections = useMemo(
+    () => [
+      {
+        title: { bn: 'গরম চা ও ঠাণ্ডা পানীয়', en: 'Chai & Beverages' },
+        items: [
+          {
+            id: 'ginger_chai',
+            name: { bn: 'গরম আদা চা', en: 'Hot Ginger Chai' },
+            desc: { bn: '+৩০ এনার্জি · +৫ আত্মবিশ্বাস', en: '+30 Stamina · +5 Confidence' },
+            cost: 10,
+            stamina: 30,
+            conf: 5,
+            hints: 0,
+          },
+          {
+            id: 'masala_tea',
+            name: { bn: 'মশলা দার্জিলিং চা', en: 'Masala Darjeeling Tea' },
+            desc: { bn: '+৪০ এনার্জি · +৮ আত্মবিশ্বাস', en: '+40 Stamina · +8 Confidence' },
+            cost: 15,
+            stamina: 40,
+            conf: 8,
+            hints: 0,
+          },
+          {
+            id: 'cold_coffee',
+            name: { bn: 'কোল্ড কফি ও লেবু শরবত', en: 'Iced Coffee / Nimbu Pani' },
+            desc: { bn: '+৪৫ এনার্জি · +১০ আত্মবিশ্বাস', en: '+45 Stamina · +10 Confidence' },
+            cost: 20,
+            stamina: 45,
+            conf: 10,
+            hints: 0,
+          },
+        ],
+      },
+      {
+        title: { bn: 'ক্যাম্পাস জলখাবার ও স্ন্যাকস', en: 'Snacks & Tiffin' },
+        items: [
+          {
+            id: 'singara',
+            name: { bn: 'মুচমুচে আলু সিঙ্গারা (২টি)', en: 'Crispy Veg Singara (2 pcs)' },
+            desc: { bn: '+৪০ এনার্জি · +৬ আত্মবিশ্বাস', en: '+40 Stamina · +6 Confidence' },
+            cost: 15,
+            stamina: 40,
+            conf: 6,
+            hints: 0,
+          },
+          {
+            id: 'aloo_chop',
+            name: { bn: 'আলুর চপ ও ঝাল মুড়ি', en: 'Aloo Chop & Jhal Muri' },
+            desc: { bn: '+৪৮ এনার্জি · +৭ আত্মবিশ্বাস', en: '+48 Stamina · +7 Confidence' },
+            cost: 18,
+            stamina: 48,
+            conf: 7,
+            hints: 0,
+          },
+          {
+            id: 'egg_roll',
+            name: { bn: 'কলকাতা এগ রোল', en: 'Kolkata Egg Roll' },
+            desc: { bn: '+৬৫ এনার্জি · +১০ আত্মবিশ্বাস', en: '+65 Stamina · +10 Confidence' },
+            cost: 28,
+            stamina: 65,
+            conf: 10,
+            hints: 0,
+          },
+          {
+            id: 'luchi_aloor_dom',
+            name: { bn: 'লুচি ও আলুর দম', en: 'Luchi & Aloor Dom' },
+            desc: { bn: '+৭৫ এনার্জি · +১২ আত্মবিশ্বাস', en: '+75 Stamina · +12 Confidence' },
+            cost: 32,
+            stamina: 75,
+            conf: 12,
+            hints: 0,
+          },
+        ],
+      },
+      {
+        title: { bn: 'স্টাডি কম্বো ও হিন্ট বুস্টার', en: 'Study Combos & Boosters' },
+        items: [
+          {
+            id: 'biscuit_hint',
+            name: { bn: 'বাদাম বিস্কুট ও হিন্ট প্যাক', en: 'Almond Biscuit & Hint Pack' },
+            desc: { bn: '+২৫ এনার্জি · +২টি 50/50 হিন্ট', en: '+25 Stamina · +2 50/50 Hints' },
+            cost: 35,
+            stamina: 25,
+            conf: 5,
+            hints: 2,
+          },
+          {
+            id: 'chai_singara_combo',
+            name: { bn: 'চা ও সিঙ্গারা কম্বো', en: 'Chai & Singara Combo' },
+            desc: { bn: '+৬০ এনার্জি · +১০ আত্মবিশ্বাস · +১ হিন্ট', en: '+60 Stamina · +10 Confidence · +1 Hint' },
+            cost: 40,
+            stamina: 60,
+            conf: 10,
+            hints: 1,
+          },
+          {
+            id: 'full_tiffin',
+            name: { bn: 'স্পেশাল ক্যাম্পাস টিফিন প্ল্যাটার', en: 'Special Campus Tiffin Platter' },
+            desc: { bn: '১০০% এনার্জি · +১৫ আত্মবিশ্বাস · +২ হিন্ট', en: 'Full Stamina · +15 Confidence · +2 Hints' },
+            cost: 55,
+            stamina: 100,
+            conf: 15,
+            hints: 2,
+          },
+        ],
+      },
+    ],
+    []
+  );
+
+  const menuSpeechText = useMemo(() => {
+    const names = sections.flatMap((s) => s.items.map((it) => it.name[lang]));
+    if (lang === 'bn') {
+      return `নমস্কার, আমি বন্দনা দিদি। আজ আমাদের ক্যান্টিনের মেনুতে রয়েছে, ${names.join(', ')}। কী নেবে বলো?`;
+    }
+    return `Welcome dear, I am Bandana Didi. Today on our canteen menu we have, ${names.join(', ')}. What would you like to order?`;
+  }, [sections, lang]);
+
+  useEffect(() => {
+    const unsub = subscribeSpeechState(setSpeakingTag);
+    if (!save.muted) {
+      speakLecture(menuSpeechText, menuTag, lang, 'female');
+    }
+    return () => {
+      unsub();
+      stopLectureSpeech();
+    };
+  }, [menuSpeechText, lang, save.muted]);
+
+  const isMenuSpeaking = speakingTag === menuTag;
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/70 p-3 backdrop-blur-[2px]">
       <div className="w-full max-w-lg max-h-[90dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/60 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3.5 bg-[#7C2D12] text-[#FAF7F0] shrink-0">
-          <div className="flex items-center gap-2">
-            <Coffee className="w-5 h-5 text-[#FDE68A]" />
-            <h3 className="font-display font-bold">
-              {lang === 'bn' ? 'ক্যাম্পাস ক্যান্টিন মেনু' : 'Campus Canteen Menu'}
-            </h3>
+          <div className="flex items-center gap-2 min-w-0">
+            <Coffee className="w-5 h-5 text-[#FDE68A] shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-display font-bold truncate">
+                Bandana Didi · Canteen Menu
+              </h3>
+              <p className="text-[11px] text-[#FDE68A]/90 truncate">
+                {lang === 'bn' ? 'বন্দনা দিদির কণ্ঠে আজকের সব খাবার শোনো' : 'Listen to Bandana Didi reading today’s full menu'}
+              </p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (isMenuSpeaking) {
+                  stopLectureSpeech();
+                } else {
+                  speakLecture(menuSpeechText, menuTag, lang, 'female');
+                }
+              }}
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#D9A441] text-[#141C24] text-[11px] font-bold cursor-pointer"
+            >
+              {isMenuSpeaking ? <Square className="w-3 h-3 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+              {isMenuSpeaking ? 'Stop' : 'Menu'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopLectureSpeech();
+                onClose();
+              }}
+              className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <div className="px-5 py-2.5 bg-[#F5EDE0] border-b border-[#DFD6C2] flex justify-between text-xs font-semibold text-[#64748B] tabular-nums shrink-0">
@@ -1174,6 +1231,46 @@ export function CertificateModal({
             {lang === 'bn' ? 'মাইক্রো-টিচিং:' : 'Micro-Skills:'} {microCount}/5
           </span>
         </div>
+
+        {/* Attendance & Punctuality Streak Badge */}
+        {(() => {
+          const onTime = save.onTimeCount || 0;
+          const late = save.lateCount || 0;
+          const missed = save.missedClassesCount || 0;
+          const streak = save.loginStreak || 1;
+          const tier =
+            onTime >= 5 || streak >= 7
+              ? {
+                  label: 'Gold Punctuality Badge',
+                  sub: lang === 'bn' ? 'নিয়মিত ও সময়নিষ্ঠ শিক্ষক-প্রশিক্ষার্থী' : 'Exemplary Punctual Trainee',
+                  cls: 'bg-[#FFFBEB] border-[#D9A441] text-[#92400E]',
+                }
+              : onTime >= 2 || streak >= 3
+                ? {
+                    label: 'Silver Regular Badge',
+                    sub: lang === 'bn' ? 'ধারাবাহিক উপস্থিতি বজায় রেখেছ' : 'Consistent Class Attendance',
+                    cls: 'bg-[#F1F5F9] border-[#94A3B8] text-[#334155]',
+                  }
+                : {
+                    label: 'Rising Trainee Badge',
+                    sub: lang === 'bn' ? 'সময়মতো ক্লাসে যোগ দিয়ে গোল্ড ব্যাজ অর্জন করো' : 'Join classes on time to earn Gold!',
+                    cls: 'bg-[#F0FDFA] border-[#0F766E]/60 text-[#115E59]',
+                  };
+          return (
+            <div className={`rounded-xl border-2 px-4 py-3 flex flex-wrap items-center justify-between gap-2 ${tier.cls}`}>
+              <div className="flex items-center gap-2.5">
+                <Award className="w-6 h-6 shrink-0" />
+                <div>
+                  <div className="text-xs sm:text-sm font-bold">{tier.label}</div>
+                  <div className="text-[11px] opacity-85">{tier.sub}</div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono-num font-bold">
+                Streak {streak}d · On-Time {onTime} · Late {late} · Missed {missed}
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DFD6C2] text-xs text-[#64748B]">
           <span className="font-mono-num">

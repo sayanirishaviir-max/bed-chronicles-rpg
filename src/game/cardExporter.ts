@@ -94,12 +94,31 @@ export function downloadAchievementCardPng(save: PlayerSave, collegeName?: strin
     ctx.fillText(m.label, x + 22, y + 102);
   });
 
+  // Attendance & Punctuality Streak Badge Stamp
+  const onTime = save.onTimeCount || 0;
+  const late = save.lateCount || 0;
+  const streak = save.loginStreak || 1;
+  const attTier =
+    onTime >= 5 || streak >= 7
+      ? { label: 'GOLD PUNCTUALITY BADGE', bg: '#D9A441', fg: '#141C24' }
+      : onTime >= 2 || streak >= 3
+        ? { label: 'SILVER REGULAR BADGE', bg: '#CBD5E1', fg: '#141C24' }
+        : { label: 'RISING TRAINEE BADGE', bg: '#0F766E', fg: '#FAF7F0' };
+
+  ctx.fillStyle = attTier.bg;
+  ctx.fillRect(835, 58, 285, 38);
+  ctx.fillStyle = attTier.fg;
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`★ ${attTier.label}`, 977, 82);
+  ctx.textAlign = 'left';
+
   // Bottom badges summary & timestamp
   const methods = save.methodSubjects || ['Bengali', 'History'];
   ctx.fillStyle = '#94A3B8';
   ctx.font = '18px sans-serif';
   ctx.fillText(
-    `Methods: ${methods[0]} & ${methods[1]}   ·   Streak: ${save.loginStreak || 1}d   ·   Badges: ${save.unlockedBadgeIds.length}   ·   Credits: ${marks.totalCredits}/80`,
+    `Methods: ${methods[0]} & ${methods[1]}   ·   Streak: ${streak}d   ·   On-Time: ${onTime} / Late: ${late}   ·   Credits: ${marks.totalCredits}/80`,
     80,
     598
   );

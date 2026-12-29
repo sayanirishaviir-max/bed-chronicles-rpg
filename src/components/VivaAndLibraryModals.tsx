@@ -8,6 +8,7 @@ import {
   Users,
   ShoppingBag,
   Mic,
+  MicOff,
   ClipboardCheck,
   Sparkles,
   Award,
@@ -51,9 +52,105 @@ export function VivaModal({
   const [chosenOpt, setChosenOpt] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const [speakingTag, setSpeakingTag] = useState('');
+  const [listening, setListening] = useState(false);
+  const [heardText, setHeardText] = useState('');
+  const [micNote, setMicNote] = useState('');
 
   useEffect(() => subscribeSpeechState(setSpeakingTag), []);
   useEffect(() => () => stopLectureSpeech(), []);
+
+  const handleMicAnswer = () => {
+    if (chosenOpt !== null || listening) return;
+    stopLectureSpeech();
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+    };
+    const Rec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Rec) {
+      setMicNote(
+        lang === 'bn'
+          ? 'এই ব্রাউজারে মাইক্রোফোন ভয়েস সাপোর্ট নেই—নিচের অপশন ট্যাপ করে উত্তর দাও।'
+          : 'Voice recognition is unavailable in this browser—please tap an answer below.'
+      );
+      return;
+    }
+    try {
+      const rec = new Rec();
+      rec.lang = lang === 'bn' ? 'bn-IN' : 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setMicNote('');
+      setHeardText('');
+      setListening(true);
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        setHeardText(transcript);
+        const lower = transcript.toLowerCase();
+        // Match spoken words against option texts to select the closest response
+        let bestIdx = 0;
+        let bestHits = -1;
+        currentQ.options.forEach((opt, i) => {
+          const words = opt.text
+            .toLowerCase()
+            .split(/[^a-z0-9\u0980-\u09ff]+/)
+            .filter((tok) => tok.length >= 3);
+          const hits = words.reduce((acc, tok) => (lower.includes(tok) ? acc + 1 : acc), 0);
+          if (hits > bestHits) {
+            bestHits = hits;
+            bestIdx = i;
+          }
+        });
+        if (bestHits > 0) {
+          handleChoose(bestIdx);
+          setMicNote(
+            lang === 'bn'
+              ? 'তোমার কণ্ঠ শুনে সবচেয়ে কাছাকাছি উত্তর নির্বাচিত হয়েছে!'
+              : 'Matched your spoken answer to the closest option!'
+          );
+        } else {
+          setMicNote(
+            lang === 'bn'
+              ? 'কণ্ঠ শোনা গেছে—এবার নিশ্চিত করতে নিচের সঠিক অপশনটিতে ট্যাপ করো।'
+              : 'Heard your voice! Tap the matching option below to submit.'
+          );
+        }
+      };
+      rec.onerror = () => {
+        setListening(false);
+        setMicNote(
+          lang === 'bn'
+            ? 'মাইক্রোফোন চালু করা যায়নি—অনুমতি চেক করো বা অপশন ট্যাপ করো।'
+            : 'Could not start microphone—check permission or tap an option below.'
+        );
+      };
+      rec.onend = () => setListening(false);
+      rec.start();
+    } catch {
+      setListening(false);
+      setMicNote(
+        lang === 'bn'
+          ? 'মাইক্রোফোন চালু করা যায়নি—অপশন ট্যাপ করে উত্তর দাও।'
+          : 'Microphone could not start—please tap an option below.'
+      );
+    }
+  };
 
   const currentQ = VIVA_QUESTIONS[idx];
   const maxTotal = VIVA_QUESTIONS.length * 2;
@@ -67,7 +164,7 @@ export function VivaModal({
       stopLectureSpeech();
       return;
     }
-    speakLecture(currentQ.examinerLine[lang], tag, lang);
+    speakLecture(currentQ.examinerLine[lang], tag, lang, 'male');
   };
 
   const handleChoose = (optIdx: number) => {
@@ -90,6 +187,8 @@ export function VivaModal({
     } else {
       setIdx((i) => i + 1);
       setChosenOpt(null);
+      setHeardText('');
+      setMicNote('');
     }
   };
 
@@ -212,6 +311,35 @@ export function VivaModal({
 
                 <div className="rounded-xl bg-white border-l-4 border-[#1E3A5F] p-4 text-sm sm:text-base font-semibold text-[#14202E] leading-relaxed shadow-sm">
                   {currentQ.examinerLine[lang]}
+                </div>
+
+                {/* Voice-to-Text Microphone Answer Practice */}
+                <div className="rounded-xl bg-[#EFE9DC]/80 border border-[#D6CEBC] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] text-[#334155] min-w-0 flex-1">
+                    {listening
+                      ? lang === 'bn'
+                        ? 'শুনছি... এখন স্পষ্টভাবে উত্তর বলো'
+                        : 'Listening... speak your answer clearly'
+                      : heardText
+                        ? `“${heardText}”`
+                        : micNote ||
+                          (lang === 'bn'
+                            ? 'ইচ্ছা হলে মাইকে মুখে উত্তর বলে অনুশীলন করো'
+                            : 'Practice speaking aloud using your microphone')}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={chosenOpt !== null}
+                    onClick={handleMicAnswer}
+                    className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg text-xs font-bold cursor-pointer shrink-0 disabled:opacity-40 ${
+                      listening
+                        ? 'bg-[#DC2626] text-white animate-pulse'
+                        : 'bg-[#9A3412] text-[#FEF3C7] hover:bg-[#7C2D12]'
+                    }`}
+                  >
+                    {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                    {listening ? 'Listening…' : 'Speak Answer'}
+                  </button>
                 </div>
 
                 <div className="space-y-2.5">
@@ -376,7 +504,7 @@ export function LibraryBooksModal({
                     type="button"
                     onClick={() => {
                       if (isSpeaking) stopLectureSpeech();
-                      else speakLecture(`${book.title}. ${book.summary[lang]}`, tag, lang);
+                      else speakLecture(`${book.title}. ${book.summary[lang]}`, tag, lang, 'male');
                     }}
                     className="inline-flex items-center gap-1 min-h-[34px] px-3 rounded-lg bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
                   >
