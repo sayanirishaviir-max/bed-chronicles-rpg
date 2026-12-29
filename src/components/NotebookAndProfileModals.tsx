@@ -17,12 +17,19 @@ import {
   Gamepad2,
   Download,
   PartyPopper,
+  AlertCircle,
+  Volume2,
+  Flame,
+  ShoppingBag,
+  Mic,
 } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
-import { sfx } from '../game/audio';
+import { sfx, speakLecture } from '../game/audio';
 import { downloadAchievementCardPng } from '../game/cardExporter';
 import { FESTIVAL_THEMES, FestivalTheme } from '../game/classmatesData';
+import { METHOD_SUBJECTS, REWARD_SHOP_ITEMS } from '../game/featuresData';
 import { BADGES, DAILY_GOAL_DEFS, FLASHCARDS, STUDY_NOTES } from '../game/notesAndBadges';
+import { getQuestionById } from '../game/questions';
 import { calculateGrade } from '../game/storage';
 import { computeOfficialMarks, OPTIONAL_COURSES_1411 } from '../game/syllabusData';
 import {
@@ -40,21 +47,25 @@ import {
 export function NotebookModal({
   save,
   onStartPractice,
+  onStartWeakPractice,
   onStartMiniGame,
   onFlipFlashcard,
   onClose,
 }: {
   save: PlayerSave;
   onStartPractice: (sem?: Semester) => void;
+  onStartWeakPractice?: (questionIds: string[]) => void;
   onStartMiniGame: (gameType: MiniGameType) => void;
   onFlipFlashcard: (cardId: string) => void;
   onClose: () => void;
 }) {
   const lang = save.language;
-  const [tab, setTab] = useState<'notes' | 'flashcards' | 'drills'>('notes');
+  const [tab, setTab] = useState<'notes' | 'flashcards' | 'weak' | 'drills'>('notes');
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
   const [semFilter, setSemFilter] = useState<0 | Semester>(0);
 
+  const weakIds = save.weakQuestionIds || [];
+  const weakQuestions = weakIds.map((id) => getQuestionById(id)).filter((q): q is NonNullable<typeof q> => Boolean(q));
   const unlocked = STUDY_NOTES.filter((n) => save.unlockedNoteIds.includes(n.id));
   const filteredCards =
     semFilter === 0 ? FLASHCARDS : FLASHCARDS.filter((c) => c.semester === semFilter);
@@ -94,11 +105,12 @@ export function NotebookModal({
         </div>
 
         {/* Segmented Tab Switch */}
-        <div className="flex items-center gap-1 px-4 py-2.5 bg-[#EFE9DC] border-b border-[#DFD6C2]">
+        <div className="flex items-center gap-1 px-4 py-2.5 bg-[#EFE9DC] border-b border-[#DFD6C2] overflow-x-auto">
           {(
             [
               { id: 'notes', label: lang === 'bn' ? 'নোটসমূহ' : 'Notes' },
               { id: 'flashcards', label: lang === 'bn' ? 'ফ্ল্যাশকার্ড' : 'Flashcards' },
+              { id: 'weak', label: `Weak Qs (${weakQuestions.length})` },
               { id: 'drills', label: lang === 'bn' ? 'কুইজ ও গেম' : 'Drills & Games' },
             ] as const
           ).map((t) => (
@@ -210,6 +222,71 @@ export function NotebookModal({
             </div>
           )}
 
+          {tab === 'weak' && (
+            <div className="space-y-4">
+              {weakQuestions.length === 0 ? (
+                <div className="rounded-xl bg-[#ECFDF5] border border-[#6EE7B7] p-6 text-center space-y-1.5">
+                  <CheckCircle2 className="w-8 h-8 text-[#059669] mx-auto" />
+                  <p className="text-sm font-bold text-[#065F46]">No Weak Questions Right Now!</p>
+                  <p className="text-xs text-[#047857]">
+                    {lang === 'bn'
+                      ? 'কুইজ বা পরীক্ষায় ভুল উত্তর দিলে প্রশ্নগুলো স্বয়ংক্রিয়ভাবে এখানে রিভিশনের জন্য জমা হবে। সঠিক উত্তর দিলেই সরে যাবে!'
+                      : 'Wrong quiz answers automatically appear here until you answer them right.'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] p-3.5">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#991B1B]">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>
+                        {weakQuestions.length} question(s) need revision — answer them correctly to clear!
+                      </span>
+                    </div>
+                    {onStartWeakPractice && (
+                      <button
+                        type="button"
+                        onClick={() => onStartWeakPractice(weakQuestions.slice(0, 8).map((q) => q.id))}
+                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-lg bg-[#991B1B] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <PlayCircle className="w-3.5 h-3.5" />
+                        Practice Weak Qs
+                      </button>
+                    )}
+                  </div>
+                  <div className="space-y-2.5">
+                    {weakQuestions.map((q) => (
+                      <div key={q.id} className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-[11px] font-mono-num text-[#64748B]">
+                            Sem {q.semester} · {q.subject[lang]}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              speakLecture(
+                                `${q.question[lang]}. ${q.explanation[lang]}`,
+                                `weak_${q.id}`,
+                                lang
+                              )
+                            }
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#EFE9DC] text-[11px] font-bold text-[#1E3A5F] cursor-pointer shrink-0"
+                          >
+                            <Volume2 className="w-3 h-3" /> Read Q
+                          </button>
+                        </div>
+                        <div className="text-xs sm:text-sm font-bold text-[#14202E]">{q.question[lang]}</div>
+                        <div className="text-xs text-[#065F46] font-semibold">
+                          ✓ {q.options[q.correctIndex][lang]}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {tab === 'drills' && (
             <div className="space-y-4">
               <div className="rounded-xl bg-[#EFE9DC] p-4 border border-[#D6CEBC]">
@@ -295,6 +372,9 @@ export function ProfileModal({
   quests,
   onOpenSheets,
   onOpenCertificate,
+  onOpenShop,
+  onOpenViva,
+  onSelectMethodSubjects,
   onSetTimeOfDay,
   onSetFestivalTheme,
   collegeName,
@@ -306,6 +386,9 @@ export function ProfileModal({
   quests: QuestDef[];
   onOpenSheets: () => void;
   onOpenCertificate: () => void;
+  onOpenShop?: () => void;
+  onOpenViva?: () => void;
+  onSelectMethodSubjects?: (methods: [string, string]) => void;
   onSetTimeOfDay: (mode: TimeOfDay) => void;
   onSetFestivalTheme?: (theme: FestivalTheme) => void;
   collegeName?: string;
@@ -314,6 +397,10 @@ export function ProfileModal({
   onClose: () => void;
 }) {
   const lang = save.language;
+  const methods: [string, string] = save.methodSubjects || ['Bengali', 'History'];
+  const equippedFrame =
+    REWARD_SHOP_ITEMS.find((i) => i.id === (save.equippedFrame || 'frame_classic')) ||
+    REWARD_SHOP_ITEMS[0];
   const entries = Object.values(save.answeredQuestions);
   const attempted = entries.length;
   const correct = entries.filter((e) => e.correct).length;
@@ -345,10 +432,17 @@ export function ProfileModal({
               src={save.gender === 'male' ? GAME_ASSETS.portraitAnirban : GAME_ASSETS.portraitRiya}
               alt={save.playerName}
               referrerPolicy="no-referrer"
-              className="h-11 w-11 rounded-full object-cover object-top border border-[#D9A441]"
+              className="h-12 w-12 rounded-full object-cover object-top border-[3px]"
+              style={{ borderColor: equippedFrame.ringColor }}
             />
             <div>
-              <h3 className="font-display text-base font-bold">{save.playerName}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-base font-bold">{save.playerName}</h3>
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#D9A441]/25 text-[10px] font-mono-num font-bold text-[#FDE68A]">
+                  <Flame className="w-3 h-3 text-[#F59E0B]" />
+                  {save.loginStreak || 1}d
+                </span>
+              </div>
               <p className="text-xs text-[#FDE68A] font-mono-num">
                 ID: {save.rollNumber} · {save.session || '2025-2027'} · Sem {save.currentSemester || 1} · Lv.{save.level}
               </p>
@@ -466,6 +560,82 @@ export function ProfileModal({
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* Method Subject (Pedagogy Paper) Picker — Pick 2 */}
+          {onSelectMethodSubjects && (
+            <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[#475569]">Method Subjects (Choose 2)</span>
+                <span className="font-mono-num text-[#1E3A5F] font-bold">
+                  {methods[0]} & {methods[1]}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-semibold text-[#64748B] space-y-1">
+                  <span>Method Paper I</span>
+                  <select
+                    value={methods[0]}
+                    onChange={(e) => {
+                      const next1 = e.target.value;
+                      const next2 = methods[1] === next1 ? METHOD_SUBJECTS.find((m) => m !== next1) || 'English' : methods[1];
+                      onSelectMethodSubjects([next1, next2]);
+                    }}
+                    className="w-full min-h-[36px] px-2 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs font-bold text-[#14202E]"
+                  >
+                    {METHOD_SUBJECTS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[11px] font-semibold text-[#64748B] space-y-1">
+                  <span>Method Paper II</span>
+                  <select
+                    value={methods[1]}
+                    onChange={(e) => {
+                      const next2 = e.target.value;
+                      const next1 = methods[0] === next2 ? METHOD_SUBJECTS.find((m) => m !== next2) || 'Bengali' : methods[0];
+                      onSelectMethodSubjects([next1, next2]);
+                    }}
+                    className="w-full min-h-[36px] px-2 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs font-bold text-[#14202E]"
+                  >
+                    {METHOD_SUBJECTS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Campus Features Row */}
+          {(onOpenShop || onOpenViva) && (
+            <div className="grid grid-cols-2 gap-2.5">
+              {onOpenShop && (
+                <button
+                  type="button"
+                  onClick={onOpenShop}
+                  className="inline-flex items-center justify-center gap-2 min-h-[40px] rounded-xl bg-[#EFE9DC] hover:bg-[#E2D9C5] border border-[#C5902E]/60 text-xs font-bold text-[#1E3A5F] cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4 text-[#B45309]" />
+                  Rewards Shop
+                </button>
+              )}
+              {onOpenViva && (
+                <button
+                  type="button"
+                  onClick={onOpenViva}
+                  className="inline-flex items-center justify-center gap-2 min-h-[40px] rounded-xl bg-[#EFE9DC] hover:bg-[#E2D9C5] border border-[#C5902E]/60 text-xs font-bold text-[#1E3A5F] cursor-pointer"
+                >
+                  <Mic className="w-4 h-4 text-[#0F766E]" />
+                  External Viva
+                </button>
+              )}
             </div>
           )}
 

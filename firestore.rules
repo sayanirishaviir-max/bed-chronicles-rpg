@@ -201,6 +201,11 @@ service cloud.firestore {
           'level',
           'xp',
           'examsPassedCount',
+          'session',
+          'onTimeCount',
+          'lateCount',
+          'missedClassesCount',
+          'loginStreak',
           'updatedAt'
         ]) &&
         isValidId(data.uid) && data.uid == uidPath &&
@@ -219,6 +224,51 @@ service cloud.firestore {
         data.level is int && data.level >= 1 && data.level <= 100 &&
         data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
         data.examsPassedCount is int && data.examsPassedCount >= 0 && data.examsPassedCount <= 4 &&
+        (!('session' in data) || isBoundedStr(data.session, 0, 20)) &&
+        (!('onTimeCount' in data) || (data.onTimeCount is int && data.onTimeCount >= 0 && data.onTimeCount <= 500)) &&
+        (!('lateCount' in data) || (data.lateCount is int && data.lateCount >= 0 && data.lateCount <= 500)) &&
+        (!('missedClassesCount' in data) || (data.missedClassesCount is int && data.missedClassesCount >= 0 && data.missedClassesCount <= 500)) &&
+        (!('loginStreak' in data) || (data.loginStreak is int && data.loginStreak >= 0 && data.loginStreak <= 3650)) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, uidPath) {
+      return data.keys().hasAll([
+          'uid',
+          'rollNumber',
+          'studentName',
+          'session',
+          'currentSemester',
+          'xp',
+          'accuracyPct',
+          'onTimeCount',
+          'loginStreak',
+          'level',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'rollNumber',
+          'studentName',
+          'session',
+          'currentSemester',
+          'xp',
+          'accuracyPct',
+          'onTimeCount',
+          'loginStreak',
+          'level',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) && data.uid == uidPath &&
+        isBoundedStr(data.rollNumber, 1, 40) &&
+        isBoundedStr(data.studentName, 1, 80) &&
+        isBoundedStr(data.session, 1, 20) &&
+        data.currentSemester is int && data.currentSemester in [1, 2, 3, 4] &&
+        data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+        data.accuracyPct is int && data.accuracyPct >= 0 && data.accuracyPct <= 100 &&
+        data.onTimeCount is int && data.onTimeCount >= 0 && data.onTimeCount <= 500 &&
+        data.loginStreak is int && data.loginStreak >= 0 && data.loginStreak <= 3650 &&
+        data.level is int && data.level >= 1 && data.level <= 100 &&
         data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
@@ -338,6 +388,35 @@ service cloud.firestore {
           'level',
           'xp',
           'examsPassedCount',
+          'session',
+          'onTimeCount',
+          'lateCount',
+          'missedClassesCount',
+          'loginStreak',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // ---------- 6. Public Cloud Leaderboard (Non-PII scores only; verified owner or Admin write) ----------
+    match /leaderboard/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if true;
+      allow create: if isValidId(uid) && isValidLeaderboardEntry(incoming(), uid) &&
+        (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow update: if isValidId(uid) && isValidLeaderboardEntry(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        (isAdmin() || (isVerified() && request.auth.uid == uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'rollNumber',
+          'studentName',
+          'session',
+          'currentSemester',
+          'xp',
+          'accuracyPct',
+          'onTimeCount',
+          'loginStreak',
+          'level',
           'updatedAt'
         ]);
       allow delete: if isValidId(uid) && isAdmin();

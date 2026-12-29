@@ -268,6 +268,18 @@ export interface PlayerSave {
   missedClassesCount?: number;
   villageMissionsDone?: string[];
   festivalTheme?: 'normal' | 'teachers_day' | 'saraswati_puja' | 'environment_day';
+  // New comprehensive upgrades
+  methodSubjects?: [string, string];
+  lastLoginDate?: string;
+  loginStreak?: number;
+  weakQuestionIds?: string[];
+  booksReadIds?: string[];
+  vivaScores?: Record<number, { score: number; total: number; grade: string }>;
+  observationDiaryDone?: string[];
+  unlockedRewards?: string[];
+  equippedFrame?: string;
+  weeklyChallengeClaimedKey?: string;
+  groupQuizCount?: number;
 }
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
@@ -293,6 +305,10 @@ export type ActiveModal =
   | { type: 'classmate_chat'; peerId: string }
   | { type: 'study_tools' }
   | { type: 'leaderboard' }
+  | { type: 'viva' }
+  | { type: 'library_books' }
+  | { type: 'group_quiz' }
+  | { type: 'rewards_shop' }
   | { type: 'quest_complete'; questTitle: BilingualText; xp: number; credits: number; score?: number; total?: number; badge?: BadgeDef; note?: StudyNoteDef; isExam?: boolean; examPassed?: boolean; needsRemedial?: boolean }
   | { type: 'graduation' };
 

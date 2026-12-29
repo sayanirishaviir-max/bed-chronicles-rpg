@@ -25,6 +25,8 @@ import {
   Layers,
   Navigation,
   MessageCircle,
+  Mic,
+  Users,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import {
@@ -36,6 +38,8 @@ import {
   subscribeSpeechState,
 } from './game/audio';
 import { FESTIVAL_THEMES } from './game/classmatesData';
+import { REWARD_SHOP_ITEMS } from './game/featuresData';
+import { ROOM_AUDIO_LECTURES } from './game/roomLectures';
 import { AuthorizedStudentRecord, isAuthorizedStudentId } from './game/authorizedStudents';
 import {
   getRoomAt,
@@ -102,6 +106,12 @@ import {
 } from './components/CampusLifeModals';
 import { StudyToolsModal } from './components/StudyToolsModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import {
+  GroupQuizModal,
+  LibraryBooksModal,
+  RewardsShopModal,
+  VivaModal,
+} from './components/VivaAndLibraryModals';
 import { SheetsExportModal } from './components/SheetsExportModal';
 import { SyllabusModal } from './components/SyllabusModal';
 import { AdminPortal } from './components/AdminPortal';
@@ -534,7 +544,33 @@ export default function App() {
     setRainAmbience(rm?.isOutdoor ? 'outdoor' : 'indoor');
   }, [portalMode, screen, save?.weatherSeason, save?.currentRoomId, save?.muted]);
 
-  // STRICT ROOM-ONLY LIVE LECTURE AUDIO: auto-speaks inside Room 101 during active class, stops immediately when leaving!
+  // Daily Login Streak Bonus (+30 XP, +15 Cr, +1 Hint once per calendar day)
+  const streakCheckedRef = useRef(false);
+  useEffect(() => {
+    if (portalMode !== 'student' || screen !== 'PLAYING' || !save || streakCheckedRef.current) return;
+    streakCheckedRef.current = true;
+    const now = new Date();
+    const todayKey = now.toISOString().slice(0, 10);
+    if (save.lastLoginDate === todayKey) return;
+    const yest = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+    const nextStreak = save.lastLoginDate === yest ? (save.loginStreak || 0) + 1 : 1;
+    updateSave((p) => {
+      const nextXp = p.xp + 30;
+      return {
+        ...p,
+        lastLoginDate: todayKey,
+        loginStreak: nextStreak,
+        xp: nextXp,
+        level: computeLevelFromXp(nextXp),
+        credits: p.credits + 15,
+        hintTokens: (p.hintTokens ?? 3) + 1,
+      };
+    });
+    sfx.goalComplete();
+    showToast(`Daily Login Streak Day ${nextStreak}! (+30 XP · +15 Cr · +1 Hint)`);
+  }, [portalMode, screen, save, updateSave, showToast]);
+
+  // STRICT ROOM-ONLY LIVE LECTURE AUDIO: auto-speaks inside Room 101 class OR any of the 7 lecture rooms, stops immediately on exit!
   useEffect(() => {
     if (portalMode !== 'student' || screen !== 'PLAYING' || !save || save.muted) {
       stopLectureSpeech();
@@ -547,30 +583,50 @@ export default function App() {
     lastRoomIdForAudioRef.current = curRoom;
 
     const inActiveClassroom = curRoom === 'room101' && save.bellPhase === 'class_active';
+    const roomLecture = ROOM_AUDIO_LECTURES[curRoom];
 
-    if (!inActiveClassroom) {
-      // Stopped the exact instant the character leaves Room 101 or the period ends!
-      if (prevRoom === 'room101' || speakingTag.startsWith('room_live_')) {
+    // Leaving a room immediately kills its lecture audio
+    if (prevRoom && prevRoom !== curRoom) {
+      if (speakingTag.startsWith('room_live_') || speakingTag.startsWith('room_lecture_')) {
         stopLectureSpeech();
       }
-      if (curRoom !== 'room101') {
-        roomLectureAutoPlayedKeyRef.current = '';
+      roomLectureAutoPlayedKeyRef.current = '';
+    }
+
+    if (!inActiveClassroom && !roomLecture) {
+      if (speakingTag.startsWith('room_live_') || speakingTag.startsWith('room_lecture_')) {
+        stopLectureSpeech();
       }
       return;
     }
 
-    const teacher =
-      CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) || CLASS_FACULTY_POOL[0];
-    const playKey = `${save.currentSemester || 1}_${save.classesDoneInSem || 0}_${teacher.id}`;
-    if (roomLectureAutoPlayedKeyRef.current !== playKey && modal.type === 'none') {
-      roomLectureAutoPlayedKeyRef.current = playKey;
-      const lang = save.language;
-      const narration = [
-        `${teacher.name.en}. ${teacher.subject[lang]}.`,
-        teacher.lecture.unitSummary[lang],
-        ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
-      ].join(' ');
-      speakLecture(narration, `room_live_${teacher.id}`, lang);
+    if (inActiveClassroom) {
+      const teacher =
+        CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) || CLASS_FACULTY_POOL[0];
+      const playKey = `cls_${save.currentSemester || 1}_${save.classesDoneInSem || 0}_${teacher.id}`;
+      if (roomLectureAutoPlayedKeyRef.current !== playKey && modal.type === 'none') {
+        roomLectureAutoPlayedKeyRef.current = playKey;
+        const lang = save.language;
+        const narration = [
+          `${teacher.name.en}. ${teacher.subject[lang]}.`,
+          teacher.lecture.unitSummary[lang],
+          ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
+        ].join(' ');
+        speakLecture(narration, `room_live_${teacher.id}`, lang);
+      }
+      return;
+    }
+
+    if (roomLecture && modal.type === 'none') {
+      const playKey = `rm_${curRoom}_${save.language}`;
+      if (roomLectureAutoPlayedKeyRef.current !== playKey) {
+        roomLectureAutoPlayedKeyRef.current = playKey;
+        speakLecture(
+          `${roomLecture.title}. ${roomLecture.narration[save.language]}`,
+          `room_lecture_${curRoom}`,
+          save.language
+        );
+      }
     }
   }, [
     portalMode,
@@ -1288,6 +1344,12 @@ export default function App() {
       }
 
       const dg = ensureDailyGoals(prev);
+      const prevWeak = prev.weakQuestionIds || [];
+      const nextWeak = isCorrect
+        ? prevWeak.filter((id) => id !== q.id)
+        : prevWeak.includes(q.id)
+          ? prevWeak
+          : [...prevWeak, q.id];
 
       return {
         ...prev,
@@ -1299,6 +1361,7 @@ export default function App() {
         stamina: Math.max(10, prev.stamina - 3),
         credits: prev.credits + (isCorrect ? 8 : 0),
         unlockedBadgeIds: badges,
+        weakQuestionIds: nextWeak,
         dailyGoals: {
           ...dg,
           questionsRight: dg.questionsRight + (isCorrect ? 1 : 0),
@@ -1827,7 +1890,12 @@ export default function App() {
               alt={save.playerName}
               referrerPolicy="no-referrer"
               onClick={() => setModal({ type: 'profile' })}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover object-top border border-[#D9A441] cursor-pointer shrink-0"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover object-top border-2 cursor-pointer shrink-0"
+              style={{
+                borderColor:
+                  (REWARD_SHOP_ITEMS.find((i) => i.id === (save.equippedFrame || 'frame_classic')) ||
+                    REWARD_SHOP_ITEMS[0]).ringColor,
+              }}
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold leading-tight truncate">
@@ -2151,43 +2219,99 @@ export default function App() {
             );
           })()}
 
-        {/* Strict Room-Only Audio Indicator while inside Room 101 during active class */}
+        {/* Strict Room-Only Audio Indicator for Active Room 101 Class OR Any of the 7 Lecture Rooms */}
         {modal.type === 'none' &&
-          save.currentRoomId === 'room101' &&
-          save.bellPhase === 'class_active' &&
           (() => {
-            const teacher =
-              CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) ||
-              CLASS_FACULTY_POOL[0];
-            const tag = `room_live_${teacher.id}`;
+            if (save.currentRoomId === 'room101' && save.bellPhase === 'class_active') {
+              const teacher =
+                CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) ||
+                CLASS_FACULTY_POOL[0];
+              const tag = `room_live_${teacher.id}`;
+              const isSpeaking = speakingTag === tag;
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isSpeaking) {
+                      stopLectureSpeech();
+                    } else {
+                      const lang = save.language;
+                      const narration = [
+                        `${teacher.name.en}. ${teacher.subject[lang]}.`,
+                        teacher.lecture.unitSummary[lang],
+                        ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
+                      ].join(' ');
+                      speakLecture(narration, tag, lang);
+                    }
+                  }}
+                  className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/95 border border-[#5EEAD4]/70 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  <Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse text-[#FDE047]' : ''}`} />
+                  <span>
+                    {isSpeaking
+                      ? `Audio Live · Room 101 (${teacher.name.en}) · Stop`
+                      : `Play Lecture · Room 101 (${teacher.name.en})`}
+                  </span>
+                </button>
+              );
+            }
+            const lec = ROOM_AUDIO_LECTURES[save.currentRoomId];
+            if (!lec) return null;
+            const tag = `room_lecture_${save.currentRoomId}`;
             const isSpeaking = speakingTag === tag;
             return (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isSpeaking) {
-                    stopLectureSpeech();
-                  } else {
-                    const lang = save.language;
-                    const narration = [
-                      `${teacher.name.en}. ${teacher.subject[lang]}.`,
-                      teacher.lecture.unitSummary[lang],
-                      ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
-                    ].join(' ');
-                    speakLecture(narration, tag, lang);
-                  }
-                }}
-                className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/95 border border-[#5EEAD4]/70 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
-              >
-                <Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse text-[#FDE047]' : ''}`} />
-                <span>
-                  {isSpeaking
-                    ? `Audio Live · Room 101 (${teacher.name.en}) · Tap to Stop`
-                    : `Play Lecture Audio · Room 101 (${teacher.name.en})`}
-                </span>
-              </button>
+              <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isSpeaking) {
+                      stopLectureSpeech();
+                    } else {
+                      speakLecture(`${lec.title}. ${lec.narration[save.language]}`, tag, save.language);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/92 border border-[#5EEAD4]/60 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  <Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse text-[#FDE047]' : ''}`} />
+                  <span>
+                    {isSpeaking ? `Audio Live · ${lec.roomLabel} · Stop` : `Play Audio · ${lec.roomLabel}`}
+                  </span>
+                </button>
+                {save.currentRoomId === 'library' && (
+                  <button
+                    type="button"
+                    onClick={() => setModal({ type: 'library_books' })}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] px-2.5 py-1 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    Issue Books
+                  </button>
+                )}
+              </div>
             );
           })()}
+
+        {/* Contextual Quick Action Pills for Canteen & Exam Hall */}
+        {modal.type === 'none' && save.currentRoomId === 'canteen' && (
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'group_quiz' })}
+            className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/95 border border-[#FDBA74] px-3 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
+          >
+            <Users className="w-3.5 h-3.5 text-[#FDE047]" />
+            Canteen Group Quiz (+50 XP)
+          </button>
+        )}
+        {modal.type === 'none' && save.currentRoomId === 'exam_hall' && (
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'viva' })}
+            className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F]/95 border border-[#D9A441] px-3 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
+          >
+            <Mic className="w-3.5 h-3.5 text-[#FDE047]" />
+            Start External Viva & Diary
+          </button>
+        )}
 
         {/* Live Admin Notice Banner inside Student Portal */}
         {modal.type === 'none' && latestActiveNotice && dismissedNoticeId !== latestActiveNotice.id && (
@@ -2592,6 +2716,15 @@ export default function App() {
               questionIds: ids,
             });
           }}
+          onStartWeakPractice={(ids) => {
+            if (ids.length === 0) return;
+            setModal({
+              type: 'quiz',
+              isPractice: true,
+              title: { bn: 'দুর্বল প্রশ্ন রিভিশন', en: 'Weak Questions Revision' },
+              questionIds: ids,
+            });
+          }}
           onStartMiniGame={(gameType) => {
             sfx.click();
             setModal({ type: 'minigame', gameType });
@@ -2622,6 +2755,12 @@ export default function App() {
           quests={quests}
           onOpenSheets={() => setModal({ type: 'sheets' })}
           onOpenCertificate={() => setModal({ type: 'certificate' })}
+          onOpenShop={() => setModal({ type: 'rewards_shop' })}
+          onOpenViva={() => setModal({ type: 'viva' })}
+          onSelectMethodSubjects={(methodSubjects) => {
+            updateSave((p) => ({ ...p, methodSubjects }));
+            showToast(`Method Subjects saved: ${methodSubjects[0]} & ${methodSubjects[1]}`);
+          }}
           onSetTimeOfDay={(timeOfDay) => {
             updateSave((p) => ({ ...p, timeOfDay }));
           }}
@@ -2821,7 +2960,151 @@ export default function App() {
       )}
 
       {modal.type === 'leaderboard' && (
-        <LeaderboardModal save={save} onClose={() => setModal({ type: 'none' })} />
+        <LeaderboardModal
+          save={save}
+          onClaimWeeklyChallenge={(weekKey, xpGain, creditGain) => {
+            updateSave((p) => {
+              if (p.weeklyChallengeClaimedKey === weekKey) return p;
+              const nextXp = p.xp + xpGain;
+              sfx.questComplete();
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + creditGain,
+                weeklyChallengeClaimedKey: weekKey,
+              };
+            });
+            spawnFloatingText(`+${xpGain} XP · +${creditGain} Cr`, '#FDE047');
+            showToast(`Weekly Challenge reward claimed! (+${xpGain} XP · +${creditGain} Cr)`);
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'viva' && (
+        <VivaModal
+          save={save}
+          onCompleteViva={(sem, score, total, grade) => {
+            updateSave((p) => {
+              const prev = p.vivaScores?.[sem];
+              const isBetter = !prev || score >= prev.score;
+              const nextXp = p.xp + 60 + score * 10;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + 25,
+                vivaScores: {
+                  ...(p.vivaScores || {}),
+                  [sem]: isBetter ? { score, total, grade } : prev,
+                },
+              };
+            });
+            spawnFloatingText(`Viva ${grade}`, '#86EFAC');
+            showToast(`External Viva complete! Grade: ${grade} (${score}/${total})`);
+          }}
+          onCompleteDiaryTask={(taskId, xpReward) => {
+            updateSave((p) => {
+              const done = p.observationDiaryDone || [];
+              if (done.includes(taskId)) return p;
+              const nextXp = p.xp + xpReward;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                observationDiaryDone: [...done, taskId],
+              };
+            });
+            spawnFloatingText(`+${xpReward} XP · Diary`, '#FDE047');
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'library_books' && (
+        <LibraryBooksModal
+          save={save}
+          onReadBook={(bookId, xpReward, title) => {
+            updateSave((p) => {
+              const read = p.booksReadIds || [];
+              if (read.includes(bookId)) return p;
+              const nextXp = p.xp + xpReward;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                confidence: Math.min(100, p.confidence + 3),
+                booksReadIds: [...read, bookId],
+              };
+            });
+            showToast(`Issued & studied: ${title}!`);
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'group_quiz' && (
+        <GroupQuizModal
+          save={save}
+          onComplete={(correct, total) => {
+            updateSave((p) => {
+              const nextXp = p.xp + 50 + correct * 10;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + 20,
+                confidence: Math.min(100, p.confidence + 6),
+                groupQuizCount: (p.groupQuizCount || 0) + 1,
+              };
+            });
+            spawnFloatingText(`+${50 + correct * 10} XP`, '#FDE047');
+            showToast(`Canteen Group Quiz complete: ${correct}/${total}!`);
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'rewards_shop' && (
+        <RewardsShopModal
+          save={save}
+          onBuyOrEquip={(itemId, category, cost, alreadyOwned) => {
+            updateSave((p) => {
+              if (category === 'Frame') {
+                if (alreadyOwned) {
+                  showToast('Avatar frame equipped!');
+                  return { ...p, equippedFrame: itemId };
+                }
+                if (p.credits < cost) return p;
+                const unlocked = p.unlockedRewards || ['frame_classic'];
+                showToast('New avatar frame unlocked & equipped!');
+                return {
+                  ...p,
+                  credits: p.credits - cost,
+                  unlockedRewards: unlocked.includes(itemId) ? unlocked : [...unlocked, itemId],
+                  equippedFrame: itemId,
+                };
+              }
+              if (p.credits < cost) return p;
+              if (itemId === 'perk_hints') {
+                showToast('+3 Hint Tokens added!');
+                return { ...p, credits: p.credits - cost, hintTokens: (p.hintTokens ?? 3) + 3 };
+              }
+              if (itemId === 'perk_stamina') {
+                showToast('Stamina restored to 100%!');
+                return {
+                  ...p,
+                  credits: p.credits - cost,
+                  stamina: p.maxStamina,
+                  confidence: Math.min(100, p.confidence + 10),
+                };
+              }
+              return p;
+            });
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
       )}
     </div>
   );

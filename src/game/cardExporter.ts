@@ -95,10 +95,11 @@ export function downloadAchievementCardPng(save: PlayerSave, collegeName?: strin
   });
 
   // Bottom badges summary & timestamp
+  const methods = save.methodSubjects || ['Bengali', 'History'];
   ctx.fillStyle = '#94A3B8';
   ctx.font = '18px sans-serif';
   ctx.fillText(
-    `Badges: ${save.unlockedBadgeIds.length}   ·   Credits: ${marks.totalCredits}/80   ·   Village Missions: ${(save.villageMissionsDone || []).length}/5`,
+    `Methods: ${methods[0]} & ${methods[1]}   ·   Streak: ${save.loginStreak || 1}d   ·   Badges: ${save.unlockedBadgeIds.length}   ·   Credits: ${marks.totalCredits}/80`,
     80,
     598
   );

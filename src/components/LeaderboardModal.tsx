@@ -1,6 +1,10 @@
-import { useMemo, useState } from 'react';
-import { X, Trophy, Medal, Clock, Target } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { X, Trophy, Medal, Clock, Target, Cloud, RefreshCw, Sparkles } from 'lucide-react';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { getMergedAuthorizedStudents } from '../game/authorizedStudents';
+import { getCurrentWeekKey } from '../game/featuresData';
+import { auth } from '../services/firebaseClient';
+import { fetchCloudLeaderboard, LeaderboardEntry, syncLeaderboardEntry } from '../services/portalService';
 import { PlayerSave } from '../game/types';
 
 type SortKey = 'xp' | 'accuracy' | 'ontime';
@@ -14,63 +18,112 @@ interface LeaderboardRow {
   accuracy: number;
   onTimeCount: number;
   isCurrentUser: boolean;
+  isCloudSynced: boolean;
 }
 
 export function LeaderboardModal({
   save,
+  onClaimWeeklyChallenge,
   onClose,
 }: {
   save: PlayerSave;
+  onClaimWeeklyChallenge?: (weekKey: string, xp: number, credits: number) => void;
   onClose: () => void;
 }) {
   const [sessionFilter, setSessionFilter] = useState<string>(save.session || 'ALL');
   const [semFilter, setSemFilter] = useState<number>(save.currentSemester || 0);
   const [sortKey, setSortKey] = useState<SortKey>('xp');
+  const [cloudEntries, setCloudEntries] = useState<LeaderboardEntry[]>([]);
+  const [loadingCloud, setLoadingCloud] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+
+  const weekKey = getCurrentWeekKey();
+  const weeklyClaimed = save.weeklyChallengeClaimedKey === weekKey;
+  const myEntries = Object.values(save.answeredQuestions);
+  const myCorrect = myEntries.filter((e) => e.correct).length;
+  const myAccuracy = myEntries.length > 0 ? Math.round((myCorrect / myEntries.length) * 100) : 0;
+  const weeklyDone = myCorrect >= 5 || (save.onTimeCount || 0) >= 1 || (save.villageMissionsDone || []).length >= 1;
+
+  const loadCloud = async () => {
+    setLoadingCloud(true);
+    const data = await fetchCloudLeaderboard();
+    setCloudEntries(data);
+    setLoadingCloud(false);
+  };
+
+  useEffect(() => {
+    void loadCloud();
+  }, []);
+
+  const handleSyncToCloud = async () => {
+    setSyncing(true);
+    setSyncMsg(null);
+    try {
+      if (!auth.currentUser || !auth.currentUser.emailVerified) {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      }
+      await syncLeaderboardEntry(save);
+      await loadCloud();
+      setSyncMsg('Your live score is now synced to the Cloud Leaderboard!');
+    } catch (err) {
+      setSyncMsg(err instanceof Error ? err.message : 'Cloud sync cancelled.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const sessions = useMemo(() => {
     const set = new Set<string>();
     for (const s of getMergedAuthorizedStudents()) set.add(s.session);
+    for (const c of cloudEntries) set.add(c.session);
     return ['ALL', ...Array.from(set).sort()];
-  }, []);
+  }, [cloudEntries]);
 
   const rows = useMemo<LeaderboardRow[]>(() => {
     const students = getMergedAuthorizedStudents();
-    const myEntries = Object.values(save.answeredQuestions);
-    const myAccuracy =
-      myEntries.length > 0
-        ? Math.round((myEntries.filter((e) => e.correct).length / myEntries.length) * 100)
-        : 0;
     const myId = save.rollNumber.trim().toUpperCase();
+    const cloudByRoll = new Map<string, LeaderboardEntry>();
+    for (const c of cloudEntries) {
+      const k = c.rollNumber.trim().toUpperCase();
+      const prev = cloudByRoll.get(k);
+      if (!prev || (c.xp || 0) >= (prev.xp || 0)) cloudByRoll.set(k, c);
+    }
 
     const mapped = students
       .filter((s) => s.status.toLowerCase() === 'active')
       .map((s) => {
-        const isMe = s.id.toUpperCase() === myId;
+        const idUpper = s.id.toUpperCase();
+        const isMe = idUpper === myId;
+        const cloud = cloudByRoll.get(idUpper);
         if (isMe) {
           return {
             id: s.id,
             name: save.playerName || s.name,
             session: save.session || s.session,
             semester: save.currentSemester || s.semester,
-            xp: save.xp,
-            accuracy: myAccuracy,
-            onTimeCount: save.onTimeCount || 0,
+            xp: Math.max(save.xp, cloud?.xp || 0),
+            accuracy: myAccuracy || cloud?.accuracyPct || 0,
+            onTimeCount: Math.max(save.onTimeCount || 0, cloud?.onTimeCount || 0),
             isCurrentUser: true,
+            isCloudSynced: Boolean(cloud),
           };
         }
         return {
           id: s.id,
-          name: s.name,
-          session: s.session,
-          semester: s.semester,
-          xp: 0,
-          accuracy: 0,
-          onTimeCount: 0,
+          name: cloud?.studentName || s.name,
+          session: cloud?.session || s.session,
+          semester: cloud?.currentSemester || s.semester,
+          xp: cloud?.xp || 0,
+          accuracy: cloud?.accuracyPct || 0,
+          onTimeCount: cloud?.onTimeCount || 0,
           isCurrentUser: false,
+          isCloudSynced: Boolean(cloud),
         };
       });
 
-    // If current user isn't inside roster for some reason, ensure they show up
     if (!mapped.some((r) => r.isCurrentUser)) {
       mapped.push({
         id: save.rollNumber,
@@ -81,6 +134,7 @@ export function LeaderboardModal({
         accuracy: myAccuracy,
         onTimeCount: save.onTimeCount || 0,
         isCurrentUser: true,
+        isCloudSynced: cloudByRoll.has(myId),
       });
     }
 
@@ -97,7 +151,7 @@ export function LeaderboardModal({
     });
 
     return filtered;
-  }, [save, sessionFilter, semFilter, sortKey]);
+  }, [save, cloudEntries, myAccuracy, sessionFilter, semFilter, sortKey]);
 
   const myRank = rows.findIndex((r) => r.isCurrentUser) + 1;
 
@@ -108,20 +162,69 @@ export function LeaderboardModal({
           <div className="flex items-center gap-2.5">
             <Trophy className="w-5 h-5 text-[#FDE68A]" />
             <div>
-              <h3 className="font-display text-base sm:text-lg font-bold">Batch Leaderboard</h3>
+              <h3 className="font-display text-base sm:text-lg font-bold">Live Cloud Leaderboard</h3>
               <p className="text-[11px] text-[#CBD5E1] font-mono-num">
-                {myRank > 0 ? `Your Position: #${myRank} of ${rows.length}` : `${rows.length} Authorized Students`}
+                {myRank > 0 ? `Your Rank: #${myRank} of ${rows.length}` : `${rows.length} Authorized Students`} ·{' '}
+                {loadingCloud ? 'Loading cloud…' : `${cloudEntries.length} Cloud Synced`}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 w-9 rounded-lg flex items-center justify-center text-[#CBD5E1] hover:bg-white/10 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleSyncToCloud}
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg bg-[#D9A441] text-[#141C24] text-xs font-bold hover:bg-[#E8B857] cursor-pointer disabled:opacity-50"
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              {syncing ? 'Syncing…' : 'Sync Score'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadCloud()}
+              title="Refresh Cloud Rankings"
+              className="h-9 w-9 rounded-lg flex items-center justify-center text-[#CBD5E1] hover:bg-white/10 cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingCloud ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-9 w-9 rounded-lg flex items-center justify-center text-[#CBD5E1] hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
+
+        {/* Weekly Challenge Banner */}
+        <div className="px-4 py-2.5 bg-[#FFFBEB] border-b border-[#E5C97B]/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 text-xs text-[#78350F]">
+            <Sparkles className="w-4 h-4 text-[#D97706] shrink-0" />
+            <span>
+              <strong>Weekly Challenge ({weekKey}):</strong> Answer 5 Qs right, attend 1 class on time, or complete 1 village mission (+120 XP · +40 Cr).
+            </span>
+          </div>
+          {weeklyClaimed ? (
+            <span className="text-xs font-bold text-[#059669]">Claimed ✓</span>
+          ) : weeklyDone && onClaimWeeklyChallenge ? (
+            <button
+              type="button"
+              onClick={() => onClaimWeeklyChallenge(weekKey, 120, 40)}
+              className="min-h-[32px] px-3 rounded-lg bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
+            >
+              Claim Reward
+            </button>
+          ) : (
+            <span className="text-[11px] font-mono-num text-[#92400E]">In Progress</span>
+          )}
+        </div>
+
+        {syncMsg && (
+          <div className="px-4 py-1.5 bg-[#ECFDF5] border-b border-[#A7F3D0] text-[11px] font-semibold text-[#065F46] shrink-0">
+            {syncMsg}
+          </div>
+        )}
 
         {/* Filters & Sort */}
         <div className="px-4 py-3 bg-[#EFE9DC] border-b border-[#DFD6C2] flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -176,10 +279,6 @@ export function LeaderboardModal({
           </div>
         </div>
 
-        <div className="px-4 py-2 bg-[#FFFBEB] border-b border-[#E5C97B]/60 text-[11px] text-[#78350F] shrink-0">
-          তোমার ব্যাচের অনুমোদিত শিক্ষার্থীদের তালিকা এখানে দেখাচ্ছে। তোমার XP, Accuracy ও On-Time স্কোর লাইভ আপডেট হয়!
-        </div>
-
         {/* Table */}
         <div className="flex-1 overflow-y-auto scroll-parchment">
           <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
@@ -203,8 +302,13 @@ export function LeaderboardModal({
                 >
                   <td className="py-2.5 px-3 font-mono-num text-[#1E3A5F]">#{idx + 1}</td>
                   <td className="py-2.5 px-3">
-                    <div className="truncate max-w-[180px] sm:max-w-[240px]">
-                      {r.name} {r.isCurrentUser ? '(You)' : ''}
+                    <div className="truncate max-w-[180px] sm:max-w-[240px] flex items-center gap-1.5">
+                      <span className="truncate">
+                        {r.name} {r.isCurrentUser ? '(You)' : ''}
+                      </span>
+                      {r.isCloudSynced && (
+                        <Cloud className="w-3 h-3 text-[#0F766E] shrink-0" aria-label="Cloud synced" />
+                      )}
                     </div>
                     <div className="text-[10px] font-mono-num text-[#64748B]">
                       {r.id} · Sem {r.semester}

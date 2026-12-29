@@ -125,6 +125,11 @@
         "level": { "type": "number" },
         "xp": { "type": "number" },
         "examsPassedCount": { "type": "number" },
+        "session": { "type": "string", "maxLength": 20 },
+        "onTimeCount": { "type": "number" },
+        "lateCount": { "type": "number" },
+        "missedClassesCount": { "type": "number" },
+        "loginStreak": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -144,6 +149,35 @@
         "level",
         "xp",
         "examsPassedCount",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII batch leaderboard ranking snapshot (no email, phone, or credentials).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 80 },
+        "rollNumber": { "type": "string", "maxLength": 40 },
+        "session": { "type": "string", "maxLength": 20 },
+        "semester": { "type": "number", "enum": [1, 2, 3, 4] },
+        "xp": { "type": "number" },
+        "accuracyPct": { "type": "number" },
+        "onTimeCount": { "type": "number" },
+        "loginStreak": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "studentName",
+        "rollNumber",
+        "session",
+        "semester",
+        "xp",
+        "accuracyPct",
+        "onTimeCount",
+        "loginStreak",
         "updatedAt"
       ]
     },
@@ -186,6 +220,10 @@
     "/studentResults/{uid}": {
       "schema": { "$ref": "#/entities/StudentResult" },
       "description": "Per-student academic progress snapshots visible to the owner and admins."
+    },
+    "/leaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Non-PII batch leaderboard ranking readable publicly; writable only by verified owner or admin."
     }
   }
 }

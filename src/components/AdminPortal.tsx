@@ -20,6 +20,7 @@ import {
   Lock,
   ImagePlus,
   Upload,
+  BarChart3,
 } from 'lucide-react';
 import {
   clearRuntimeRosterOverrides,
@@ -54,7 +55,7 @@ import {
 import { QUESTION_BANK } from '../game/questions';
 import { Language, Semester } from '../game/types';
 
-type AdminTab = 'qa' | 'settings' | 'notices' | 'students';
+type AdminTab = 'qa' | 'settings' | 'notices' | 'students' | 'analytics';
 
 interface AdminPortalProps {
   language: Language;
@@ -174,7 +175,7 @@ export function AdminPortal({
   };
 
   useEffect(() => {
-    if (isAdmin && tab === 'students' && !studentsLoaded) {
+    if (isAdmin && (tab === 'students' || tab === 'analytics') && !studentsLoaded) {
       void loadStudents();
     }
   }, [isAdmin, tab, studentsLoaded]);
@@ -483,8 +484,13 @@ export function AdminPortal({
     const headers = [
       'College Unique ID',
       'Student Name',
+      'Session',
       'Semester',
       'Classes Done',
+      'On Time',
+      'Late',
+      'Missed',
+      'Login Streak',
       'Marks /2000',
       'Credits /80',
       'Accuracy %',
@@ -499,8 +505,13 @@ export function AdminPortal({
       [
         s.rollNumber,
         s.studentName,
+        s.session || '',
         s.currentSemester,
         s.classesDoneInSem,
+        s.onTimeCount ?? 0,
+        s.lateCount ?? 0,
+        s.missedClassesCount ?? 0,
+        s.loginStreak ?? 0,
         s.totalMarks,
         s.totalCredits,
         s.accuracyPct,
@@ -697,6 +708,11 @@ export function AdminPortal({
               id: 'students',
               icon: Users,
               label: language === 'bn' ? 'ছাত্রছাত্রী ও রেজাল্ট' : 'Students & Results',
+            },
+            {
+              id: 'analytics',
+              icon: BarChart3,
+              label: 'Analytics',
             },
           ] as const
         ).map((t) => {
@@ -1274,6 +1290,164 @@ export function AdminPortal({
               </div>
             </div>
           )}
+
+          {/* ===================== TAB 5: ANALYTICS & ATTENDANCE CHARTS ===================== */}
+          {tab === 'analytics' && (() => {
+            const total = students.length;
+            const semCounts = [1, 2, 3, 4].map((sem) => ({
+              label: `Sem ${sem}`,
+              count: students.filter((s) => s.currentSemester === sem).length,
+            }));
+            const maxSem = Math.max(1, ...semCounts.map((x) => x.count));
+
+            const onTimeTot = students.reduce((a, s) => a + (s.onTimeCount || 0), 0);
+            const lateTot = students.reduce((a, s) => a + (s.lateCount || 0), 0);
+            const missTot = students.reduce((a, s) => a + (s.missedClassesCount || 0), 0);
+            const maxAtt = Math.max(1, onTimeTot, lateTot, missTot);
+
+            const avgAcc =
+              total > 0 ? Math.round(students.reduce((a, s) => a + (s.accuracyPct || 0), 0) / total) : 0;
+            const avgStreak =
+              total > 0 ? (students.reduce((a, s) => a + (s.loginStreak || 0), 0) / total).toFixed(1) : '0.0';
+            const accBands = [
+              { label: '0–39%', color: '#EF4444', count: students.filter((s) => s.accuracyPct < 40).length },
+              { label: '40–69%', color: '#F59E0B', count: students.filter((s) => s.accuracyPct >= 40 && s.accuracyPct < 70).length },
+              { label: '70–100%', color: '#10B981', count: students.filter((s) => s.accuracyPct >= 70).length },
+            ];
+            const maxBand = Math.max(1, ...accBands.map((b) => b.count));
+
+            return (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[#14202E]">
+                      Real-Time Student Analytics & Attendance
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      {total > 0
+                        ? `Live metrics aggregated from ${total} synced student record(s)`
+                        : 'No synced student records yet — charts populate automatically as students sync.'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={loadStudents}
+                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-white border border-[#D6CEBC] text-xs font-bold cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Refresh
+                    </button>
+                    <button
+                      type="button"
+                      disabled={students.length === 0}
+                      onClick={handleExportCsv}
+                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Export Attendance CSV
+                    </button>
+                  </div>
+                </div>
+
+                {/* KPI Summary Row */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+                    <div className="font-mono-num text-xl font-bold text-[#1E3A5F]">{total}</div>
+                    <div className="text-[11px] text-[#64748B]">Synced Students</div>
+                  </div>
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+                    <div className="font-mono-num text-xl font-bold text-[#059669]">{avgAcc}%</div>
+                    <div className="text-[11px] text-[#64748B]">Average Accuracy</div>
+                  </div>
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+                    <div className="font-mono-num text-xl font-bold text-[#B45309]">{avgStreak}d</div>
+                    <div className="text-[11px] text-[#64748B]">Avg Login Streak</div>
+                  </div>
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+                    <div className="font-mono-num text-xl font-bold text-[#0F766E]">{onTimeTot}</div>
+                    <div className="text-[11px] text-[#64748B]">Total On-Time Joins</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Semester Distribution Bar Chart */}
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-[#14202E]">Semester Distribution</h3>
+                    <div className="space-y-3">
+                      {semCounts.map((s) => (
+                        <div key={s.label} className="space-y-1">
+                          <div className="flex justify-between text-xs font-mono-num">
+                            <span className="font-bold text-[#334155]">{s.label}</span>
+                            <span className="text-[#1E3A5F] font-bold">{s.count}</span>
+                          </div>
+                          <div className="h-3 rounded-full bg-[#EFE9DC] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#1E3A5F] transition-all"
+                              style={{ width: `${Math.round((s.count / maxSem) * 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Attendance Breakdown Bar Chart */}
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-[#14202E]">Class Attendance Totals</h3>
+                    <div className="space-y-3">
+                      {[
+                        { label: 'On Time', val: onTimeTot, color: '#059669' },
+                        { label: 'Late Entry', val: lateTot, color: '#D97706' },
+                        { label: 'Missed Class', val: missTot, color: '#DC2626' },
+                      ].map((row) => (
+                        <div key={row.label} className="space-y-1">
+                          <div className="flex justify-between text-xs font-mono-num">
+                            <span className="font-bold text-[#334155]">{row.label}</span>
+                            <span className="font-bold" style={{ color: row.color }}>
+                              {row.val}
+                            </span>
+                          </div>
+                          <div className="h-3 rounded-full bg-[#EFE9DC] overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${Math.round((row.val / maxAtt) * 100)}%`,
+                                backgroundColor: row.color,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accuracy Distribution Chart */}
+                <div className="rounded-xl bg-white border border-[#D6CEBC] p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#14202E]">Accuracy Performance Bands</h3>
+                  <div className="grid grid-cols-3 gap-4 items-end h-36 pt-2">
+                    {accBands.map((b) => (
+                      <div key={b.label} className="flex flex-col items-center justify-end h-full gap-1.5">
+                        <span className="font-mono-num text-xs font-bold text-[#14202E]">{b.count}</span>
+                        <div className="w-full max-w-[84px] rounded-t-lg bg-[#EFE9DC] h-24 flex items-end overflow-hidden">
+                          <div
+                            className="w-full rounded-t-lg transition-all"
+                            style={{
+                              height: `${Math.round((b.count / maxBand) * 100)}%`,
+                              backgroundColor: b.color,
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-bold text-[#475569]">{b.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </main>
 

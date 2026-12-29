@@ -83,6 +83,15 @@ export function createNewSave(
     weatherSeason: 'sunny',
     lateCount: 0,
     villageMissionsDone: [],
+    methodSubjects: ['Bengali', 'History'],
+    loginStreak: 0,
+    weakQuestionIds: [],
+    booksReadIds: [],
+    vivaScores: {},
+    observationDiaryDone: [],
+    unlockedRewards: ['frame_classic'],
+    equippedFrame: 'frame_classic',
+    groupQuizCount: 0,
   };
 }
 
@@ -123,6 +132,17 @@ export function loadSave(): PlayerSave | null {
       weatherSeason: parsed.weatherSeason || 'sunny',
       lateCount: typeof parsed.lateCount === 'number' ? parsed.lateCount : 0,
       villageMissionsDone: parsed.villageMissionsDone || [],
+      methodSubjects: parsed.methodSubjects || ['Bengali', 'History'],
+      lastLoginDate: parsed.lastLoginDate,
+      loginStreak: typeof parsed.loginStreak === 'number' ? parsed.loginStreak : 0,
+      weakQuestionIds: parsed.weakQuestionIds || [],
+      booksReadIds: parsed.booksReadIds || [],
+      vivaScores: parsed.vivaScores || {},
+      observationDiaryDone: parsed.observationDiaryDone || [],
+      unlockedRewards: parsed.unlockedRewards || ['frame_classic'],
+      equippedFrame: parsed.equippedFrame || 'frame_classic',
+      weeklyChallengeClaimedKey: parsed.weeklyChallengeClaimedKey,
+      groupQuizCount: typeof parsed.groupQuizCount === 'number' ? parsed.groupQuizCount : 0,
     };
   } catch {
     return null;

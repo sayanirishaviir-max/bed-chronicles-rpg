@@ -88,6 +88,25 @@ export interface StudentResultRecord {
   level: number;
   xp: number;
   examsPassedCount: number;
+  session?: string;
+  onTimeCount?: number;
+  lateCount?: number;
+  missedClassesCount?: number;
+  loginStreak?: number;
+  updatedAt?: Timestamp | null;
+}
+
+export interface LeaderboardEntry {
+  uid: string;
+  rollNumber: string;
+  studentName: string;
+  session: string;
+  currentSemester: Semester;
+  xp: number;
+  accuracyPct: number;
+  onTimeCount: number;
+  loginStreak: number;
+  level: number;
   updatedAt?: Timestamp | null;
 }
 
@@ -455,10 +474,59 @@ export async function syncStudentResultToCloud(save: PlayerSave): Promise<void> 
       level: Math.min(100, Math.max(1, save.level || 1)),
       xp: Math.min(1000000, Math.max(0, save.xp || 0)),
       examsPassedCount: Math.min(4, Math.max(0, save.semExamsPassed.length)),
+      session: (save.session || '2025-2027').trim().slice(0, 20),
+      onTimeCount: Math.min(500, Math.max(0, save.onTimeCount || 0)),
+      lateCount: Math.min(500, Math.max(0, save.lateCount || 0)),
+      missedClassesCount: Math.min(500, Math.max(0, save.missedClassesCount || 0)),
+      loginStreak: Math.min(3650, Math.max(0, save.loginStreak || 0)),
+      updatedAt: serverTimestamp(),
+    });
+    // Mirror non-PII summary into public cloud leaderboard
+    await syncLeaderboardEntry(save);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function syncLeaderboardEntry(save: PlayerSave): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const uid = user.uid;
+  const path = `leaderboard/${uid}`;
+  const entries = Object.values(save.answeredQuestions);
+  const accuracyPct =
+    entries.length > 0
+      ? Math.round((entries.filter((e) => e.correct).length / entries.length) * 100)
+      : 0;
+  try {
+    await setDoc(doc(db, 'leaderboard', uid), {
+      uid,
+      rollNumber: (save.rollNumber || 'N/A').trim().slice(0, 40),
+      studentName: (save.playerName || 'Student').trim().slice(0, 80),
+      session: (save.session || '2025-2027').trim().slice(0, 20) || '2025-2027',
+      currentSemester: (save.currentSemester || 1) as Semester,
+      xp: Math.min(1000000, Math.max(0, save.xp || 0)),
+      accuracyPct: Math.min(100, Math.max(0, accuracyPct)),
+      onTimeCount: Math.min(500, Math.max(0, save.onTimeCount || 0)),
+      loginStreak: Math.min(3650, Math.max(0, save.loginStreak || 0)),
+      level: Math.min(100, Math.max(1, save.level || 1)),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchCloudLeaderboard(): Promise<LeaderboardEntry[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'leaderboard'), limit(150)));
+    const rows: LeaderboardEntry[] = [];
+    snap.forEach((d) => rows.push(d.data() as LeaderboardEntry));
+    rows.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+    return rows;
+  } catch (err) {
+    console.warn('Cloud leaderboard fallback:', err);
+    return [];
   }
 }
 
