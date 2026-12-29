@@ -9,6 +9,15 @@ export const BREAK_REAL_SECONDS = 600; // 10 real minutes from when the game ope
 export const CLASS_ON_TIME_WINDOW_SEC = 90; // First 1m 30s after bell rings = On Time (+15 XP)
 export const CLASS_MISSED_WINDOW_SEC = 240; // After 4m without joining = Missed class
 
+export interface TeacherLectureInfo {
+  courseCodes: string;
+  creditsAndMarks: string;
+  unitSummary: BilingualText;
+  keyPoints: BilingualText[];
+  classroomTip: BilingualText;
+  practicumLink: BilingualText;
+}
+
 export interface ClassFacultyDef {
   id: string;
   name: BilingualText;
@@ -20,7 +29,52 @@ export interface ClassFacultyDef {
   accent: string;
   outfit: 'saree' | 'shirt_pants' | 'sweater_shirt' | 'kurti_dupatta' | 'blazer';
   hairStyle: 'bun' | 'parted' | 'short' | 'bob';
+  lecture: TeacherLectureInfo;
 }
+
+export const BED_COURSE_OVERVIEW: Array<{
+  sem: string;
+  marks: string;
+  title: BilingualText;
+  details: BilingualText;
+}> = [
+  {
+    sem: 'Semester 1',
+    marks: '500 Marks · 20 Cr',
+    title: { bn: 'ভিত্তি, শিশু বিকাশ ও ভাষা', en: 'Foundations, Child Dev & Language' },
+    details: {
+      bn: 'Course 1.1.1 (শিশু বিকাশ ও বৃদ্ধি), 1.1.2 (সমকালীন ভারত ও শিক্ষা), 1.1.4 (পাঠ্যক্রমের সর্বত্র ভাষা), 1.1.5 (বিষয় ও পাঠ্যক্রম) এবং 1.1 EPC1 (পঠন ও প্রতিফলন)।',
+      en: 'Courses 1.1.1 (Childhood & Growing Up), 1.1.2 (Contemporary India & Ed.), 1.1.4 (LAC), 1.1.5 (Disciplines & Subjects) and 1.1 EPC1 (Reading & Reflecting).',
+    },
+  },
+  {
+    sem: 'Semester 2',
+    marks: '500 Marks · 20 Cr',
+    title: { bn: 'শিক্ষণ-শিখন, পেডাগজি ও মূল্যায়ন', en: 'Teaching, Pedagogy & Assessment' },
+    details: {
+      bn: 'Course 1.2.3 (শিক্ষণ ও শিখন), 1.2.7A (পদ্ধতিগত পাঠদান-১ + মাইক্রো-টিচিং), 1.2.8A (জ্ঞান ও পাঠ্যক্রম-১), 1.2.9 (শিখনের মূল্যায়ন) এবং 1.2 EPC2 (নাট্য ও চারুকলা)।',
+      en: 'Courses 1.2.3 (Learning & Teaching), 1.2.7A (Pedagogy Part I + Micro-Teaching), 1.2.8A (Knowledge & Curriculum I), 1.2.9 (Assessment for Learning) and 1.2 EPC2 (Drama & Art).',
+    },
+  },
+  {
+    sem: 'Semester 3',
+    marks: '500 Marks · 20 Cr',
+    title: { bn: '১৬ সপ্তাহের স্কুল ইন্টার্নশিপ', en: '16-Week School Internship' },
+    details: {
+      bn: 'Course 1.3.7B (পদ্ধতিগত পাঠদান-২), ৬০টি লার্নিং ডিজাইন (LD), Achievement Test ও Blue Print, Action Research, Co-curricular পরিচালনা ও Community Outreach ক্যাম্প।',
+      en: 'Course 1.3.7B (Pedagogy Part II), 60 real Learning Designs (LDs), Achievement Test + Blueprint, Action Research, Co-curricular activities & Community Outreach.',
+    },
+  },
+  {
+    sem: 'Semester 4',
+    marks: '500 Marks · 20 Cr',
+    title: { bn: 'অন্তর্ভুক্তি, আইসিটি ও আত্ম-উপলব্ধি', en: 'Inclusion, ICT & Self-Development' },
+    details: {
+      bn: 'Course 1.4.6 (লিঙ্গ, বিদ্যালয় ও সমাজ), 1.4.8B (পাঠ্যক্রম-২), 1.4.10 (অন্তর্ভুক্তিমূলক বিদ্যালয়), 1.4.11 (ঐচ্ছিক বিষয়), 1.4 EPC3 (শিক্ষায় ICT) ও 1.4 EPC4 (যোগব্যায়াম ও আত্ম-উপলব্ধি)।',
+      en: 'Courses 1.4.6 (Gender, School & Society), 1.4.8B (Curriculum II), 1.4.10 (Inclusive School), 1.4.11 (Optional Course), 1.4 EPC3 (ICT) & 1.4 EPC4 (Yoga & Self).',
+    },
+  },
+];
 
 // Verified non-yellow college faculty pool (excludes all yellow-highlighted rows)
 export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
@@ -35,6 +89,40 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     accent: '#B45309',
     outfit: 'saree',
     hairStyle: 'bun',
+    lecture: {
+      courseCodes: '1.1.1 (Childhood & Growing Up) · 1.1.4 (Language Across Curriculum)',
+      creditsAndMarks: '1.1.1: 4 Credits (100 Marks) · 1.1.4: 2 Credits (50 Marks)',
+      unitSummary: {
+        bn: 'আজকের ক্লাসে আমরা জানব শিশু কীভাবে ধাপে ধাপে শেখে এবং প্রতিটি বিষয়ের পাঠদানে মাতৃভাষা ও স্পষ্ট যোগাযোগের ভূমিকা কতটা গভীর।',
+        en: 'Today we explore how children grow cognitively and why every subject teacher plays a direct role in language development.',
+      },
+      keyPoints: [
+        {
+          bn: 'পিয়াজেঁর ৪টি স্তর: Sensorimotor (0–2), Preoperational (2–7), Concrete (7–11) ও Formal Operational (11+)।',
+          en: 'Piaget’s 4 stages: Sensorimotor (0–2), Preoperational (2–7), Concrete (7–11), and Formal Operational (11+).',
+        },
+        {
+          bn: 'ভাইগটস্কির ZPD ও Scaffolding: শিক্ষকের সামান্য সহায়তায় শিক্ষার্থী নিজের সীমার চেয়ে বেশি শিখতে পারে।',
+          en: 'Vygotsky’s ZPD & Scaffolding: Guided support helps learners solve tasks beyond solo ability.',
+        },
+        {
+          bn: 'LAC নীতি: বাংলা, ইংরেজি, বিজ্ঞান ও গণিত—প্রতিটি ক্লাসেই শোনা, বলা, পড়া ও লেখার চর্চা জরুরি।',
+          en: 'LAC Principle: Listening, speaking, reading, and writing belong in every school subject.',
+        },
+        {
+          bn: 'কৈশোরকাল (Identity vs. Role Confusion): এই বয়সে ছাত্রদের বকুনি নয়, সহমর্মিতা ও দিকনির্দেশনা দরকার।',
+          en: 'Adolescence (Identity vs. Role Confusion): Learners thrive on empathy and constructive mentorship.',
+        },
+      ],
+      classroomTip: {
+        bn: 'পাঠ শুরুর আগে সহজ মাতৃভাষার উদাহরণ ও গল্প দিয়ে শিক্ষার্থীদের পূর্বজ্ঞান (Previous Knowledge) যাচাই করো।',
+        en: 'Always activate prior knowledge using familiar mother-tongue stories before introducing abstract terms.',
+      },
+      practicumLink: {
+        bn: 'এই তত্ত্বটি ১ম সেমিস্টারের Case Study এবং ৩য় সেমিস্টারের ৬০টি Learning Design-এ সরাসরি কাজে লাগবে।',
+        en: 'Directly powers your Semester 1 Case Study practicum and Semester 3 Learning Designs (LDs).',
+      },
+    },
   },
   {
     id: 'malay_acharya',
@@ -46,6 +134,40 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     accent: '#CBD5E1',
     outfit: 'sweater_shirt',
     hairStyle: 'parted',
+    lecture: {
+      courseCodes: '1.1.2 (Contemporary India & Ed.) · 1.2.3 (Learning & Teaching)',
+      creditsAndMarks: 'Each Course: 4 Credits · 100 Marks (70 Written + 30 Internal)',
+      unitSummary: {
+        bn: 'ভারতের সাংবিধানিক শিক্ষা-অধিকার, NEP 2020 এবং আধুনিক নির্মিতিবাদী (Constructivist) শিক্ষণ পদ্ধতির মূল ভিত্তি।',
+        en: 'Core pillars of India’s constitutional education rights, NEP 2020, and constructivist classroom teaching.',
+      },
+      keyPoints: [
+        {
+          bn: 'Article 21A ও RTE Act 2009: ৬–১৪ বছর বয়সি প্রতিটি শিশুর বিনামূল্যে ও বাধ্যতামূলক শিক্ষার অধিকার।',
+          en: 'Article 21A & RTE Act 2009: Free and compulsory elementary education for every child aged 6–14.',
+        },
+        {
+          bn: 'NEP 2020 কাঠামো (5+3+3+4): মুখস্থবিদ্যা বাদ দিয়ে অভিজ্ঞতাভিত্তিক ও আনন্দময় শিখনে গুরুত্ব।',
+          en: 'NEP 2020 (5+3+3+4): Shifts away from rote learning toward experiential, competency-based growth.',
+        },
+        {
+          bn: '5E শিখন মডেল: Engage → Explore → Explain → Elaborate → Evaluate—আদর্শ ক্লাস পরিচালনার ধাপ।',
+          en: '5E Constructivist Model: Engage → Explore → Explain → Elaborate → Evaluate for active classrooms.',
+        },
+        {
+          bn: 'Intrinsic Motivation: পুরস্কার বা ভয়ের বদলে কৌতূহল ও জানার আনন্দ জাগানোই সেরা শিক্ষকের কাজ।',
+          en: 'Intrinsic Motivation: Sparking genuine curiosity sustains learning far beyond grades or fear.',
+        },
+      ],
+      classroomTip: {
+        bn: 'একটানা বক্তৃতা না দিয়ে প্রতি ১০–১২ মিনিটে দলগত আলোচনা (Think–Pair–Share) করাও।',
+        en: 'Break lectures every 10–12 minutes with quick Think–Pair–Share peer discussions.',
+      },
+      practicumLink: {
+        bn: 'Semester 2-এর Lesson Observation এবং Seminar Presentation-এ এই নীতিগুলো যুক্ত করবে।',
+        en: 'Use these frameworks inside Semester 2 Seminar Presentations and School Observation logs.',
+      },
+    },
   },
   {
     id: 'dipak_manna',
@@ -57,6 +179,40 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     accent: '#E0F2FE',
     outfit: 'shirt_pants',
     hairStyle: 'short',
+    lecture: {
+      courseCodes: '1.2.7A (Pedagogy Part I) · 1.4 EPC3 (Critical Understanding of ICT)',
+      creditsAndMarks: '1.2.7A: 2 Credits (50 Marks) · EPC3: 2 Credits (50 Marks)',
+      unitSummary: {
+        bn: 'মাইক্রো-টিচিং দক্ষতা, কম খরচের TLM তৈরি এবং শ্রেণিকক্ষে স্মার্ট/ব্লেন্ডেড আইসিটি ব্যবহারের কৌশল।',
+        en: 'Mastering micro-teaching skills, low-cost TLMs, and ethical blended ICT tools for real classrooms.',
+      },
+      keyPoints: [
+        {
+          bn: 'মাইক্রো-টিচিং চক্র (৩৬ মিনিট): Teach (6m) → Feedback (6m) → Re-plan (12m) → Re-teach (6m) → Re-feedback (6m)।',
+          en: 'Micro-Teaching Cycle (36 min): Teach (6) → Feedback (6) → Re-plan (12) → Re-teach (6) → Re-feedback (6).',
+        },
+        {
+          bn: '৫টি মূল দক্ষতা: Set Induction, Questioning, Blackboard Writing, Reinforcement ও Illustration with Examples।',
+          en: 'Core skills: Set Induction, Probing Questions, Blackboard Skill, Reinforcement & Illustrating Examples.',
+        },
+        {
+          bn: 'Blended Learning: মুখোমুখি পাঠদানের সাথে অডিও-ভিজুয়াল স্লাইড, সিমুলেশন ও কুইজের সুসমন্বয়।',
+          en: 'Blended Learning: Combine in-person warmth with interactive slides, simulations, and formative quizzes.',
+        },
+        {
+          bn: 'ডিজিটাল নৈতিকতা: অন্যের লেখা কপি না করে (No Plagiarism) সর্বদা উৎস বা Creative Commons উল্লেখ করো।',
+          en: 'Digital Ethics: Avoid plagiarism—credit original sources and prefer Creative Commons materials.',
+        },
+      ],
+      classroomTip: {
+        bn: 'ব্ল্যাকবোর্ডে ৪৫° কোণে দাঁড়িয়ে বড় অক্ষরে লেখো যাতে ছাত্রদের দিকে দৃষ্টি-সংযোগ বজায় থাকে।',
+        en: 'Stand at roughly 45° while writing neatly on the board to keep eye contact and discipline.',
+      },
+      practicumLink: {
+        bn: 'কলেজের ICT Lab ও Micro-Teaching Studio-তে ৫টি দক্ষতা চর্চা ও PPT/E-Content তৈরি জমা দিতে হবে।',
+        en: 'Complete 5 simulated micro-lessons in the Studio and build an E-Content deck in the ICT Lab.',
+      },
+    },
   },
   {
     id: 'sonali_paul',
@@ -68,6 +224,40 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     accent: '#059669',
     outfit: 'kurti_dupatta',
     hairStyle: 'bob',
+    lecture: {
+      courseCodes: '1.4.6 (Gender, School & Society) · 1.4.10 (Creating an Inclusive School)',
+      creditsAndMarks: 'Each Course: 2 Credits · 50 Marks (35 Written + 15 Internal)',
+      unitSummary: {
+        bn: 'লিঙ্গ-সমতা, বিশেষ চাহিদাসম্পন্ন শিশুদের মূলধারায় শিক্ষা এবং বাধামুক্ত শ্রেণিকক্ষ (UDL) গঠনের উপায়।',
+        en: 'Building gender-equitable, barrier-free classrooms that welcome every learner through UDL.',
+      },
+      keyPoints: [
+        {
+          bn: 'RPwD Act 2016: ভারতে ২১ ধরনের প্রতিবন্ধকতা স্বীকৃত—সবার সমান শিক্ষার আইনি অধিকার নিশ্চিত।',
+          en: 'RPwD Act 2016: Recognizes 21 disability categories with guaranteed inclusive schooling rights.',
+        },
+        {
+          bn: 'UDL-এর ৩ স্তম্ভ: একাধিক মাধ্যমে উপস্থাপনা, সক্রিয় অংশগ্রহণ এবং প্রকাশের স্বাধীন সুযোগ।',
+          en: 'UDL’s 3 Pillars: Multiple means of Engagement, Representation, and Action/Expression.',
+        },
+        {
+          bn: 'Sex vs. Gender: Sex জৈবিক, আর Gender সমাজ-নির্মিত ভূমিকা—পাঠ্যবইয়ে বৈষম্য ভাঙা শিক্ষকের দায়িত্ব।',
+          en: 'Sex vs. Gender: Sex is biological, Gender is social—teachers actively break classroom stereotypes.',
+        },
+        {
+          bn: 'Hidden Curriculum: সহমর্মিতা, পারস্পরিক সম্মান ও সমানাধিকার বিদ্যালয়ের সংস্কৃতি থেকেই শিশুরা শেখে।',
+          en: 'Hidden Curriculum: Fairness, dignity, and respect are absorbed from everyday teacher conduct.',
+        },
+      ],
+      classroomTip: {
+        bn: 'দৃষ্টি বা শ্রবণ-সমস্যাযুক্ত শিশুদের সামনের বেঞ্চে বসাও এবং অডিও-ভিজুয়াল ও ব্রেইল/বড় ফন্টের সহায়তা দাও।',
+        en: 'Seat learners with visual/hearing needs near the front and pair spoken cues with clear visuals.',
+      },
+      practicumLink: {
+        bn: 'Semester 4-এর Inclusive School Field Visit রিপোর্ট ও Gender Audit প্র্যাকটিকামে সরাসরি ব্যবহৃত হবে।',
+        en: 'Directly prepares your Semester 4 Inclusive School visit log and textbook Gender Audit practicum.',
+      },
+    },
   },
   {
     id: 'debabrata_baishnab',
@@ -79,6 +269,40 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     accent: '#7C2D12',
     outfit: 'blazer',
     hairStyle: 'parted',
+    lecture: {
+      courseCodes: '1.2.9 (Assessment for Learning) · 1.3.7B (Pedagogy II & Internship)',
+      creditsAndMarks: '1.2.9: 4 Credits (100 Marks) · 1.3.7B: 16 Credits (400 Marks)',
+      unitSummary: {
+        bn: 'ন্যায্য মূল্যায়ন, ব্লুম’স ট্যাক্সোনমি, ব্লু-প্রিন্ট, কর্মমূলক গবেষণা (Action Research) এবং ১৬ সপ্তাহের স্কুল ইন্টার্নশিপ।',
+        en: 'Fair evaluation, Bloom’s Taxonomy, Achievement Test blueprints, Action Research & the 16-week internship.',
+      },
+      keyPoints: [
+        {
+          bn: 'Revised Bloom’s Taxonomy: Remember → Understand → Apply → Analyze → Evaluate → Create।',
+          en: 'Revised Bloom’s Taxonomy: Remember → Understand → Apply → Analyze → Evaluate → Create.',
+        },
+        {
+          bn: 'Formative বনাম Diagnostic বনাম Summative: দুর্বলতা ধরতে Diagnostic, উন্নতিতে Formative এবং শেষে Summative।',
+          en: 'Diagnostic finds gaps, Formative guides daily growth, Summative measures overall mastery.',
+        },
+        {
+          bn: 'Blue Print ও Rubric: প্রশ্নপত্রের বৈধতা ও প্রকল্পের নিরপেক্ষ নম্বর বণ্টনের বৈজ্ঞানিক পদ্ধতি।',
+          en: 'Blueprints ensure balanced tests; Rubrics keep oral and project grading transparent.',
+        },
+        {
+          bn: 'Action Research চক্র: Plan → Act → Observe → Reflect—শ্রেণিকক্ষের আসল সমস্যা সমাধানে।',
+          en: 'Action Research cycle (Plan → Act → Observe → Reflect) solves real classroom challenges.',
+        },
+      ],
+      classroomTip: {
+        bn: 'শুধু নম্বর নয়, ছাত্রের খাতায় ইতিবাচক ও গঠনমূলক মন্তব্য (Constructive Feedback) লিখে দাও।',
+        en: 'Pair marks with concrete, encouraging feedback explaining how the learner can improve next time.',
+      },
+      practicumLink: {
+        bn: 'Semester 3-এর ৬০টি LD, Achievement Test ফাইল ও Action Research প্রজেক্ট এই ক্লাসের ওপর নির্ভরশীল।',
+        en: 'Essential for your Semester 3 60-LD portfolio, Achievement Test file, and Action Research report.',
+      },
+    },
   },
   {
     id: 'gobinda_santra',
@@ -90,6 +314,40 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     accent: '#CCFBF1',
     outfit: 'shirt_pants',
     hairStyle: 'parted',
+    lecture: {
+      courseCodes: '1.1 EPC1 (Reading & Reflecting on Texts) · 1.1.5 (Disciplines & Subjects)',
+      creditsAndMarks: 'Each Course: 2 Credits · 50 Marks',
+      unitSummary: {
+        bn: 'গভীর পঠন কৌশল, সমালোচনামূলক প্রতিফলন (Reflective Journal), আন্তঃবিভাগীয় জ্ঞান ও স্কুল গ্রন্থাগার পরিচালনা।',
+        en: 'Active reading strategies, reflective journaling, interdisciplinary thinking, and library stewardship.',
+      },
+      keyPoints: [
+        {
+          bn: 'Skimming vs. Scanning: দ্রুত মূল ভাব বুঝতে Skimming এবং নির্দিষ্ট তারিখ বা সূত্র খুঁজতে Scanning।',
+          en: 'Skimming grasps overall gist quickly; Scanning pinpoints specific facts, dates, or definitions.',
+        },
+        {
+          bn: 'আন্তঃবিভাগীয় দৃষ্টিভঙ্গি: বিজ্ঞান, ভূগোল ও সমাজকে বাস্তব জীবনের সমস্যার (যেমন জল ও স্বাস্থ্য) সাথে যুক্ত করা।',
+          en: 'Interdisciplinary Lens: Connect science, geography & society around real themes like health & water.',
+        },
+        {
+          bn: 'Reflective Journal: প্রতিটি বই বা ক্লাসের পর নিজের মতামত ও প্রশ্ন লিখে রাখলে বিশ্লেষণ ক্ষমতা বাড়ে।',
+          en: 'Reflective Journaling: Writing personal takeaways and open questions deepens critical thought.',
+        },
+        {
+          bn: 'EPC1–4 পরিচিতি: Reading, Drama/Art, ICT ও Yoga/Self—এই ৪টি প্র্যাকটিকাল একজন পূর্ণাঙ্গ শিক্ষক গড়ে তোলে।',
+          en: 'EPC 1–4 Overview: Reading, Drama/Art, ICT & Yoga/Self shape well-rounded reflective educators.',
+        },
+      ],
+      classroomTip: {
+        bn: 'ক্লাসে পাঠ্যবইয়ের বাইরেও গল্প, সংবাদপত্র ও রেফারেন্স বই ব্যবহারে শিক্ষার্থীদের উৎসাহিত করো।',
+        en: 'Encourage learners to explore storybooks, newspapers, and reference shelves beyond textbooks.',
+      },
+      practicumLink: {
+        bn: 'কেন্দ্রীয় গ্রন্থাগার থেকে বুক-রিভিউ ও প্রতিফলনমূলক ডায়েরি লিখে ১ম সেমিস্টারের EPC1 সম্পন্ন করবে।',
+        en: 'Complete Semester 1 EPC1 via book reviews, reading logs, and structured text reflections.',
+      },
+    },
   },
 ];
 
@@ -99,11 +357,16 @@ export function pickNextClassTeacher(usedIds: string[], seedOffset = 0): ClassFa
   return pool[Math.abs(seedOffset) % pool.length];
 }
 
-// Pick 2 focused questions for each class session (rotated cleanly across the semester pool)
+// Pick 3 focused questions for each class session (rotated cleanly across the 96-question pool)
 export function getClassQuestions(semester: Semester, classNumber: number): string[] {
   const pool = getQuestionsBySemester(semester);
-  const start = ((classNumber - 1) * 2) % Math.max(1, pool.length - 1);
-  return pool.slice(start, start + 2).map((q) => q.id);
+  const count = Math.min(3, pool.length);
+  const start = ((classNumber - 1) * count) % Math.max(1, pool.length);
+  const chosen: string[] = [];
+  for (let i = 0; i < count; i++) {
+    chosen.push(pool[(start + i) % pool.length].id);
+  }
+  return chosen;
 }
 
 // GUARANTEED FRESH QUESTION SET per exam attempt (after every Principal Sir remedial class!)

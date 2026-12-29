@@ -1353,6 +1353,683 @@ export const QUESTION_BANK: QuestionDef[] = [
     },
     difficulty: 'core',
   },
+  // ===================== EXPANDED WBUTTEPA B.Ed. BANK (+32 QUESTIONS) =====================
+  // --- SEMESTER 1 EXPANSION (s1_q17 .. s1_q24) ---
+  {
+    id: 's1_q17',
+    semester: 1,
+    subject: { bn: 'বি.এড. কোর্স কাঠামো', en: 'B.Ed. Course Structure' },
+    question: {
+      bn: 'WBUTTEPA-এর ২ বছরের বি.এড. কোর্সে মোট নম্বর এবং মোট ক্রেডিট কত?',
+      en: 'What are the total marks and total credits in the 2-year WBUTTEPA B.Ed. programme?',
+    },
+    options: [
+      { bn: '১০০০ নম্বর ও ৪০ ক্রেডিট', en: '1000 Marks & 40 Credits' },
+      { bn: '১৫০০ নম্বর ও ৬০ ক্রেডিট', en: '1500 Marks & 60 Credits' },
+      { bn: '২০০০ নম্বর ও ৮০ ক্রেডিট', en: '2000 Marks & 80 Credits' },
+      { bn: '২৪০০ নম্বর ও ৯৬ ক্রেডিট', en: '2400 Marks & 96 Credits' },
+    ],
+    correctIndex: 2,
+    explanation: {
+      bn: '৪টি সেমিস্টারে প্রতিটিতে ৫০০ নম্বর ও ২০ ক্রেডিট করে মোট ২০০০ নম্বর এবং ৮০ ক্রেডিট নিয়ে সম্পূর্ণ বি.এড. কোর্স গঠিত।',
+      en: 'Across 4 semesters (500 marks & 20 credits each), the complete B.Ed. programme totals 2000 marks and 80 credits.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's1_q18',
+    semester: 1,
+    subject: { bn: 'শিশু বিকাশ (1.1.1)', en: 'Childhood & Growing Up (1.1.1)' },
+    question: {
+      bn: 'এরিকসনের মনোসামাজিক বিকাশের তত্ত্বে কৈশোরকালে (১২–১৮ বছর) কোন দ্বন্দ্বটি প্রধান?',
+      en: 'In Erikson’s psychosocial stages, which crisis dominates adolescence (12–18 yrs)?',
+    },
+    options: [
+      { bn: 'বিশ্বাস বনাম অবিশ্বাস (Trust vs. Mistrust)', en: 'Trust vs. Mistrust' },
+      { bn: 'পরিচিতি বনাম ভূমিকা-বিভ্রান্তি (Identity vs. Role Confusion)', en: 'Identity vs. Role Confusion' },
+      { bn: 'উদ্যম বনাম হীনম্মন্যতা (Industry vs. Inferiority)', en: 'Industry vs. Inferiority' },
+      { bn: 'ঘনিষ্ঠতা বনাম বিচ্ছিন্নতা (Intimacy vs. Isolation)', en: 'Intimacy vs. Isolation' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'কৈশোরকালে শিক্ষার্থী নিজের পরিচয়, মূল্যবোধ ও ভবিষ্যৎ লক্ষ্য খুঁজতে থাকে—শিক্ষকের সহানুভূতিশীল নির্দেশনা এখানে অপরিহার্য।',
+      en: 'Adolescents explore personal identity, values, and career direction, making supportive teacher guidance vital.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's1_q19',
+    semester: 1,
+    subject: { bn: 'সমকালীন ভারত ও শিক্ষা (1.1.2)', en: 'Contemporary India & Ed. (1.1.2)' },
+    question: {
+      bn: 'ভারতের সংবিধানের কোন অনুচ্ছেদে ৬–১৪ বছর বয়সি শিশুদের বিনামূল্যে ও বাধ্যতামূলক শিক্ষার অধিকার স্বীকৃত?',
+      en: 'Which Article of the Indian Constitution guarantees free and compulsory education for children aged 6–14?',
+    },
+    options: [
+      { bn: 'অনুচ্ছেদ ১৫ (Article 15)', en: 'Article 15' },
+      { bn: 'অনুচ্ছেদ ২১A (Article 21A)', en: 'Article 21A' },
+      { bn: 'অনুচ্ছেদ ৪৫ (Article 45)', en: 'Article 45' },
+      { bn: 'অনুচ্ছেদ ৫১A (Article 51A)', en: 'Article 51A' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: '৮৬তম সংশোধনীর (২০০২) মাধ্যমে অনুচ্ছেদ ২১A যুক্ত হয় এবং তার ভিত্তিতেই RTE আইন ২০০৯ চালু হয়।',
+      en: 'Added by the 86th Amendment (2002), Article 21A forms the constitutional foundation of the RTE Act 2009.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's1_q20',
+    semester: 1,
+    subject: { bn: 'সমকালীন ভারত ও শিক্ষা (1.1.2)', en: 'Contemporary India & Ed. (1.1.2)' },
+    question: {
+      bn: 'NEP 2020-তে পূর্বের ১০+২ কাঠামোর পরিবর্তে কোন নতুন বিদ্যালয় কাঠামোর প্রস্তাব করা হয়েছে?',
+      en: 'Which new curricular school structure does NEP 2020 propose in place of 10+2?',
+    },
+    options: [
+      { bn: '৬+৩+৩+৪', en: '6+3+3+4' },
+      { bn: '৫+৩+৩+৪', en: '5+3+3+4' },
+      { bn: '৪+৪+৪+৪', en: '4+4+4+4' },
+      { bn: '৫+৪+৩+৩', en: '5+4+3+3' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: '৫ (Foundational) + ৩ (Preparatory) + ৩ (Middle) + ৪ (Secondary)—শিশুর বয়সভিত্তিক বিকাশ অনুযায়ী এই কাঠামো সাজানো।',
+      en: '5 (Foundational) + 3 (Preparatory) + 3 (Middle) + 4 (Secondary) aligns schooling with developmental stages.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's1_q21',
+    semester: 1,
+    subject: { bn: 'ভাষা ও পাঠ্যক্রম (1.1.4)', en: 'Language Across Curriculum (1.1.4)' },
+    question: {
+      bn: 'পাঠ্যক্রমের সর্বত্র ভাষা (LAC) ধারণায় কোন বক্তব্যটি সবচেয়ে সঠিক?',
+      en: 'Which statement best captures the idea of Language Across the Curriculum (LAC)?',
+    },
+    options: [
+      { bn: 'ভাষা কেবল বাংলা ও ইংরেজি শিক্ষকের দায়িত্ব', en: 'Language is solely the responsibility of language teachers' },
+      { bn: 'গণিত, বিজ্ঞান ও ইতিহাসসহ প্রতিটি বিষয়ের শিক্ষকই ভাষা বিকাশে ভূমিকা রাখেন', en: 'Every subject teacher supports reading, speaking, and writing skills' },
+      { bn: 'মাতৃভাষায় ব্যাখ্যা দেওয়া সম্পূর্ণ নিষিদ্ধ', en: 'Using the mother tongue is completely prohibited' },
+      { bn: 'শুধু বানান মুখস্থ করানোই ভাষার মূল লক্ষ্য', en: 'Rote spelling drills are the sole goal of language' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'প্রতিটি বিষয়ের ধারণা বোঝা ও প্রকাশ করার জন্য ভাষা অপরিহার্য; তাই সব শিক্ষকেরই ভাষা-সংবেদনশীল হওয়া উচিত।',
+      en: 'Language mediates thinking in every discipline, so all teachers share responsibility for learner communication.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's1_q22',
+    semester: 1,
+    subject: { bn: 'পাঠ্যক্রম ও জ্ঞান (1.1.5)', en: 'Disciplines & Subjects (1.1.5)' },
+    question: {
+      bn: 'বিজ্ঞান ও সামাজিক বিজ্ঞানের বিষয়গুলোকে বাস্তব সমস্যার সাথে যুক্ত করে পড়ানোকে কী বলে?',
+      en: 'Teaching science and social studies connected around real-life themes is called what?',
+    },
+    options: [
+      { bn: 'বিচ্ছিন্ন শিক্ষণ (Isolated Teaching)', en: 'Isolated Teaching' },
+      { bn: 'আন্তঃবিভাগীয় / সমন্বিত দৃষ্টিভঙ্গি (Interdisciplinary Approach)', en: 'Interdisciplinary Approach' },
+      { bn: 'যান্ত্রিক অনুশীলন (Mechanical Drill)', en: 'Mechanical Drill' },
+      { bn: 'একমুখী বক্তৃতা (One-way Lecture)', en: 'One-way Lecture' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'বাস্তব সমস্যা (যেমন ডেঙ্গু বা জলবায়ু পরিবর্তন) বোঝাতে একাধিক বিষয়ের সমন্বয় জ্ঞানকে গভীর ও প্রাসঙ্গিক করে তোলে।',
+      en: 'Integrating multiple disciplines around authentic issues deepens understanding and transfer of learning.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's1_q23',
+    semester: 1,
+    subject: { bn: 'পঠন ও প্রতিফলন (1.1 EPC1)', en: 'Reading & Reflecting (1.1 EPC1)' },
+    question: {
+      bn: '‘Skimming’ এবং ‘Scanning’ পঠন কৌশলের মধ্যে মূল পার্থক্য কী?',
+      en: 'What is the key difference between Skimming and Scanning reading strategies?',
+    },
+    options: [
+      { bn: 'Skimming হলো মূল ভাব বোঝার জন্য দ্রুত পড়া, Scanning হলো নির্দিষ্ট তথ্য খুঁজে বের করা', en: 'Skimming grasps the overall gist; Scanning locates specific details' },
+      { bn: 'দুটোই শুধু জোরে পড়ার নিয়ম', en: 'Both mean reading aloud strictly' },
+      { bn: 'Skimming কেবল কবিতায় ব্যবহৃত হয়', en: 'Skimming applies only to poetry' },
+      { bn: 'Scanning মানে বই না দেখে মুখস্থ বলা', en: 'Scanning means reciting without the book' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'নোট তৈরি ও পরীক্ষার প্রস্তুতিতে দ্রুত সারাংশ বুঝতে Skimming এবং তারিখ/নাম/সূত্র খুঁজতে Scanning দারুণ কার্যকর।',
+      en: 'Skimming quickly surveys main ideas, while Scanning hunts for targeted facts like dates, names, or formulas.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's1_q24',
+    semester: 1,
+    subject: { bn: 'শিশু বিকাশ (1.1.1)', en: 'Childhood & Growing Up (1.1.1)' },
+    question: {
+      bn: 'হাওয়ার্ড গার্ডনারের বহু-বুদ্ধিমত্তা (Multiple Intelligences) তত্ত্ব শিক্ষকের জন্য কী বার্তা দেয়?',
+      en: 'What practical message does Howard Gardner’s Multiple Intelligences theory give teachers?',
+    },
+    options: [
+      { bn: 'সবাইকে কেবল গণিত পরীক্ষায় যাচাই করা উচিত', en: 'Judge every learner purely via maths tests' },
+      { bn: 'শিক্ষার্থীদের নানা ধরনের দক্ষতা (সংগীত, ছবি, গতি, ভাষা, যুক্তি) অনুযায়ী বৈচিত্র্যময় পাঠদান জরুরি', en: 'Use varied activities honoring linguistic, visual, musical, logical & kinesthetic strengths' },
+      { bn: 'বুদ্ধিমত্তা জন্মের পর আর বদলায় না', en: 'Intelligence can never be nurtured after birth' },
+      { bn: 'শ্রেণিকক্ষে ছবি আঁকা সময় নষ্ট', en: 'Drawing wastes valuable classroom time' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'প্রতিটি শিশুর ভিন্ন ভিন্ন বুদ্ধিমত্তা থাকে—বহুমুখী TLM ও কার্যকলাপ ব্যবহার করলে সবাই সাফল্য পায়।',
+      en: 'Diverse instructional strategies let learners showcase and build their unique intelligence profiles.',
+    },
+    difficulty: 'applied',
+  },
+  // --- SEMESTER 2 EXPANSION (s2_q17 .. s2_q24) ---
+  {
+    id: 's2_q17',
+    semester: 2,
+    subject: { bn: 'শিক্ষণ ও শিখন (1.2.3)', en: 'Learning & Teaching (1.2.3)' },
+    question: {
+      bn: 'নির্মিতিবাদের (Constructivism) ‘5E’ শিখন মডেলে ৫টি ধাপ কী কী?',
+      en: 'What are the five stages of the Constructivist 5E instructional model?',
+    },
+    options: [
+      { bn: 'Engage, Explore, Explain, Elaborate, Evaluate', en: 'Engage, Explore, Explain, Elaborate, Evaluate' },
+      { bn: 'Enter, Edit, Erase, Execute, Exit', en: 'Enter, Edit, Erase, Execute, Exit' },
+      { bn: 'Listen, Learn, Memorize, Repeat, Test', en: 'Listen, Learn, Memorize, Repeat, Test' },
+      { bn: 'Read, Write, Copy, Paste, Print', en: 'Read, Write, Copy, Paste, Print' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: '5E মডেল বি.এড.-এর লার্নিং ডিজাইন (LD) তৈরিতে সবচেয়ে বেশি ব্যবহৃত হয়—এটি শিক্ষার্থীকে সক্রিয়ভাবে জ্ঞান গড়তে সাহায্য করে।',
+      en: 'Widely used in B.Ed. Learning Designs, 5E puts learners actively at the center of discovery and reflection.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's2_q18',
+    semester: 2,
+    subject: { bn: 'শিক্ষণ ও শিখন (1.2.3)', en: 'Learning & Teaching (1.2.3)' },
+    question: {
+      bn: 'সংশোধিত ব্লুম’স ট্যাক্সোনমি (Revised Bloom’s Taxonomy) অনুযায়ী সর্বোচ্চ প্রজ্ঞামূলক স্তর কোনটি?',
+      en: 'In Revised Bloom’s Taxonomy, which is the highest cognitive level?',
+    },
+    options: [
+      { bn: 'স্মরণ করা (Remembering)', en: 'Remembering' },
+      { bn: 'অনুধাবন করা (Understanding)', en: 'Understanding' },
+      { bn: 'বিশ্লেষণ করা (Analyzing)', en: 'Analyzing' },
+      { bn: 'সৃষ্টি করা (Creating)', en: 'Creating' },
+    ],
+    correctIndex: 3,
+    explanation: {
+      bn: 'ক্রমটি হলো: Remember → Understand → Apply → Analyze → Evaluate → Create।',
+      en: 'Anderson & Krathwohl’s order culminates in Creating new designs, hypotheses, or solutions.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's2_q19',
+    semester: 2,
+    subject: { bn: 'জ্ঞান ও পাঠ্যক্রম (1.2.8A)', en: 'Knowledge & Curriculum (1.2.8A)' },
+    question: {
+      bn: '‘লুক্কায়িত পাঠ্যক্রম’ (Hidden Curriculum) বলতে কী বোঝায়?',
+      en: 'What is meant by the “Hidden Curriculum” in a school?',
+    },
+    options: [
+      { bn: 'গোপনে রাখা পরীক্ষার প্রশ্নপত্র', en: 'Secret exam question papers' },
+      { bn: 'বিদ্যালয়ের পরিবেশ, নিয়মকানুন ও শিক্ষকের আচরণ থেকে শিক্ষার্থীরা অলিখিতভাবে যা শেখে', en: 'Unwritten values, norms, and attitudes absorbed from school culture and teacher modeling' },
+      { bn: 'পাঠ্যবইয়ের শেষ অধ্যায়', en: 'The final chapter of a textbook' },
+      { bn: 'শুধুমাত্র কম্পিউটার ক্লাস', en: 'Computer lab classes only' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'সময়ানুবর্তিতা, সম্মান, সহমর্মিতা ও লিঙ্গ-সমতার মতো মূল্যবোধ শিক্ষার্থীরা মূলত বিদ্যালয়ের দৈনন্দিন সংস্কৃতি থেকেই শেখে।',
+      en: 'Respect, punctuality, fairness, and empathy are quietly modeled through everyday campus culture.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's2_q20',
+    semester: 2,
+    subject: { bn: 'মূল্যায়ন (1.2.9)', en: 'Assessment for Learning (1.2.9)' },
+    question: {
+      bn: 'শিক্ষার্থীর প্রকল্প বা মৌখিক উপস্থাপনা নিরপেক্ষভাবে মূল্যায়নের জন্য কোনটি সবচেয়ে কার্যকর?',
+      en: 'Which tool ensures transparent and unbiased evaluation of student projects or presentations?',
+    },
+    options: [
+      { bn: 'শিক্ষকের ব্যক্তিগত অনুমান', en: 'Personal guesswork' },
+      { bn: 'মূল্যায়ন রুব্রিক (Assessment Rubric)', en: 'Assessment Rubric' },
+      { bn: 'কেবল হাতের লেখার সৌন্দর্য', en: 'Handwriting neatness only' },
+      { bn: 'রোল নম্বরের ক্রম', en: 'Roll number order' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'রুব্রিকে প্রতিটি মানদণ্ড ও নম্বরের স্পষ্ট বর্ণনা থাকে, ফলে শিক্ষার্থী জানে কোথায় উন্নতি করতে হবে।',
+      en: 'Rubrics spell out clear performance criteria and levels so feedback is fair and actionable.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's2_q21',
+    semester: 2,
+    subject: { bn: 'মূল্যায়ন (1.2.9)', en: 'Assessment for Learning (1.2.9)' },
+    question: {
+      bn: '‘Diagnostic Test’ (নির্ণায়ক অভীক্ষা) কখন নেওয়া হয়?',
+      en: 'When is a Diagnostic Test primarily administered?',
+    },
+    options: [
+      { bn: 'শিক্ষার্থীর শিখন-অক্ষমতা বা দুর্বলতার নির্দিষ্ট কারণ চিহ্নিত করতে', en: 'To pinpoint the exact causes of specific learning gaps or difficulties' },
+      { bn: 'বছরের শেষে পদোন্নতি সার্টিফিকেট দিতে', en: 'Solely to issue annual promotion certificates' },
+      { bn: 'শিক্ষার্থীদের শাস্তি দিতে', en: 'To penalize low scorers' },
+      { bn: 'শুধুমাত্র ভর্তি পরীক্ষার সময়', en: 'Only during admission' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'নির্ণায়ক অভীক্ষার পরই শিক্ষক প্রয়োজনীয় সংশোধনমূলক পাঠদান (Remedial Teaching) পরিকল্পনা করেন।',
+      en: 'Diagnostic findings directly guide targeted remedial teaching before summative exams.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's2_q22',
+    semester: 2,
+    subject: { bn: 'মাইক্রো-টিচিং (1.2.7A)', en: 'Micro-Teaching (1.2.7A)' },
+    question: {
+      bn: 'মাইক্রো-টিচিং চক্রে সাধারণত মোট সময় কত মিনিট (NCERT আদর্শ অনুযায়ী)?',
+      en: 'According to the NCERT standard, how long is one complete micro-teaching cycle?',
+    },
+    options: [
+      { bn: '১০ মিনিট', en: '10 minutes' },
+      { bn: '২৫ মিনিট', en: '25 minutes' },
+      { bn: '৩৬ মিনিট', en: '36 minutes' },
+      { bn: '৬০ মিনিট', en: '60 minutes' },
+    ],
+    correctIndex: 2,
+    explanation: {
+      bn: 'Teach (6m) + Feedback (6m) + Re-plan (12m) + Re-teach (6m) + Re-feedback (6m) = মোট ৩৬ মিনিট।',
+      en: 'Teach (6) + Feedback (6) + Re-plan (12) + Re-teach (6) + Re-feedback (6) equals 36 minutes.',
+    },
+    difficulty: 'mastery',
+  },
+  {
+    id: 's2_q23',
+    semester: 2,
+    subject: { bn: 'নাট্য ও চারুকলা (1.2 EPC2)', en: 'Drama & Art in Ed. (1.2 EPC2)' },
+    question: {
+      bn: 'কঠিন ঐতিহাসিক বা সামাজিক ধারণা সহজ করতে EPC2-এর কোন কৌশলটি সবচেয়ে জীবন্ত?',
+      en: 'Which EPC2 technique brings abstract history or social issues most vividly to life?',
+    },
+    options: [
+      { bn: 'রোল-প্লে ও পথনাটিকা (Role-play & Street Theatre)', en: 'Role-play & Street Theatre' },
+      { bn: 'নীরবে বোর্ড থেকে টুকে নেওয়া', en: 'Silently copying from the blackboard' },
+      { bn: 'শুধু নোটের পাতা ফটোকপি করা', en: 'Photocopying dense lecture sheets' },
+      { bn: 'উচ্চস্বরে নামতা পড়া', en: 'Chanting multiplication tables' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'রোল-প্লে ও নাট্যকলার মাধ্যমে শিক্ষার্থীরা আবেগ, সহানুভূতি ও সমালোচনামূলক চিন্তার সাথে বিষয়টি মনে রাখে।',
+      en: 'Role-play builds empathy, voice confidence, and deep retention across school subjects.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's2_q24',
+    semester: 2,
+    subject: { bn: 'শিক্ষণ ও শিখন (1.2.3)', en: 'Learning & Teaching (1.2.3)' },
+    question: {
+      bn: 'অভ্যন্তরীণ প্রেষণার (Intrinsic Motivation) সেরা উদাহরণ কোনটি?',
+      en: 'Which is the best example of Intrinsic Motivation in a student?',
+    },
+    options: [
+      { bn: 'চকলেট বা টাকা পাওয়ার আশায় পড়া', en: 'Studying solely to win cash or candy' },
+      { bn: 'বকুনির ভয়ে বাড়ির কাজ করা', en: 'Finishing homework purely to avoid scolding' },
+      { bn: 'জানার আনন্দ ও কৌতূহল থেকে নতুন বই পড়া', en: 'Reading a new book purely out of curiosity and joy of learning' },
+      { bn: 'অন্যের সাথে প্রতিযোগিতায় ঈর্ষান্বিত হয়ে পড়া', en: 'Studying out of jealousy toward peers' },
+    ],
+    correctIndex: 2,
+    explanation: {
+      bn: 'অভ্যন্তরীণ প্রেষণা দীর্ঘস্থায়ী শিখন ও সৃজনশীলতা গড়ে তোলে; শিক্ষকের কাজ হলো কৌতূহল জাগিয়ে তোলা।',
+      en: 'Intrinsic motivation sustains lifelong learning far longer than external rewards or fear.',
+    },
+    difficulty: 'core',
+  },
+  // --- SEMESTER 3 EXPANSION (s3_q17 .. s3_q24) ---
+  {
+    id: 's3_q17',
+    semester: 3,
+    subject: { bn: 'স্কুল ইন্টার্নশিপ (1.3.7B)', en: 'School Internship (1.3.7B)' },
+    question: {
+      bn: 'WBUTTEPA বি.এড. পাঠ্যক্রমে মোট কতটি লার্নিং ডিজাইন (Learning Design) তৈরি করতে হয়?',
+      en: 'How many Learning Designs (LDs) are trainees required to prepare in the B.Ed. Internship?',
+    },
+    options: [
+      { bn: '২০টি', en: '20' },
+      { bn: '৪০টি', en: '40' },
+      { bn: '৬০টি', en: '60' },
+      { bn: '১০০টি', en: '100' },
+    ],
+    correctIndex: 2,
+    explanation: {
+      bn: 'তৃতীয় সেমিস্টারের ১৬ সপ্তাহের স্কুল ইন্টার্নশিপে ৬০টি বাস্তব লার্নিং ডিজাইন (LD) প্রণয়ন ও শ্রেণিকক্ষে প্রয়োগ করা হয়।',
+      en: 'During the 16-week Semester 3 school internship, trainees design and deliver 60 Learning Designs.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's3_q18',
+    semester: 3,
+    subject: { bn: 'লার্নিং ডিজাইন (1.3.7B)', en: 'Learning Design (1.3.7B)' },
+    question: {
+      bn: 'একটি আদর্শ লার্নিং ডিজাইনের ‘Post-Delivery Reflection’ (পুনর্বিবেচনা) অংশে কী লেখা হয়?',
+      en: 'What does a teacher record in the “Post-Delivery Reflection” section of a Learning Design?',
+    },
+    options: [
+      { bn: 'স্কুলের ছুটির তালিকা', en: 'The school holiday list' },
+      { bn: 'কোন পদ্ধতিটি ভালো কাজ করেছে এবং কোন জায়গায় সংশোধন দরকার তার আত্মসমালোচনামূলক নোট', en: 'Honest self-reflection on what worked well and what needs improvement next class' },
+      { bn: 'শিক্ষার্থীদের বাড়ির ঠিকানা', en: 'Students’ home addresses' },
+      { bn: 'পাঠ্যবইয়ের দাম', en: 'Price of the textbook' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'একজন ‘Reflective Practitioner’ হতে গেলে প্রতিটি ক্লাসের পর নিজের পাঠদানের শক্তি ও দুর্বলতা পর্যালোচনা করা আবশ্যক।',
+      en: 'Reflecting on each delivered lesson transforms trainees into adaptive, self-improving educators.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's3_q19',
+    semester: 3,
+    subject: { bn: 'শিক্ষাগত গবেষণা (1.3.7B)', en: 'Action Research (1.3.7B)' },
+    question: {
+      bn: 'শ্রেণিকক্ষের তাৎক্ষণিক সমস্যা (যেমন ক্রমাগত অনুপস্থিতি বা বানান ভুল) সমাধানে কোন গবেষণা করা হয়?',
+      en: 'Which research method helps a teacher solve an immediate classroom problem systematically?',
+    },
+    options: [
+      { bn: 'ঐতিহাসিক গবেষণা (Historical Research)', en: 'Historical Research' },
+      { bn: 'কর্মমূলক গবেষণা (Action Research)', en: 'Action Research' },
+      { bn: 'মহাকাশ গবেষণা (Space Research)', en: 'Space Research' },
+      { bn: 'বাজার জরিপ (Market Survey)', en: 'Market Survey' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'Action Research-এর চক্র হলো: Plan → Act → Observe → Reflect।',
+      en: 'Action Research follows the iterative cycle: Plan → Act → Observe → Reflect.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's3_q20',
+    semester: 3,
+    subject: { bn: 'পেডাগজি অনুশীলন (1.3.7B)', en: 'Pedagogy Practice (1.3.7B)' },
+    question: {
+      bn: '‘Achievement Test’ (পারদর্শিতার অভীক্ষা) তৈরির সময় ‘Blue Print’ কেন বানানো হয়?',
+      en: 'Why do teachers prepare a Blueprint before setting an Achievement Test?',
+    },
+    options: [
+      { bn: 'প্রশ্নপত্র রঙিন করে ছাপাতে', en: 'To print the question paper in color' },
+      { bn: 'অধ্যায়, শিখন-উদ্দেশ্য (Bloom) ও প্রশ্নের ধরন অনুযায়ী নম্বরের সুষম বণ্টন নিশ্চিত করতে', en: 'To ensure balanced weightage across units, cognitive objectives, and question types' },
+      { bn: 'কেবল কঠিন প্রশ্ন বেছে নিতে', en: 'To pick only tricky questions' },
+      { bn: 'পরীক্ষার সময় কমাতে', en: 'To shorten exam duration' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'ব্লু-প্রিন্ট পরীক্ষার বৈধতা (Content Validity) নিশ্চিত করে এবং ন্যায্য প্রশ্নপত্র গঠনে সাহায্য করে।',
+      en: 'A blueprint guarantees content validity and fair balance across knowledge, understanding, and application.',
+    },
+    difficulty: 'mastery',
+  },
+  {
+    id: 's3_q21',
+    semester: 3,
+    subject: { bn: 'শ্রেণিকক্ষ ব্যবস্থাপনা', en: 'Classroom Management' },
+    question: {
+      bn: 'ব্ল্যাকবোর্ড ব্যবহারের সঠিক নিয়ম (Blackboard Skill) কোনটি?',
+      en: 'Which practice reflects proper Blackboard Writing Skill?',
+    },
+    options: [
+      { bn: 'পিছনের শিক্ষার্থীর দিকে পিঠ ফিরিয়ে কথা বলতে থাকা', en: 'Speaking continuously while facing the board' },
+      { bn: 'পরিষ্কার বড় অক্ষরে, সোজা লাইনে, পর্যাপ্ত ফাঁকা রেখে এবং প্রায় ৪৫° কোণে দাঁড়িয়ে লেখা', en: 'Writing legibly in straight lines with spacing while standing at roughly 45° angle' },
+      { bn: 'বোর্ড না মুছেই পুরোনো লেখার ওপর লেখা', en: 'Overwriting directly over old chalk notes' },
+      { bn: 'একবারে পুরো বোর্ড ছোট লেখায় ভরে ফেলা', en: 'Cramming tiny text across the entire board' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: '৪৫° কোণে দাঁড়িয়ে লিখলে শিক্ষক শ্রেণিকক্ষে দৃষ্টি-সংযোগ (Eye Contact) ও শৃঙ্খলা বজায় রাখতে পারেন।',
+      en: 'Standing slightly sideways keeps eye contact with learners and ensures the text remains clearly visible.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's3_q22',
+    semester: 3,
+    subject: { bn: 'স্কুল ইন্টার্নশিপ (1.3.7B)', en: 'School Internship (1.3.7B)' },
+    question: {
+      bn: 'ইন্টার্নশিপ চলাকালীন ‘Achievement Test’, ‘Community Outreach’ ও ‘Co-curricular Activities’ কেন রাখা হয়েছে?',
+      en: 'Why does the B.Ed. internship include community outreach and co-curricular organization?',
+    },
+    options: [
+      { bn: 'শুধুমাত্র ফাইল ভারী করতে', en: 'Just to thicken the practicum file' },
+      { bn: 'শিক্ষার্থী-শিক্ষকের নেতৃত্ব, সামাজিক দায়বদ্ধতা ও সামগ্রিক বিদ্যালয়-পরিচালনা দক্ষতা গড়ে তুলতে', en: 'To build holistic leadership, social responsibility, and real school-management readiness' },
+      { bn: 'পাঠদান এড়িয়ে যেতে', en: 'To skip classroom teaching' },
+      { bn: 'কলেজে ছুটির দিন বাড়াতে', en: 'To add extra holidays' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'একজন শিক্ষক শুধু শ্রেণিকক্ষের নন, সমগ্র বিদ্যালয় ও সমাজের পথপ্রদর্শক।',
+      en: 'Modern teachers serve both as classroom facilitators and constructive community leaders.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's3_q23',
+    semester: 3,
+    subject: { bn: 'প্রশ্নকরণ দক্ষতা', en: 'Questioning Skill' },
+    question: {
+      bn: 'শ্রেণিকক্ষে ‘Probing Questions’ (অনুসন্ধানমূলক প্রশ্ন) কখন ব্যবহার করা হয়?',
+      en: 'When does a teacher use “Probing Questions” in class?',
+    },
+    options: [
+      { bn: 'ছাত্রের অসম্পূর্ণ বা ভুল উত্তরের পর তাকে ধাপে ধাপে সঠিক চিন্তার দিকে এগিয়ে নিতে', en: 'To prompt learners step by step toward deeper thinking after partial or vague answers' },
+      { bn: 'শুধু হাজিরা ডাকার সময়', en: 'Only during roll call' },
+      { bn: 'ক্লাস শেষ হওয়ার পর', en: 'Only after dismissal' },
+      { bn: 'যখন ছাত্র উত্তর দিতে চাইছে না তখন চুপ করিয়ে দিতে', en: 'To silence shy learners' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'Prompting, Seeking further info, ও Refocusing হলো অনুসন্ধানমূলক প্রশ্নের কার্যকর কৌশল।',
+      en: 'Prompting, refocusing, and asking “why?” cultivate deeper analytical reasoning.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's3_q24',
+    semester: 3,
+    subject: { bn: 'ইন্টার্নশিপ ও স্বাস্থ্য', en: 'School Health & Outreach' },
+    question: {
+      bn: 'বর্ষাকালে বিদ্যালয় ও পাশের গ্রামে ডেঙ্গু প্রতিরোধে সবচেয়ে জরুরি বার্তা কী?',
+      en: 'During monsoon, what is the single most effective school-community message against dengue?',
+    },
+    options: [
+      { bn: 'সপ্তাহে একদিন জমে থাকা পরিষ্কার জল ফেলে দেওয়া ও দিনে-রাতে মশারি ব্যবহার করা', en: 'Empty stagnant clean water weekly and use mosquito nets day & night' },
+      { bn: 'জ্বর হলেই নিজে থেকে অ্যাসপিরিন খাওয়া', en: 'Take aspirin immediately without consulting a doctor' },
+      { bn: 'জানালা-দরজা সারাদিন পুরো বন্ধ রাখা', en: 'Keep all windows sealed forever' },
+      { bn: 'কেবল শীতকালে সচেতন থাকা', en: 'Practice prevention only in winter' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'এডিস মশা পরিষ্কার জমে থাকা জলে জন্মায় এবং দিনে কামড়ায়—তাই পাত্র পরিষ্কার রাখা ও মশারি ব্যবহারই প্রধান প্রতিরোধ।',
+      en: 'Aedes mosquitoes breed in clean stagnant water and bite by day, making source reduction crucial.',
+    },
+    difficulty: 'core',
+  },
+  // --- SEMESTER 4 EXPANSION (s4_q17 .. s4_q24) ---
+  {
+    id: 's4_q17',
+    semester: 4,
+    subject: { bn: 'লিঙ্গ, বিদ্যালয় ও সমাজ (1.4.6)', en: 'Gender, School & Society (1.4.6)' },
+    question: {
+      bn: '‘Gender’ (লিঙ্গ-ভূমিকা) এবং ‘Sex’ (জৈবিক লিঙ্গ)-এর মধ্যে মূল পার্থক্য কী?',
+      en: 'What distinguishes “Gender” from biological “Sex”?',
+    },
+    options: [
+      { bn: 'Sex হলো জৈবিক, আর Gender হলো সমাজ ও সংস্কৃতি-নির্মিত ভূমিকা', en: 'Sex is biological, whereas Gender is socially and culturally constructed' },
+      { bn: 'দুটো শব্দ সম্পূর্ণ এক', en: 'Both terms mean the exact same thing' },
+      { bn: 'Gender কেবল বিজ্ঞানের বিষয়', en: 'Gender is purely a biology term' },
+      { bn: 'Sex সমাজের নিয়মে বদলায়', en: 'Sex changes based on fashion' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'শ্রেণিকক্ষে লিঙ্গ-বৈষম্য দূর করতে শিক্ষককে পাঠ্যবই ও খেলার মাঠে সমান সুযোগ নিশ্চিত করতে হবে।',
+      en: 'Recognizing gender as socially constructed empowers teachers to eliminate stereotypes in class.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's4_q18',
+    semester: 4,
+    subject: { bn: 'অন্তর্ভুক্তিমূলক বিদ্যালয় (1.4.10)', en: 'Inclusive School (1.4.10)' },
+    question: {
+      bn: 'RPwD Act 2016 অনুযায়ী ভারতে কত ধরনের প্রতিবন্ধকতা (Disabilities) স্বীকৃত?',
+      en: 'How many categories of disabilities are recognized under India’s RPwD Act 2016?',
+    },
+    options: [
+      { bn: '৭টি', en: '7' },
+      { bn: '১৪টি', en: '14' },
+      { bn: '২১টি', en: '21' },
+      { bn: '৩০টি', en: '30' },
+    ],
+    correctIndex: 2,
+    explanation: {
+      bn: 'পূর্বের ৭টি থেকে বাড়িয়ে RPwD আইন ২০১৬-তে ২১টি প্রতিবন্ধকতা (যেমন অটিজম, ডিসলেক্সিয়া, অ্যাসিড অ্যাটাক ভিক্টিম) যুক্ত হয়েছে।',
+      en: 'RPwD Act 2016 expanded recognition from 7 to 21 disabilities, strengthening inclusive access.',
+    },
+    difficulty: 'mastery',
+  },
+  {
+    id: 's4_q19',
+    semester: 4,
+    subject: { bn: 'অন্তর্ভুক্তিমূলক বিদ্যালয় (1.4.10)', en: 'Inclusive School (1.4.10)' },
+    question: {
+      bn: '‘UDL’ (Universal Design for Learning)-এর ৩টি মূল স্তম্ভ কী কী?',
+      en: 'What are the three core principles of Universal Design for Learning (UDL)?',
+    },
+    options: [
+      { bn: 'Engagement, Representation, Action & Expression', en: 'Engagement, Representation, Action & Expression' },
+      { bn: 'Reading, Writing, Arithmetic', en: 'Reading, Writing, Arithmetic' },
+      { bn: 'Speed, Silence, Strictness', en: 'Speed, Silence, Strictness' },
+      { bn: 'Lecture, Test, Rank', en: 'Lecture, Test, Rank' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'UDL মানে প্রতিটি ভিন্ন শিক্ষার্থীর জন্য একাধিক মাধ্যমে উপস্থাপনা, অংশগ্রহণ ও প্রকাশের সুযোগ রাখা।',
+      en: 'Multiple means of engagement, representation, and expression remove learning barriers for all.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's4_q20',
+    semester: 4,
+    subject: { bn: 'শিক্ষায় আইসিটি (1.4 EPC3)', en: 'Critical Understanding of ICT (1.4 EPC3)' },
+    question: {
+      bn: 'শিক্ষার্থীর জন্য ‘Blended Learning’ বলতে কী বোঝায়?',
+      en: 'What does “Blended Learning” refer to in modern schools and colleges?',
+    },
+    options: [
+      { bn: 'শুধু ইউটিউব ভিডিও দেখা', en: 'Watching YouTube clips only' },
+      { bn: 'মুখোমুখি শ্রেণিকক্ষ পাঠদান এবং ডিজিটাল/অনলাইন শিক্ষণ পদ্ধতির সুসমন্বয়', en: 'Thoughtful combination of face-to-face classroom teaching and digital/online resources' },
+      { bn: 'একই সাথে দুটি বই পড়া', en: 'Reading two textbooks simultaneously' },
+      { bn: 'পরীক্ষা ছাড়া পাস করা', en: 'Passing without assessments' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'শ্রেণিকক্ষের মানবিক স্পর্শ ও ডিজিটাল ইন্টারঅ্যাকটিভ কনটেন্ট—উভয়ের সুবিধা ব্লেন্ডেড লার্নিং-এ পাওয়া যায়।',
+      en: 'Blended learning pairs human mentorship in class with flexible, interactive digital practice.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's4_q21',
+    semester: 4,
+    subject: { bn: 'শিক্ষায় আইসিটি (1.4 EPC3)', en: 'ICT & Digital Ethics (1.4 EPC3)' },
+    question: {
+      bn: 'ডিজিটাল নোট বা প্রেজেন্টেশন বানানোর সময় অন্যের লেখা বা ছবি কপি করে নিজের নামে চালানোকে কী বলে?',
+      en: 'Using someone else’s writing or images without credit in academic work is known as what?',
+    },
+    options: [
+      { bn: 'সৃজনশীলতা (Creativity)', en: 'Creativity' },
+      { bn: 'কুম্ভীলকবৃত্তি / প্ল্যাজিয়ারিজম (Plagiarism)', en: 'Plagiarism' },
+      { bn: 'সমন্বয় (Synthesis)', en: 'Synthesis' },
+      { bn: 'উদ্ধৃতি (Citation)', en: 'Citation' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'একাডেমিক সততা বজায় রাখতে সবসময় মূল উৎসের নাম ও কৃতজ্ঞতা (Citation) উল্লেখ করা উচিত।',
+      en: 'Always cite original authors and prefer open-license (Creative Commons) resources.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's4_q22',
+    semester: 4,
+    subject: { bn: 'যোগব্যায়াম ও আত্ম-উপলব্ধি (1.4 EPC4)', en: 'Yoga & Self (1.4 EPC4)' },
+    question: {
+      bn: 'শিক্ষকতার মানসিক চাপ (Teacher Burnout) কমাতে EPC4-এর কোন অভ্যাসটি সবচেয়ে উপকারী?',
+      en: 'Which EPC4 practice best supports emotional balance and reduces teacher stress?',
+    },
+    options: [
+      { bn: 'নিয়মিত প্রাণায়াম, মননশীলতা (Mindfulness) ও আত্ম-প্রতিফলন', en: 'Regular pranayama, mindfulness & reflective journaling' },
+      { bn: 'ঘুম বাদ দিয়ে রাত জাগা', en: 'Skipping sleep regularly' },
+      { bn: 'ছাত্রদের ওপর রাগ প্রকাশ করা', en: 'Venting frustration on students' },
+      { bn: 'সবার থেকে বিচ্ছিন্ন হয়ে যাওয়া', en: 'Isolating from colleagues completely' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'শান্ত ও সংবেদনশীল শিক্ষকই শ্রেণিকক্ষে ইতিবাচক ও নিরাপদ পরিবেশ তৈরি করতে পারেন।',
+      en: 'Calm, self-aware educators build emotionally safe and joyful classrooms.',
+    },
+    difficulty: 'core',
+  },
+  {
+    id: 's4_q23',
+    semester: 4,
+    subject: { bn: 'ঐচ্ছিক কোর্স (1.4.11)', en: 'Optional Course (1.4.11)' },
+    question: {
+      bn: 'WBUTTEPA-র চতুর্থ সেমিস্টারে ‘Guidance and Counselling’ কোর্সের মূল লক্ষ্য কী?',
+      en: 'What is the central goal of Guidance and Counselling (1.4.11)?',
+    },
+    options: [
+      { bn: 'ছাত্রদের ভবিষ্যৎ পেশা নির্ধারণ ও মানসিক বিকাশে সহায়তা করা', en: 'To help learners make informed academic, career, and personal decisions' },
+      { bn: 'কেবল শৃঙ্খলাভঙ্গের জরিমানা আদায়', en: 'To collect fines for rule breaks' },
+      { bn: 'অভিভাবকদের সাথে যোগাযোগ বন্ধ রাখা', en: 'To avoid parent communication' },
+      { bn: 'শুধুমাত্র খেলাধুলা বন্ধ করা', en: 'To stop sports participation' },
+    ],
+    correctIndex: 0,
+    explanation: {
+      bn: 'পরামর্শ ও নির্দেশনা শিক্ষার্থীকে নিজের শক্তি চিনতে ও মানসিক চাপ সামলাতে সাহায্য করে।',
+      en: 'Guidance empowers learners to understand their strengths, manage stress, and choose wisely.',
+    },
+    difficulty: 'applied',
+  },
+  {
+    id: 's4_q24',
+    semester: 4,
+    subject: { bn: 'শিক্ষকতার পেশাগত নীতি', en: 'Professional Ethics' },
+    question: {
+      bn: 'NCF 2005-এর মূল দর্শন অনুযায়ী শিক্ষকের আসল ভূমিকা কী?',
+      en: 'Under NCF 2005, what is the primary role of the teacher?',
+    },
+    options: [
+      { bn: 'কঠোর নিয়ন্ত্রক ও বক্তা', en: 'Strict controller and sole lecturer' },
+      { bn: 'সহজকারী বা ফ্যাসিলিটেটর (Facilitator of Knowledge Construction)', en: 'Facilitator who guides learners to construct their own knowledge' },
+      { bn: 'কেবল বইয়ের পাতা পড়ে শোনানো ব্যক্তি', en: 'A textbook reader' },
+      { bn: 'শুধুমাত্র খাতা সংশোধনের মেশিন', en: 'Only a paper grader' },
+    ],
+    correctIndex: 1,
+    explanation: {
+      bn: 'NCF 2005 অনুযায়ী শিশু নিজেই সক্রিয় জ্ঞান-নির্মাতা, আর শিক্ষক তার সহায়ক পথপ্রদর্শক।',
+      en: 'NCF 2005 frames learners as active constructors of meaning supported by empathetic facilitators.',
+    },
+    difficulty: 'core',
+  },
 ];
 
 let liveQuestionOverrides: Map<string, QuestionDef> = new Map();

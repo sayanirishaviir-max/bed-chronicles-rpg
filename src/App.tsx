@@ -766,8 +766,8 @@ export default function App() {
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Responsive zoom so characters stay prominent & room tags stay readable on phones
-      const targetZoom = vw < 480 ? 0.72 : vw < 768 ? 0.85 : vw < 1100 ? 0.96 : 1.06;
+      // Responsive zoom so characters & full top rooms stay crisp and clearly visible on phones
+      const targetZoom = vw < 430 ? 0.68 : vw < 640 ? 0.76 : vw < 820 ? 0.86 : vw < 1100 ? 0.96 : 1.06;
       const sim = simRef.current;
       sim.zoom += (targetZoom - sim.zoom) * 0.15;
 
@@ -921,17 +921,22 @@ export default function App() {
         }
       }
 
-      // Smooth camera tracking clamped neatly to world bounds
+      // Smooth camera tracking with safe top/bottom HUD offsets so top rooms NEVER hide under the mobile header!
       const halfViewW = vw / (2 * sim.zoom);
       const halfViewH = vh / (2 * sim.zoom);
+      const topHudWorld = (vw < 768 ? 116 : 96) / sim.zoom;
+      const bottomHudWorld = (vw < 768 ? 108 : 36) / sim.zoom;
+      const verticalShift = (topHudWorld - bottomHudWorld) * 0.5;
+      const minCamY = halfViewH - topHudWorld;
+      const maxCamY = WORLD_HEIGHT - halfViewH + bottomHudWorld;
       const desiredCamX =
         WORLD_WIDTH < halfViewW * 2
           ? WORLD_WIDTH / 2
           : Math.max(halfViewW, Math.min(WORLD_WIDTH - halfViewW, sim.x));
       const desiredCamY =
-        WORLD_HEIGHT < halfViewH * 2
+        minCamY >= maxCamY
           ? WORLD_HEIGHT / 2
-          : Math.max(halfViewH, Math.min(WORLD_HEIGHT - halfViewH, sim.y));
+          : Math.max(minCamY, Math.min(maxCamY, sim.y - verticalShift));
       sim.camX += (desiredCamX - sim.camX) * Math.min(1, dt * 8);
       sim.camY += (desiredCamY - sim.camY) * Math.min(1, dt * 8);
 
@@ -1650,9 +1655,9 @@ export default function App() {
         className="block h-full w-full touch-none cursor-pointer"
       />
 
-      {/* Compact Top Game HUD (stays cleanly <= 12% viewport height on mobile!) */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 px-2.5 pt-2.5 sm:px-4 sm:pt-3 flex flex-col gap-1.5">
-        <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/40 backdrop-blur-md px-2.5 py-2 sm:px-4 text-[#FAF7F0] shadow-lg">
+      {/* Compact Top Game HUD (safe-area aware & slim on mobile!) */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 px-2 pt-[max(0.4rem,env(safe-area-inset-top))] sm:px-4 sm:pt-3 flex flex-col gap-1">
+        <div className="pointer-events-auto flex items-center justify-between gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/40 backdrop-blur-md px-2 py-1.5 sm:px-4 sm:py-2 text-[#FAF7F0] shadow-lg">
           {/* Player Identity & Room */}
           <div className="flex items-center gap-2.5 min-w-0">
             <img

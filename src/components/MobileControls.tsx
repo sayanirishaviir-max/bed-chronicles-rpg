@@ -39,10 +39,10 @@ export function MobileControls({
     }
     setKnob({ x: dx, y: dy });
     const mag = Math.min(1, dist / maxRadius);
-    if (mag < 0.14) {
+    if (mag < 0.08) {
       onVectorChange(0, 0);
     } else {
-      onVectorChange((dx / maxRadius), (dy / maxRadius));
+      onVectorChange(dx / maxRadius, dy / maxRadius);
     }
   };
 
@@ -67,7 +67,7 @@ export function MobileControls({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-5 sm:px-6 sm:pb-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
       {/* Virtual Thumb Joystick (Bottom-Left) */}
       <div
         ref={padRef}
@@ -76,13 +76,13 @@ export function MobileControls({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         aria-label="Movement Joystick"
-        className="pointer-events-auto relative h-[108px] w-[108px] rounded-full bg-[#121D29]/55 border border-[#FAF7F0]/30 backdrop-blur-sm touch-none select-none flex items-center justify-center shadow-lg"
+        className="pointer-events-auto relative h-[104px] w-[104px] rounded-full bg-[#121D29]/55 border border-[#FAF7F0]/30 backdrop-blur-sm touch-none select-none flex items-center justify-center shadow-lg"
       >
         {/* Subtle cardinal direction ticks */}
-        <span className="absolute top-2.5 text-[10px] font-bold text-[#FAF7F0]/45">▲</span>
-        <span className="absolute bottom-2.5 text-[10px] font-bold text-[#FAF7F0]/45">▼</span>
-        <span className="absolute left-3 text-[10px] font-bold text-[#FAF7F0]/45">◀</span>
-        <span className="absolute right-3 text-[10px] font-bold text-[#FAF7F0]/45">▶</span>
+        <span className="absolute top-2 text-[10px] font-bold text-[#FAF7F0]/55">▲</span>
+        <span className="absolute bottom-2 text-[10px] font-bold text-[#FAF7F0]/55">▼</span>
+        <span className="absolute left-2.5 text-[10px] font-bold text-[#FAF7F0]/55">◀</span>
+        <span className="absolute right-2.5 text-[10px] font-bold text-[#FAF7F0]/55">▶</span>
 
         <div
           style={{ transform: `translate3d(${knob.x}px, ${knob.y}px, 0)` }}

@@ -17,6 +17,7 @@ import { sfx } from '../game/audio';
 import { getQuestionById } from '../game/questions';
 import {
   ActivityScenarioDef,
+  BED_COURSE_OVERVIEW,
   CLASS_FACULTY_POOL,
   CLASSES_PER_SEMESTER,
   getRemedialQuestions,
@@ -54,6 +55,7 @@ export function ClassSessionModal({
     .filter((q): q is QuestionDef => Boolean(q));
 
   const [step, setStep] = useState<'intro' | number>('intro');
+  const [introTab, setIntroTab] = useState<'lecture' | 'overview'>('lecture');
   const [selected, setSelected] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
 
@@ -87,9 +89,9 @@ export function ClassSessionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/75 p-3 sm:p-5 backdrop-blur-[2px]">
-      <div className="w-full max-w-xl max-h-[90dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/65 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-6 bg-[#1E3A5F] text-[#FAF7F0] shrink-0">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/75 p-2.5 sm:p-5 backdrop-blur-[2px]">
+      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/65 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 bg-[#1E3A5F] text-[#FAF7F0] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <Bell className="w-5 h-5 text-[#FDE68A] shrink-0" />
             <div className="min-w-0">
@@ -110,40 +112,129 @@ export function ClassSessionModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto scroll-parchment p-5 sm:p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto scroll-parchment p-4 sm:p-6 space-y-4">
           {step === 'intro' ? (
             <>
-              <div className="flex items-center gap-3.5 rounded-xl bg-white border border-[#D6CEBC] p-4">
-                {teacher.portrait ? (
-                  <img
-                    src={teacher.portrait}
-                    alt={teacher.name[language]}
-                    referrerPolicy="no-referrer"
-                    className="h-14 w-14 rounded-full object-cover object-top border-2 border-[#D9A441] shrink-0"
-                  />
-                ) : (
-                  <div className="h-14 w-14 rounded-full bg-[#1E3A5F] text-[#FDE68A] flex items-center justify-center font-display font-bold text-xl border-2 border-[#D9A441] shrink-0">
-                    {teacher.name.en.split(' ').slice(-1)[0][0]}
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  {teacher.portrait ? (
+                    <img
+                      src={teacher.portrait}
+                      alt={teacher.name.en}
+                      referrerPolicy="no-referrer"
+                      className="h-12 w-12 rounded-full object-cover object-top border-2 border-[#D9A441] shrink-0"
+                    />
+                  ) : (
+                    <div className="h-12 w-12 rounded-full bg-[#1E3A5F] text-[#FDE68A] flex items-center justify-center font-display font-bold text-lg border-2 border-[#D9A441] shrink-0">
+                      {teacher.name.en.split(' ').slice(-1)[0][0]}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm sm:text-base text-[#14202E] truncate">{teacher.name.en}</div>
+                    <div className="text-xs text-[#64748B] truncate">{teacher.role.en}</div>
                   </div>
-                )}
-                <div className="min-w-0">
-                  <div className="font-bold text-base text-[#14202E]">{teacher.name[language]}</div>
-                  <div className="text-xs text-[#64748B]">{teacher.role[language]}</div>
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-4 text-sm leading-relaxed text-[#451A03]">
-                {language === 'bn'
-                  ? `ক্লাসের ঘণ্টা বেজে গেছে! সব সহপাঠীরা কক্ষ ১০১-এর বেঞ্চে বসে আছে। আজ ${teacher.name.bn} “${teacher.subject.bn}” বিষয়ে ক্লাস নিচ্ছেন। মনোযোগ দিয়ে ${questions.length}টি ক্লাস প্রশ্নের উত্তর দাও—শেষে ছুটির ঘণ্টা বাজলে ১০ মিনিটের বিরতিতে সবাই বাইরে ঘুরতে পারবে।`
-                  : `The class bell has rung and all classmates are seated in Room 101! ${teacher.name.en} is teaching "${teacher.subject.en}" today. Complete ${questions.length} lecture questions to finish the period and trigger the 10-minute recess break.`}
+              {/* Clean Tab Switcher: Today's Lecture vs Complete B.Ed. Course Overview */}
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#EAE4D3]">
+                <button
+                  type="button"
+                  onClick={() => setIntroTab('lecture')}
+                  className={`flex-1 min-h-[38px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    introTab === 'lecture'
+                      ? 'bg-[#1E3A5F] text-[#FEF3C7] shadow-sm'
+                      : 'text-[#475569] hover:text-[#14202E]'
+                  }`}
+                >
+                  Today&apos;s Lecture
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIntroTab('overview')}
+                  className={`flex-1 min-h-[38px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    introTab === 'overview'
+                      ? 'bg-[#1E3A5F] text-[#FEF3C7] shadow-sm'
+                      : 'text-[#475569] hover:text-[#14202E]'
+                  }`}
+                >
+                  Full B.Ed. Course
+                </button>
               </div>
+
+              {introTab === 'lecture' ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-3.5 space-y-1.5">
+                    <div className="text-[11px] font-mono-num font-bold text-[#92400E]">
+                      {teacher.lecture.courseCodes}
+                    </div>
+                    <div className="text-[11px] font-mono-num text-[#B45309]">
+                      {teacher.lecture.creditsAndMarks}
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#451A03] leading-relaxed pt-1">
+                      {teacher.lecture.unitSummary[language]}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2">
+                    <div className="text-xs font-bold text-[#1E3A5F]">
+                      Key Concepts Taught Today
+                    </div>
+                    <ul className="space-y-2">
+                      {teacher.lecture.keyPoints.map((pt, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2 text-xs sm:text-sm text-[#334155] leading-relaxed"
+                        >
+                          <span className="mt-0.5 text-[11px] font-mono-num font-bold text-[#1E3A5F] shrink-0">
+                            {idx + 1}.
+                          </span>
+                          <span>{pt[language]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-xs text-[#065F46] leading-relaxed">
+                      <div className="font-bold mb-0.5">Classroom Tip</div>
+                      {teacher.lecture.classroomTip[language]}
+                    </div>
+                    <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3 text-xs text-[#1E40AF] leading-relaxed">
+                      <div className="font-bold mb-0.5">Practicum Link</div>
+                      {teacher.lecture.practicumLink[language]}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="rounded-xl bg-[#1E3A5F] text-[#FEF3C7] p-3.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold">WBUTTEPA 2-Year B.Ed. Roadmap</span>
+                    <span className="font-mono-num text-[#FDE68A]">2000 Marks · 80 Credits · 4 Semesters</span>
+                  </div>
+                  {BED_COURSE_OVERVIEW.map((item) => (
+                    <div key={item.sem} className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono-num">
+                        <span className="font-bold text-[#1E3A5F]">{item.sem}</span>
+                        <span className="text-[#92400E]">{item.marks}</span>
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold text-[#14202E]">
+                        {item.title[language]}
+                      </div>
+                      <p className="text-xs text-[#475569] leading-relaxed">
+                        {item.details[language]}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <button
                 type="button"
                 onClick={handleNext}
                 className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold hover:bg-[#274B7A] cursor-pointer"
               >
-                {language === 'bn' ? 'ক্লাস শুরু করো' : 'Begin Class Period'}
+                {`Start Class Quiz (${questions.length} Questions)`}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </>
