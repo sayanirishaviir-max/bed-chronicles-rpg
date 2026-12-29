@@ -785,11 +785,13 @@ export function CanteenModal({
 export function CertificateModal({
   save,
   quests,
+  collegeLogoUrl,
   onOpenSheets,
   onClose,
 }: {
   save: PlayerSave;
   quests: QuestDef[];
+  collegeLogoUrl?: string;
   onOpenSheets: () => void;
   onClose: () => void;
 }) {
@@ -813,10 +815,10 @@ export function CertificateModal({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src={GAME_ASSETS.badgeSeal}
+              src={collegeLogoUrl || GAME_ASSETS.badgeSeal}
               alt="College Seal"
               referrerPolicy="no-referrer"
-              className="h-14 w-14 rounded-full object-cover border-2 border-[#C5902E]"
+              className="h-14 w-14 rounded-full object-cover border-2 border-[#C5902E] bg-white"
             />
             <div>
               <p className="text-[11px] font-bold tracking-wider text-[#9A3412]">
@@ -970,6 +972,7 @@ export function QuestCompleteModal({
   isExam,
   examPassed,
   needsRemedial,
+  collegeLogoUrl,
   onClose,
 }: {
   language: Language;
@@ -983,16 +986,17 @@ export function QuestCompleteModal({
   isExam?: boolean;
   examPassed?: boolean;
   needsRemedial?: boolean;
+  collegeLogoUrl?: string;
   onClose: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B121B]/75 p-4 backdrop-blur-[2px]">
       <div className="w-full max-w-md rounded-2xl bg-[#FAF7F0] text-[#1C242B] border-2 border-[#D9A441] shadow-2xl p-6 text-center space-y-4">
         <img
-          src={GAME_ASSETS.badgeSeal}
+          src={collegeLogoUrl || GAME_ASSETS.badgeSeal}
           alt="Academic seal"
           referrerPolicy="no-referrer"
-          className="h-16 w-16 mx-auto rounded-full object-cover border-2 border-[#D9A441]"
+          className="h-16 w-16 mx-auto rounded-full object-cover border-2 border-[#D9A441] bg-white"
         />
 
         <div>

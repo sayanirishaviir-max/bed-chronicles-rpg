@@ -18,6 +18,7 @@ import {
   Users,
   RotateCcw,
   Lock,
+  ImagePlus,
 } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { auth } from '../services/firebaseClient';
@@ -33,7 +34,9 @@ import {
   ManagedQuestionDoc,
   PRIMARY_ADMIN_EMAIL,
   questionToManagedDoc,
+  resizeLogoFileToDataUrl,
   sanitizeId,
+  saveCollegeLogo,
   saveGlobalSettings,
   saveManagedQuestion,
   saveNotice,
@@ -48,6 +51,7 @@ interface AdminPortalProps {
   language: Language;
   onToggleLanguage: () => void;
   liveSettings: GlobalPortalSettings;
+  collegeLogoUrl: string;
   liveQuestionDocs: ManagedQuestionDoc[];
   liveNotices: CollegeNotice[];
   onBackToStudentPortal: () => void;
@@ -88,6 +92,7 @@ export function AdminPortal({
   language,
   onToggleLanguage,
   liveSettings,
+  collegeLogoUrl,
   liveQuestionDocs,
   liveNotices,
   onBackToStudentPortal,
@@ -335,6 +340,42 @@ export function AdminPortal({
     }
   };
 
+  const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      const dataUrl = await resizeLogoFileToDataUrl(file);
+      await saveCollegeLogo(dataUrl);
+      notify(
+        'ok',
+        language === 'bn'
+          ? 'কলেজের লোগো আপলোড হয়েছে ও সব পোর্টালে লাইভ দেখাচ্ছে!'
+          : 'College logo uploaded and live across all portals!'
+      );
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Logo upload failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveLogo = async () => {
+    setBusy(true);
+    try {
+      await saveCollegeLogo('');
+      notify(
+        'ok',
+        language === 'bn' ? 'কলেজের লোগো সরিয়ে ডিফল্ট সিল রাখা হয়েছে।' : 'Logo removed; default seal restored.'
+      );
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Remove failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSaveNotice = async () => {
     if (!editingNotice) return;
     if (!editingNotice.titleBn.trim() && !editingNotice.titleEn.trim()) {
@@ -505,9 +546,17 @@ export function AdminPortal({
       {/* Top Admin Header */}
       <header className="shrink-0 bg-[#13202D] text-[#FAF7F0] border-b border-[#D9A441]/45 px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-9 w-9 rounded-lg bg-[#D9A441]/20 border border-[#D9A441] flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-5 h-5 text-[#FDE68A]" />
-          </div>
+          {collegeLogoUrl ? (
+            <img
+              src={collegeLogoUrl}
+              alt="College logo"
+              className="h-9 w-9 rounded-lg object-cover border border-[#D9A441] bg-white shrink-0"
+            />
+          ) : (
+            <div className="h-9 w-9 rounded-lg bg-[#D9A441]/20 border border-[#D9A441] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5 text-[#FDE68A]" />
+            </div>
+          )}
           <div className="min-w-0">
             <h1 className="font-display text-sm sm:text-base font-bold truncate">
               {language === 'bn' ? 'অ্যাডমিন কন্ট্রোল পোর্টাল' : 'Admin Control Portal'}
@@ -774,6 +823,56 @@ export function AdminPortal({
                     ? 'এখানে পরিবর্তন করে Save করলেই সব ছাত্রছাত্রীর গেমে সাথে সাথে কার্যকর হবে।'
                     : 'Changes saved here immediately take effect across the Student Portal.'}
                 </p>
+              </div>
+
+              {/* College Logo Uploader (PNG / JPEG) */}
+              <div className="rounded-xl bg-[#FAF7F0] border border-[#DFD6C2] p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="h-16 w-16 rounded-xl bg-white border border-[#C5902E]/70 flex items-center justify-center overflow-hidden shrink-0">
+                    {collegeLogoUrl ? (
+                      <img
+                        src={collegeLogoUrl}
+                        alt="College logo preview"
+                        className="h-full w-full object-contain p-1"
+                      />
+                    ) : (
+                      <ImagePlus className="w-6 h-6 text-[#94A3B8]" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[#14202E]">
+                      {language === 'bn' ? 'কলেজের লোগো (PNG / JPEG)' : 'College Logo (PNG / JPEG)'}
+                    </div>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      {language === 'bn'
+                        ? 'হোম স্ক্রিন, অ্যাডমিন পোর্টাল ও সার্টিফিকেটে দেখা যাবে (স্বয়ংক্রিয়ভাবে ছোট ও পরিষ্কার করে সেভ হবে)।'
+                        : 'Shown on Title Screen, Admin Portal & Certificate (auto-resized cleanly).'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#1E3A5F] text-white text-xs font-bold hover:bg-[#274B7A] cursor-pointer">
+                    <ImagePlus className="w-4 h-4" />
+                    {language === 'bn' ? 'লোগো আপলোড' : 'Upload PNG/JPEG'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                      disabled={busy}
+                      onChange={handleUploadLogo}
+                      className="sr-only"
+                    />
+                  </label>
+                  {collegeLogoUrl && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleRemoveLogo}
+                      className="min-h-[40px] px-3 rounded-xl border border-[#FCA5A5] text-[#B91C1C] text-xs font-bold hover:bg-[#FEF2F2] cursor-pointer"
+                    >
+                      {language === 'bn' ? 'সরান' : 'Remove'}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

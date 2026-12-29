@@ -195,6 +195,99 @@ export function subscribePortalSettings(cb: (s: GlobalPortalSettings) => void): 
   );
 }
 
+export function subscribeCollegeLogo(cb: (logoDataUrl: string) => void): () => void {
+  const ref = doc(db, 'settings', 'branding');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        const val = (snap.data() as { logoDataUrl?: string }).logoDataUrl;
+        if (typeof val === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(val)) {
+          cb(val);
+          return;
+        }
+      }
+      cb('');
+    },
+    (err) => {
+      console.warn('Branding snapshot fallback:', err.message);
+      cb('');
+    }
+  );
+}
+
+export async function saveCollegeLogo(logoDataUrl: string): Promise<void> {
+  const safe = logoDataUrl.trim();
+  if (
+    safe !== '' &&
+    (safe.length > 250000 || !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(safe))
+  ) {
+    throw new Error('Logo must be a PNG or JPEG image under 180 KB after compression.');
+  }
+  const path = 'settings/branding';
+  try {
+    await setDoc(doc(db, 'settings', 'branding'), {
+      logoDataUrl: safe,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function resizeLogoFileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const validMime = file.type === 'image/png' || file.type === 'image/jpeg';
+    if (!validMime) {
+      reject(new Error('শুধুমাত্র PNG বা JPEG ফরম্যাটের ছবি আপলোড করুন। (Only PNG or JPEG allowed.)'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error('ছবির সাইজ ৫ MB-এর কম হতে হবে। (File must be under 5 MB.)'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('ছবি পড়া যায়নি।'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('বৈধ ছবি নয়।'));
+      img.onload = () => {
+        const tryEncode = (maxDim: number, forceJpeg: boolean, quality: number): string => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return '';
+          if (forceJpeg) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          return forceJpeg
+            ? canvas.toDataURL('image/jpeg', quality)
+            : canvas.toDataURL('image/png');
+        };
+
+        const preferPng = file.type === 'image/png';
+        let out = tryEncode(256, !preferPng, 0.88);
+        if (out.length > 235000) out = tryEncode(220, true, 0.82);
+        if (out.length > 235000) out = tryEncode(180, true, 0.72);
+        if (!out || out.length > 248000) {
+          reject(new Error('ছবিটি আরও ছোট করে আপলোড করুন।'));
+          return;
+        }
+        resolve(out);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function subscribeManagedQuestions(cb: (rows: ManagedQuestionDoc[]) => void): () => void {
   const q = query(collection(db, 'questions'), limit(250));
   return onSnapshot(

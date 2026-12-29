@@ -146,6 +146,20 @@
         "examsPassedCount",
         "updatedAt"
       ]
+    },
+    "CollegeBranding": {
+      "title": "CollegeBranding",
+      "description": "Dedicated compact branding document holding the college logo (PNG/JPEG data URL, auto-resized to <=256px).",
+      "type": "object",
+      "properties": {
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 250000,
+          "pattern": "^$|^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logoDataUrl", "updatedAt"]
     }
   },
   "firestore": {
@@ -156,6 +170,10 @@
     "/settings/global": {
       "schema": { "$ref": "#/entities/GlobalSettings" },
       "description": "Global exam, class schedule, and college portal settings."
+    },
+    "/settings/branding": {
+      "schema": { "$ref": "#/entities/CollegeBranding" },
+      "description": "Custom PNG/JPEG college logo managed by admins."
     },
     "/questions/{questionId}": {
       "schema": { "$ref": "#/entities/ManagedQuestion" },

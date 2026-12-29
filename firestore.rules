@@ -222,6 +222,15 @@ service cloud.firestore {
         data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
+    function isValidBranding(data) {
+      return data.keys().hasAll(['logoDataUrl', 'updatedAt']) &&
+        data.keys().hasOnly(['logoDataUrl', 'updatedAt']) &&
+        data.logoDataUrl is string &&
+        data.logoDataUrl.size() <= 250000 &&
+        (data.logoDataUrl == '' || data.logoDataUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
     // ---------- 1. Admins Collection ----------
     match /admins/{uid} {
       allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
@@ -231,23 +240,30 @@ service cloud.firestore {
       allow delete: if isValidId(uid) && isPrimaryAdmin();
     }
 
-    // ---------- 2. Global College & Exam Settings (Public non-PII read, Admin write) ----------
+    // ---------- 2. Global College & Exam Settings + Branding Logo (Public non-PII read, Admin write) ----------
     match /settings/{settingId} {
-      allow get: if isValidId(settingId) && settingId == 'global';
+      allow get: if isValidId(settingId) && settingId in ['global', 'branding'];
       allow list: if false;
-      allow create: if isValidId(settingId) && settingId == 'global' && isAdmin() && isValidGlobalSettings(incoming());
-      allow update: if isValidId(settingId) && settingId == 'global' && isAdmin() && isValidGlobalSettings(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'passRatioPct',
-          'classesPerSemester',
-          'breakRealSeconds',
-          'examQuestionCount',
-          'collegeName',
-          'principalName',
-          'maintenanceMode',
-          'maintenanceMessage',
-          'updatedAt'
-        ]);
+      allow create: if isValidId(settingId) && isAdmin() && (
+        (settingId == 'global' && isValidGlobalSettings(incoming())) ||
+        (settingId == 'branding' && isValidBranding(incoming()))
+      );
+      allow update: if isValidId(settingId) && isAdmin() && (
+        (settingId == 'global' && isValidGlobalSettings(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'passRatioPct',
+            'classesPerSemester',
+            'breakRealSeconds',
+            'examQuestionCount',
+            'collegeName',
+            'principalName',
+            'maintenanceMode',
+            'maintenanceMessage',
+            'updatedAt'
+          ])) ||
+        (settingId == 'branding' && isValidBranding(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['logoDataUrl', 'updatedAt']))
+      );
       allow delete: if false;
     }
 

@@ -93,6 +93,7 @@ import {
   GlobalPortalSettings,
   ManagedQuestionDoc,
   managedDocToQuestion,
+  subscribeCollegeLogo,
   subscribeManagedQuestions,
   subscribeNotices,
   subscribePortalSettings,
@@ -278,6 +279,7 @@ export default function App() {
     }
   });
   const [liveSettings, setLiveSettings] = useState<GlobalPortalSettings>(DEFAULT_PORTAL_SETTINGS);
+  const [collegeLogoUrl, setCollegeLogoUrl] = useState<string>('');
   const [liveQuestionDocs, setLiveQuestionDocs] = useState<ManagedQuestionDoc[]>([]);
   const [liveNotices, setLiveNotices] = useState<CollegeNotice[]>([]);
   const [dismissedNoticeId, setDismissedNoticeId] = useState<string | null>(null);
@@ -293,6 +295,7 @@ export default function App() {
   useEffect(() => {
     void testFirestoreConnection();
     const unsubSettings = subscribePortalSettings((s) => setLiveSettings(s));
+    const unsubLogo = subscribeCollegeLogo((url) => setCollegeLogoUrl(url));
     const unsubQuestions = subscribeManagedQuestions((rows) => {
       setLiveQuestionDocs(rows);
       const overrides = rows.filter((r) => !r.isHidden).map(managedDocToQuestion);
@@ -302,6 +305,7 @@ export default function App() {
     const unsubNotices = subscribeNotices((rows) => setLiveNotices(rows));
     return () => {
       unsubSettings();
+      unsubLogo();
       unsubQuestions();
       unsubNotices();
     };
@@ -1365,6 +1369,7 @@ export default function App() {
         language={activeLang}
         onToggleLanguage={toggleLanguage}
         liveSettings={liveSettings}
+        collegeLogoUrl={collegeLogoUrl}
         liveQuestionDocs={liveQuestionDocs}
         liveNotices={liveNotices}
         onBackToStudentPortal={() => {
@@ -1403,6 +1408,7 @@ export default function App() {
         onToggleLanguage={toggleLanguage}
         existingSave={save}
         collegeName={liveSettings.collegeName}
+        collegeLogoUrl={collegeLogoUrl}
         onOpenAdmin={() => {
           sfx.click();
           setPortalMode('admin');
@@ -2105,6 +2111,7 @@ export default function App() {
         <CertificateModal
           save={save}
           quests={quests}
+          collegeLogoUrl={collegeLogoUrl}
           onOpenSheets={() => setModal({ type: 'sheets' })}
           onClose={() => setModal({ type: 'none' })}
         />
@@ -2123,6 +2130,7 @@ export default function App() {
           isExam={modal.isExam}
           examPassed={modal.examPassed}
           needsRemedial={modal.needsRemedial}
+          collegeLogoUrl={collegeLogoUrl}
           onClose={() => {
             if (modal.needsRemedial) {
               const sem = (save.currentSemester || 1) as Semester;

@@ -10,6 +10,7 @@ interface TitleScreenProps {
   onNewGame: () => void;
   onOpenAdmin?: () => void;
   collegeName?: string;
+  collegeLogoUrl?: string;
 }
 
 export function TitleScreen({
@@ -20,6 +21,7 @@ export function TitleScreen({
   onNewGame,
   onOpenAdmin,
   collegeName,
+  collegeLogoUrl,
 }: TitleScreenProps) {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#141C24] text-[#FAF7F0]">
@@ -39,10 +41,10 @@ export function TitleScreen({
       <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 sm:px-8 sm:pt-6">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src={GAME_ASSETS.badgeSeal}
+            src={collegeLogoUrl || GAME_ASSETS.badgeSeal}
             alt="College seal"
             referrerPolicy="no-referrer"
-            className="h-9 w-9 rounded-full object-cover border border-[#D9A441]/60 shrink-0"
+            className="h-9 w-9 rounded-full object-cover border border-[#D9A441]/60 bg-white shrink-0"
           />
           <span className="font-display text-sm sm:text-base font-semibold tracking-tight text-[#FEF3C7] truncate">
             {collegeName || 'B.Ed. Chronicles'}
