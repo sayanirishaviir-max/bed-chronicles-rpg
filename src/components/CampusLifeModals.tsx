@@ -82,17 +82,17 @@ export function ClassSessionModal({
 
   const lectureTag = `class_lecture_${teacher.id}`;
   const lectureNarration = [
-    `${teacher.name.en}. ${teacher.subject[language]}.`,
-    teacher.lecture.unitSummary[language],
-    ...teacher.lecture.keyPoints.map((pt, i) => `${i + 1}. ${pt[language]}`),
-    teacher.lecture.classroomTip[language],
+    `${teacher.name.en}। ${teacher.subject.bn}।`,
+    teacher.lecture.unitSummary.bn,
+    ...teacher.lecture.keyPoints.map((pt, i) => `${i + 1}। ${pt.bn}`),
+    teacher.lecture.classroomTip.bn,
   ].join(' ');
 
   const handleToggleLectureAudio = () => {
     if (speakingTag === lectureTag) {
       stopLectureSpeech();
     } else {
-      speakLecture(lectureNarration, lectureTag, language, teacher.gender);
+      speakLecture(lectureNarration, lectureTag, 'bn', teacher.gender);
     }
   };
 
@@ -312,9 +312,9 @@ export function ClassSessionModal({
                       stopLectureSpeech();
                     } else {
                       speakLecture(
-                        `${q.question[language]} ${q.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o[language]}`).join('. ')}`,
+                        `${q.question.bn} ${q.options.map((o, i) => `${['ক', 'খ', 'গ', 'ঘ'][i] || i + 1}: ${o.bn}`).join('। ')}`,
                         qTag,
-                        language,
+                        'bn',
                         teacher.gender
                       );
                     }
@@ -616,12 +616,9 @@ function ActivityHubModal({
   useEffect(() => {
     if (!speakVillageDialogues || !active) return;
     const tag = `villager_problem_${active.id}`;
-    const line =
-      language === 'bn'
-        ? `${active.speakerName || 'গ্রামবাসী'} বলছেন। ${active.description.bn} ${active.prompt.bn}`
-        : `${active.speakerName || 'Villager'} says. ${active.description.en} ${active.prompt.en}`;
-    speakLecture(line, tag, language, active.speakerGender || 'male');
-  }, [active, speakVillageDialogues, language]);
+    const line = `${active.speakerName || 'গ্রামবাসী'} বলছেন। ${active.description.bn} ${active.prompt.bn}`;
+    speakLecture(line, tag, 'bn', active.speakerGender || 'male');
+  }, [active, speakVillageDialogues]);
 
   const handleCloseModal = () => {
     stopLectureSpeech();
@@ -713,11 +710,8 @@ function ActivityHubModal({
                         if (speakingTag === tag) {
                           stopLectureSpeech();
                         } else {
-                          const line =
-                            language === 'bn'
-                              ? `${active.speakerName || 'গ্রামবাসী'} বলছেন। ${active.description.bn} ${active.prompt.bn}`
-                              : `${active.speakerName || 'Villager'} says. ${active.description.en} ${active.prompt.en}`;
-                          speakLecture(line, tag, language, active.speakerGender || 'male');
+                          const line = `${active.speakerName || 'গ্রামবাসী'} বলছেন। ${active.description.bn} ${active.prompt.bn}`;
+                          speakLecture(line, tag, 'bn', active.speakerGender || 'male');
                         }
                       }}
                       className={`inline-flex items-center gap-1 min-h-[28px] px-2.5 rounded-lg text-[11px] font-bold cursor-pointer ${
@@ -769,22 +763,19 @@ function ActivityHubModal({
                           sfx.wrong();
                         }
                         if (speakVillageDialogues) {
-                          // Player character speaks the chosen solution aloud in their own voice!
-                          const solutionLine =
-                            language === 'bn'
-                              ? `আমার সমাধান: ${opt.text.bn}`
-                              : `My solution: ${opt.text.en}`;
+                          // Player character speaks the chosen solution aloud in Bengali!
+                          const solutionLine = `আমার সমাধান: ${opt.text.bn}`;
                           speakLecture(
                             solutionLine,
                             `player_solution_${active.id}`,
-                            language,
+                            'bn',
                             playerGender,
                             () => {
-                              // Then villager responds warmly with feedback
+                              // Then villager responds warmly in Bengali
                               speakLecture(
-                                opt.feedback[language],
+                                opt.feedback.bn,
                                 `villager_reply_${active.id}`,
-                                language,
+                                'bn',
                                 active.speakerGender || 'male'
                               );
                             }
@@ -1069,13 +1060,13 @@ export function ClassmateChatModal({
   useEffect(() => {
     const unsub = subscribeSpeechState(setSpeechTag);
     if (!muted) {
-      speakLecture(peer.greeting[language], `peer_greet_${peer.id}`, language, peerGender);
+      speakLecture(peer.greeting.bn, `peer_greet_${peer.id}`, 'bn', peerGender);
     }
     return () => {
       unsub();
       stopLectureSpeech();
     };
-  }, [peer.id, peer.greeting, language, peerGender, muted]);
+  }, [peer.id, peer.greeting, peerGender, muted]);
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/72 p-3 backdrop-blur-[2px]">
@@ -1097,8 +1088,8 @@ export function ClassmateChatModal({
                 if (speechTag.startsWith('peer_')) {
                   stopLectureSpeech();
                 } else if (!muted) {
-                  const text = chosen ? chosen.reply[language] : peer.greeting[language];
-                  speakLecture(text, `peer_replay_${peer.id}`, language, peerGender);
+                  const text = chosen ? chosen.reply.bn : peer.greeting.bn;
+                  speakLecture(text, `peer_replay_${peer.id}`, 'bn', peerGender);
                 }
               }}
               className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer ${
@@ -1150,9 +1141,7 @@ export function ClassmateChatModal({
                     setSelectedId(opt.id);
                     onSelectReply(peer.name, opt.xpGain, opt.confidenceGain);
                     if (!muted) {
-                      speakLecture(opt.label, `peer_player_${opt.id}`, 'en', playerGender, () => {
-                        speakLecture(opt.reply[language], `peer_reply_${opt.id}`, language, peerGender);
-                      });
+                      speakLecture(opt.reply.bn, `peer_reply_${opt.id}`, 'bn', peerGender);
                     }
                   }}
                   className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#D6CEBC] hover:border-[#1E3A5F] hover:bg-[#EFF6FF] text-left text-xs sm:text-sm font-semibold text-[#1E3A5F] cursor-pointer flex items-center justify-between gap-2"

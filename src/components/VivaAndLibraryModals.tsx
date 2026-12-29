@@ -164,7 +164,7 @@ export function VivaModal({
       stopLectureSpeech();
       return;
     }
-    speakLecture(currentQ.examinerLine[lang], tag, lang, 'male');
+    speakLecture(currentQ.examinerLine.bn, tag, 'bn', 'male');
   };
 
   const handleChoose = (optIdx: number) => {
@@ -504,7 +504,7 @@ export function LibraryBooksModal({
                     type="button"
                     onClick={() => {
                       if (isSpeaking) stopLectureSpeech();
-                      else speakLecture(`${book.title}. ${book.summary[lang]}`, tag, lang, 'male');
+                      else speakLecture(`${book.title}। ${book.summary.bn}`, tag, 'bn', 'male');
                     }}
                     className="inline-flex items-center gap-1 min-h-[34px] px-3 rounded-lg bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
                   >

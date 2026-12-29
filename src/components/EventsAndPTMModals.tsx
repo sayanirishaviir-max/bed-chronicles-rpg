@@ -550,9 +550,9 @@ export function CulturalFestModal({
                       setActive(item);
                       setPickedIdx(null);
                       speakLecture(
-                        `${item.speaker}. ${item.question[lang]}`,
+                        `${item.speaker}। ${item.question.bn}`,
                         `cult_${item.id}`,
-                        lang,
+                        'bn',
                         item.gender
                       );
                     }}
@@ -584,7 +584,7 @@ export function CulturalFestModal({
                     onClick={() => {
                       const tag = `cult_${active.id}`;
                       if (speakingTag === tag) stopLectureSpeech();
-                      else speakLecture(active.question[lang], tag, lang, active.gender);
+                      else speakLecture(active.question.bn, tag, 'bn', active.gender);
                     }}
                     className="inline-flex items-center gap-1 min-h-[28px] px-2.5 rounded-lg bg-[#9A3412] text-[#FEF3C7] text-[11px] font-bold cursor-pointer"
                   >
@@ -609,11 +609,11 @@ export function CulturalFestModal({
                         if (opt.isBest) sfx.correct();
                         else sfx.wrong();
                         speakLecture(
-                          opt.text[lang],
+                          opt.text.bn,
                           `cult_ans_${active.id}`,
-                          lang,
+                          'bn',
                           save.gender,
-                          () => speakLecture(opt.reply[lang], `cult_rep_${active.id}`, lang, active.gender)
+                          () => speakLecture(opt.reply.bn, `cult_rep_${active.id}`, 'bn', active.gender)
                         );
                       }}
                       className={`w-full rounded-xl border p-3.5 text-left text-xs sm:text-sm cursor-pointer ${
@@ -699,12 +699,12 @@ export function PTMModal({
   useEffect(() => {
     if (!active) return;
     speakLecture(
-      `${active.parentName}. ${active.concern[lang]}`,
+      `${active.parentName}। ${active.concern.bn}`,
       `ptm_${active.id}`,
-      lang,
+      'bn',
       active.parentGender
     );
-  }, [active, lang]);
+  }, [active]);
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/78 p-2.5 sm:p-5 backdrop-blur-[2px]">
@@ -785,7 +785,7 @@ export function PTMModal({
                     onClick={() => {
                       const tag = `ptm_${active.id}`;
                       if (speakingTag === tag) stopLectureSpeech();
-                      else speakLecture(active.concern[lang], tag, lang, active.parentGender);
+                      else speakLecture(active.concern.bn, tag, 'bn', active.parentGender);
                     }}
                     className="inline-flex items-center gap-1 min-h-[28px] px-2.5 rounded-lg bg-[#14532D] text-white text-[11px] font-bold cursor-pointer"
                   >
@@ -814,15 +814,15 @@ export function PTMModal({
                         if (opt.isBest) sfx.correct();
                         else sfx.wrong();
                         speakLecture(
-                          opt.text[lang],
+                          opt.text.bn,
                           `ptm_player_${active.id}`,
-                          lang,
+                          'bn',
                           save.gender,
                           () =>
                             speakLecture(
-                              opt.parentReply[lang],
+                              opt.parentReply.bn,
                               `ptm_reply_${active.id}`,
-                              lang,
+                              'bn',
                               active.parentGender
                             )
                         );

@@ -266,9 +266,9 @@ export function NotebookModal({
                             type="button"
                             onClick={() =>
                               speakLecture(
-                                `${q.question[lang]}. ${q.explanation[lang]}`,
+                                `${q.question.bn}। ${q.explanation.bn}`,
                                 `weak_${q.id}`,
-                                lang,
+                                'bn',
                                 save.gender
                               )
                             }
@@ -972,23 +972,20 @@ export function CanteenModal({
   );
 
   const menuSpeechText = useMemo(() => {
-    const names = sections.flatMap((s) => s.items.map((it) => it.name[lang]));
-    if (lang === 'bn') {
-      return `নমস্কার, আমি বন্দনা দিদি। আজ আমাদের ক্যান্টিনের মেনুতে রয়েছে, ${names.join(', ')}। কী নেবে বলো?`;
-    }
-    return `Welcome dear, I am Bandana Didi. Today on our canteen menu we have, ${names.join(', ')}. What would you like to order?`;
-  }, [sections, lang]);
+    const names = sections.flatMap((s) => s.items.map((it) => it.name.bn));
+    return `নমস্কার, আমি বন্দনা দিদি। আজ আমাদের ক্যান্টিনের মেনুতে রয়েছে, ${names.join(', ')}। কী নেবে বলো?`;
+  }, [sections]);
 
   useEffect(() => {
     const unsub = subscribeSpeechState(setSpeakingTag);
     if (!save.muted) {
-      speakLecture(menuSpeechText, menuTag, lang, 'female');
+      speakLecture(menuSpeechText, menuTag, 'bn', 'female');
     }
     return () => {
       unsub();
       stopLectureSpeech();
     };
-  }, [menuSpeechText, lang, save.muted]);
+  }, [menuSpeechText, save.muted]);
 
   const isMenuSpeaking = speakingTag === menuTag;
 
@@ -1014,7 +1011,7 @@ export function CanteenModal({
                 if (isMenuSpeaking) {
                   stopLectureSpeech();
                 } else {
-                  speakLecture(menuSpeechText, menuTag, lang, 'female');
+                  speakLecture(menuSpeechText, menuTag, 'bn', 'female');
                 }
               }}
               className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#D9A441] text-[#141C24] text-[11px] font-bold cursor-pointer"

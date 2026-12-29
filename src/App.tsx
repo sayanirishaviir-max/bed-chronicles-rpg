@@ -657,13 +657,12 @@ export default function App() {
       const playKey = `cls_${save.currentSemester || 1}_${save.classesDoneInSem || 0}_${teacher.id}`;
       if (roomLectureAutoPlayedKeyRef.current !== playKey && modal.type === 'none') {
         roomLectureAutoPlayedKeyRef.current = playKey;
-        const lang = save.language;
         const narration = [
-          `${teacher.name.en}. ${teacher.subject[lang]}.`,
-          teacher.lecture.unitSummary[lang],
-          ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
+          `${teacher.name.en}। ${teacher.subject.bn}।`,
+          teacher.lecture.unitSummary.bn,
+          ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}। ${pt.bn}`),
         ].join(' ');
-        speakLecture(narration, `room_live_${teacher.id}`, lang, teacher.gender);
+        speakLecture(narration, `room_live_${teacher.id}`, 'bn', teacher.gender);
       }
       return;
     }
@@ -672,13 +671,13 @@ export default function App() {
       const sem = (save.currentSemester || 1) as Semester;
       const roomFaculty = getSemesterRoomFacultyByRoomId(sem, curRoom);
       const voiceGender = roomFaculty ? roomFaculty.gender : roomLecture.voiceGender;
-      const playKey = `rm_${curRoom}_s${sem}_${save.language}`;
+      const playKey = `rm_${curRoom}_s${sem}`;
       if (roomLectureAutoPlayedKeyRef.current !== playKey) {
         roomLectureAutoPlayedKeyRef.current = playKey;
         speakLecture(
-          `${roomLecture.title}. ${roomLecture.narration[save.language]}`,
+          `${roomLecture.title}। ${roomLecture.narration.bn}`,
           `room_lecture_${curRoom}`,
-          save.language,
+          'bn',
           voiceGender
         );
       }
@@ -2334,13 +2333,12 @@ export default function App() {
                     if (isSpeaking) {
                       stopLectureSpeech();
                     } else {
-                      const lang = save.language;
                       const narration = [
-                        `${teacher.name.en}. ${teacher.subject[lang]}.`,
-                        teacher.lecture.unitSummary[lang],
-                        ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
+                        `${teacher.name.en}। ${teacher.subject.bn}।`,
+                        teacher.lecture.unitSummary.bn,
+                        ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}। ${pt.bn}`),
                       ].join(' ');
-                      speakLecture(narration, tag, lang, teacher.gender);
+                      speakLecture(narration, tag, 'bn', teacher.gender);
                     }
                   }}
                   className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/95 border border-[#5EEAD4]/70 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
@@ -2370,9 +2368,9 @@ export default function App() {
                       stopLectureSpeech();
                     } else {
                       speakLecture(
-                        `${lec.title}. ${lec.narration[save.language]}`,
+                        `${lec.title}। ${lec.narration.bn}`,
                         tag,
-                        save.language,
+                        'bn',
                         voiceGender
                       );
                     }

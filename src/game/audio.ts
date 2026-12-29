@@ -13,6 +13,19 @@ let rainTargetGain = 0;
 // Speech synthesis tracking for strict room-only lecture audio
 let currentSpeechTag = '';
 let speechListeners: Array<(tag: string) => void> = [];
+let cachedVoices: SpeechSynthesisVoice[] = [];
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const refreshVoices = () => {
+    try {
+      cachedVoices = window.speechSynthesis.getVoices();
+    } catch {
+      cachedVoices = [];
+    }
+  };
+  refreshVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+}
 
 // Vande Mataram instrumental state (soft bansuri/harmonium synth)
 let vmPlaying = false;
@@ -206,12 +219,12 @@ function pickSoftVoice(
     const vName = v.name.toLowerCase();
     let score = 0;
 
-    // Language affinity
+    // Language affinity (strongly prefer authentic Bengali voices)
     if (lang === 'bn') {
-      if (vLang.startsWith('bn')) score += 60;
-      else if (vLang.startsWith('en-in')) score += 32;
-      else if (vLang.startsWith('hi-in')) score += 20;
-      else if (vLang.startsWith('en')) score += 10;
+      if (vLang === 'bn-in' || vLang === 'bn-bd' || vLang.startsWith('bn')) score += 120;
+      else if (vLang.startsWith('hi-in')) score += 28;
+      else if (vLang.startsWith('en-in')) score += 24;
+      else if (vLang.startsWith('en')) score += 8;
       else continue;
     } else {
       if (vLang.startsWith('en-in')) score += 55;
@@ -264,7 +277,7 @@ export function getNpcVoiceGender(npcIdOrName: string): VoiceGender {
 export function speakLecture(
   text: string,
   tag = 'lecture',
-  lang: 'bn' | 'en' = 'bn',
+  _lang: 'bn' | 'en' = 'bn',
   gender: VoiceGender = 'female',
   onEnd?: () => void
 ): boolean {
@@ -273,19 +286,23 @@ export function speakLecture(
     window.speechSynthesis.cancel();
     const cleaned = cleanTextForSoftSpeech(text);
     const utter = new SpeechSynthesisUtterance(cleaned);
-    const voices = window.speechSynthesis.getVoices();
-    const { voice, matchedGender } = pickSoftVoice(voices, lang, gender);
+    const liveVoices = window.speechSynthesis.getVoices();
+    const voices = liveVoices.length > 0 ? liveVoices : cachedVoices;
+    if (liveVoices.length > 0) cachedVoices = liveVoices;
+
+    // Force Bengali voice across the entire game as requested
+    const { voice, matchedGender } = pickSoftVoice(voices, 'bn', gender);
 
     if (voice) {
       utter.voice = voice;
       utter.lang = voice.lang;
     } else {
-      utter.lang = lang === 'bn' ? 'bn-IN' : 'en-IN';
+      utter.lang = 'bn-IN';
     }
 
-    // Gentle, mellow ("molayem") pacing, pitch & volume
-    utter.rate = lang === 'bn' ? 0.84 : 0.88;
-    utter.volume = 0.72;
+    // Gentle, mellow ("molayem") Bengali pacing, pitch & volume
+    utter.rate = 0.85;
+    utter.volume = 0.74;
     if (gender === 'male') {
       utter.pitch = matchedGender ? 0.93 : 0.83;
     } else {

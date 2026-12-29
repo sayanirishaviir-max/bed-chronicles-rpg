@@ -207,8 +207,8 @@ export function StudyToolsModal({
       stopLectureSpeech();
       return;
     }
-    const text = `${activeMockQ.question[lang]} ${activeMockQ.options.map((o, idx) => `${String.fromCharCode(65 + idx)}: ${o[lang]}`).join('. ')}`;
-    speakLecture(text, tag, lang, save.gender);
+    const text = `${activeMockQ.question.bn} ${activeMockQ.options.map((o, idx) => `${['ক', 'খ', 'গ', 'ঘ'][idx] || idx + 1}: ${o.bn}`).join('। ')}`;
+    speakLecture(text, tag, 'bn', save.gender);
   };
 
   return (

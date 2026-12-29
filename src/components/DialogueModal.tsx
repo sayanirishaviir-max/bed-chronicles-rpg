@@ -51,8 +51,8 @@ export function DialogueModal({
   useEffect(() => {
     setVisibleChars(0);
     if (!line || muted) return;
-    speakLecture(line.text[language], `dialogue_${index}`, language, lineGender);
-  }, [index, language, muted, line, lineGender]);
+    speakLecture(line.text.bn, `dialogue_${index}`, 'bn', lineGender);
+  }, [index, muted, line, lineGender]);
 
   useEffect(() => {
     if (!isTyping) return;
@@ -131,7 +131,7 @@ export function DialogueModal({
                     if (isSpeaking) {
                       stopLectureSpeech();
                     } else if (!muted) {
-                      speakLecture(fullText, lineTag, language, lineGender);
+                      speakLecture(line.text.bn, lineTag, 'bn', lineGender);
                     }
                   }}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer shrink-0 ${
