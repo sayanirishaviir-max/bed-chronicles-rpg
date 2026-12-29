@@ -267,6 +267,7 @@ export interface PlayerSave {
   lateCount?: number;
   missedClassesCount?: number;
   villageMissionsDone?: string[];
+  festivalTheme?: 'normal' | 'teachers_day' | 'saraswati_puja' | 'environment_day';
 }
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
@@ -289,6 +290,9 @@ export type ActiveModal =
   | { type: 'canteen' }
   | { type: 'sheets' }
   | { type: 'certificate' }
+  | { type: 'classmate_chat'; peerId: string }
+  | { type: 'study_tools' }
+  | { type: 'leaderboard' }
   | { type: 'quest_complete'; questTitle: BilingualText; xp: number; credits: number; score?: number; total?: number; badge?: BadgeDef; note?: StudyNoteDef; isExam?: boolean; examPassed?: boolean; needsRemedial?: boolean }
   | { type: 'graduation' };
 

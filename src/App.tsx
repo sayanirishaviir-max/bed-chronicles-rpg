@@ -21,9 +21,21 @@ import {
   X,
   CloudRain,
   Sun,
+  Trophy,
+  Layers,
+  Navigation,
+  MessageCircle,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
-import { sfx, setAudioMuted } from './game/audio';
+import {
+  sfx,
+  setAudioMuted,
+  setRainAmbience,
+  speakLecture,
+  stopLectureSpeech,
+  subscribeSpeechState,
+} from './game/audio';
+import { FESTIVAL_THEMES } from './game/classmatesData';
 import { AuthorizedStudentRecord, isAuthorizedStudentId } from './game/authorizedStudents';
 import {
   getRoomAt,
@@ -80,6 +92,7 @@ import {
   QuestCompleteModal,
 } from './components/NotebookAndProfileModals';
 import {
+  ClassmateChatModal,
   ClassSessionModal,
   GovtSchoolModal,
   LateEntryModal,
@@ -87,6 +100,8 @@ import {
   OutreachModal,
   RemedialClassModal,
 } from './components/CampusLifeModals';
+import { StudyToolsModal } from './components/StudyToolsModal';
+import { LeaderboardModal } from './components/LeaderboardModal';
 import { SheetsExportModal } from './components/SheetsExportModal';
 import { SyllabusModal } from './components/SyllabusModal';
 import { AdminPortal } from './components/AdminPortal';
@@ -304,6 +319,9 @@ export default function App() {
   const [modal, setModal] = useState<ActiveModal>({ type: 'none' });
   const [toast, setToast] = useState<string | null>(null);
   const [nearestNpcId, setNearestNpcId] = useState<string | null>(null);
+  const [nearestPeerId, setNearestPeerId] = useState<string | null>(null);
+  const [speakingTag, setSpeakingTag] = useState<string>('');
+  const [compassInfo, setCompassInfo] = useState<{ label: string; angleDeg: number; distM: number } | null>(null);
   const [breakGameSec, setBreakGameSec] = useState<number>(BREAK_GAME_SECONDS);
   const [classElapsedSec, setClassElapsedSec] = useState<number>(0);
   const [pendingVerifiedStudent, setPendingVerifiedStudent] = useState<AuthorizedStudentRecord | null>(null);
@@ -312,6 +330,14 @@ export default function App() {
   const classBellStartedAtRef = useRef<number>(0);
   const lateCheckedForPeriodRef = useRef<boolean>(false);
   const onTimeAwardedForPeriodRef = useRef<boolean>(false);
+  const lastRoomIdForAudioRef = useRef<string>('');
+  const roomLectureAutoPlayedKeyRef = useRef<string>('');
+  const lastNearestPeerIdRef = useRef<string | null>(null);
+  const lastCompassTickRef = useRef<number>(0);
+
+  useEffect(() => {
+    return subscribeSpeechState(setSpeakingTag);
+  }, []);
 
   useEffect(() => {
     void testFirestoreConnection();
@@ -493,6 +519,72 @@ export default function App() {
       setPrefLang(save.language);
     }
   }, [save?.muted, save?.language]);
+
+  // Live Monsoon Rain Ambience (louder outdoors, gentle indoors, respects Mute)
+  useEffect(() => {
+    if (portalMode !== 'student' || screen !== 'PLAYING' || !save || save.muted) {
+      setRainAmbience('off');
+      return;
+    }
+    if ((save.weatherSeason || 'sunny') !== 'monsoon') {
+      setRainAmbience('off');
+      return;
+    }
+    const rm = getRoomById(save.currentRoomId);
+    setRainAmbience(rm?.isOutdoor ? 'outdoor' : 'indoor');
+  }, [portalMode, screen, save?.weatherSeason, save?.currentRoomId, save?.muted]);
+
+  // STRICT ROOM-ONLY LIVE LECTURE AUDIO: auto-speaks inside Room 101 during active class, stops immediately when leaving!
+  useEffect(() => {
+    if (portalMode !== 'student' || screen !== 'PLAYING' || !save || save.muted) {
+      stopLectureSpeech();
+      lastRoomIdForAudioRef.current = '';
+      roomLectureAutoPlayedKeyRef.current = '';
+      return;
+    }
+    const prevRoom = lastRoomIdForAudioRef.current;
+    const curRoom = save.currentRoomId;
+    lastRoomIdForAudioRef.current = curRoom;
+
+    const inActiveClassroom = curRoom === 'room101' && save.bellPhase === 'class_active';
+
+    if (!inActiveClassroom) {
+      // Stopped the exact instant the character leaves Room 101 or the period ends!
+      if (prevRoom === 'room101' || speakingTag.startsWith('room_live_')) {
+        stopLectureSpeech();
+      }
+      if (curRoom !== 'room101') {
+        roomLectureAutoPlayedKeyRef.current = '';
+      }
+      return;
+    }
+
+    const teacher =
+      CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) || CLASS_FACULTY_POOL[0];
+    const playKey = `${save.currentSemester || 1}_${save.classesDoneInSem || 0}_${teacher.id}`;
+    if (roomLectureAutoPlayedKeyRef.current !== playKey && modal.type === 'none') {
+      roomLectureAutoPlayedKeyRef.current = playKey;
+      const lang = save.language;
+      const narration = [
+        `${teacher.name.en}. ${teacher.subject[lang]}.`,
+        teacher.lecture.unitSummary[lang],
+        ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
+      ].join(' ');
+      speakLecture(narration, `room_live_${teacher.id}`, lang);
+    }
+  }, [
+    portalMode,
+    screen,
+    save?.currentRoomId,
+    save?.bellPhase,
+    save?.currentClassTeacherId,
+    save?.currentSemester,
+    save?.classesDoneInSem,
+    save?.muted,
+    save?.language,
+    modal.type,
+    speakingTag,
+  ]);
 
   // Sync sim coordinates when entering PLAYING
   const syncSimToSave = useCallback((target: PlayerSave) => {
@@ -708,10 +800,18 @@ export default function App() {
   // Trigger keyboard interaction [E] / [Space] / [Enter]
   const handlePrimaryAction = useCallback(() => {
     if (modalRef.current.type !== 'none') return;
-    if (!nearestNpcId) return;
-    const npc = liveNpcsRef.current.find((n) => n.id === nearestNpcId);
-    if (npc) interactWithNpc(npc);
-  }, [nearestNpcId, interactWithNpc]);
+    if (nearestNpcId) {
+      const npc = liveNpcsRef.current.find((n) => n.id === nearestNpcId);
+      if (npc) {
+        interactWithNpc(npc);
+        return;
+      }
+    }
+    if (nearestPeerId) {
+      sfx.talk();
+      setModal({ type: 'classmate_chat', peerId: nearestPeerId });
+    }
+  }, [nearestNpcId, nearestPeerId, interactWithNpc]);
 
   // Keyboard Listeners
   useEffect(() => {
@@ -1013,6 +1113,54 @@ export default function App() {
         setNearestNpcId(nextNearId);
       }
 
+      // Check nearest roaming classmate for peer chat!
+      let closestPeerId: string | null = null;
+      let closestPeerDist = 74;
+      for (const peer of roamingPeersRef.current) {
+        const pd = Math.hypot(peer.x - sim.x, peer.y - sim.y);
+        if (pd < closestPeerDist) {
+          closestPeerDist = pd;
+          closestPeerId = peer.id;
+        }
+      }
+      if (closestPeerId !== lastNearestPeerIdRef.current) {
+        lastNearestPeerIdRef.current = closestPeerId;
+        setNearestPeerId(closestPeerId);
+      }
+
+      // Throttled floating direction compass arrow (~6 times/sec)
+      if (elapsed - lastCompassTickRef.current > 0.16) {
+        lastCompassTickRef.current = elapsed;
+        let targetRoom: RoomDef | undefined;
+        let targetLabel = '';
+        if (curSave?.bellPhase === 'class_active' && sim.roomId !== 'room101') {
+          targetRoom = getRoomById('room101');
+          targetLabel = 'Room 101';
+        } else if ((curSave?.weatherSeason || 'sunny') === 'monsoon' && sim.roomId !== 'village') {
+          targetRoom = getRoomById('village');
+          targetLabel = 'Village';
+        } else if (activeQuestRef.current && sim.roomId !== activeQuestRef.current.roomId) {
+          targetRoom = getRoomById(activeQuestRef.current.roomId);
+          targetLabel = targetRoom?.shortTag.en || '';
+        }
+        if (targetRoom) {
+          const dx = targetRoom.spawnX - sim.x;
+          const dy = targetRoom.spawnY - sim.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 140) {
+            setCompassInfo({
+              label: targetLabel,
+              angleDeg: (Math.atan2(dy, dx) * 180) / Math.PI + 90,
+              distM: Math.round(dist / 24),
+            });
+          } else {
+            setCompassInfo(null);
+          }
+        } else {
+          setCompassInfo(null);
+        }
+      }
+
       // Automatic dialogue trigger when walking near an NPC's table (no E press needed!)
       if (
         foundNpc &&
@@ -1093,6 +1241,20 @@ export default function App() {
         }
         tapTargetRef.current = { x: npc.x, y: npc.y, npcId: npc.id };
         tapMarkerRef.current = { x: npc.x, y: npc.y, life: 1 };
+        return;
+      }
+    }
+
+    // Did user tap on a classmate? Open interactive peer chat!
+    for (const peer of roamingPeersRef.current) {
+      if (Math.hypot(wx - peer.x, wy - (peer.y - 22)) < 44) {
+        if (Math.hypot(sim.x - peer.x, sim.y - peer.y) < 110) {
+          sfx.talk();
+          setModal({ type: 'classmate_chat', peerId: peer.id });
+          return;
+        }
+        tapTargetRef.current = { x: peer.x, y: peer.y };
+        tapMarkerRef.current = { x: peer.x, y: peer.y, life: 1 };
         return;
       }
     }
@@ -1776,6 +1938,24 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setModal({ type: 'study_tools' })}
+              title="Study Lab: 5E LD Builder, Micro-Teaching & Mock Exam"
+              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-[#D9A441]/25 hover:bg-[#D9A441]/40 border border-[#D9A441]/50 text-xs font-semibold text-[#FEF3C7] whitespace-nowrap cursor-pointer"
+            >
+              <Layers className="w-4 h-4 text-[#FDE68A]" />
+              <span className="hidden lg:inline">Lab</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'leaderboard' })}
+              title="Batch Leaderboard"
+              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <Trophy className="w-4 h-4 text-[#FDE047]" />
+              <span className="hidden xl:inline">Rank</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setModal({ type: 'outreach' })}
               title="College Outreach Programs"
               className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
@@ -1955,6 +2135,60 @@ export default function App() {
           </div>
         )}
 
+        {/* Festival / Event Decorative Banner */}
+        {modal.type === 'none' &&
+          (save.festivalTheme || 'normal') !== 'normal' &&
+          (() => {
+            const theme = FESTIVAL_THEMES.find((f) => f.id === save.festivalTheme);
+            if (!theme || !theme.bannerText) return null;
+            return (
+              <div
+                className="pointer-events-none self-start inline-flex items-center gap-2 rounded-lg px-3 py-1 text-[11px] font-bold text-[#141C24] shadow-md"
+                style={{ backgroundColor: theme.accentHex }}
+              >
+                <span>{theme.bannerText}</span>
+              </div>
+            );
+          })()}
+
+        {/* Strict Room-Only Audio Indicator while inside Room 101 during active class */}
+        {modal.type === 'none' &&
+          save.currentRoomId === 'room101' &&
+          save.bellPhase === 'class_active' &&
+          (() => {
+            const teacher =
+              CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) ||
+              CLASS_FACULTY_POOL[0];
+            const tag = `room_live_${teacher.id}`;
+            const isSpeaking = speakingTag === tag;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSpeaking) {
+                    stopLectureSpeech();
+                  } else {
+                    const lang = save.language;
+                    const narration = [
+                      `${teacher.name.en}. ${teacher.subject[lang]}.`,
+                      teacher.lecture.unitSummary[lang],
+                      ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}. ${pt[lang]}`),
+                    ].join(' ');
+                    speakLecture(narration, tag, lang);
+                  }
+                }}
+                className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/95 border border-[#5EEAD4]/70 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+              >
+                <Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse text-[#FDE047]' : ''}`} />
+                <span>
+                  {isSpeaking
+                    ? `Audio Live · Room 101 (${teacher.name.en}) · Tap to Stop`
+                    : `Play Lecture Audio · Room 101 (${teacher.name.en})`}
+                </span>
+              </button>
+            );
+          })()}
+
         {/* Live Admin Notice Banner inside Student Portal */}
         {modal.type === 'none' && latestActiveNotice && dismissedNoticeId !== latestActiveNotice.id && (
           <div
@@ -1994,12 +2228,44 @@ export default function App() {
         </div>
       )}
 
+      {/* Floating Direction Compass Arrow (non-blocking) */}
+      {modal.type === 'none' && compassInfo && (
+        <div className="pointer-events-none fixed right-3 top-[122px] sm:right-4 sm:top-[116px] z-20 flex items-center gap-2 rounded-xl bg-[#13202D]/88 border border-[#D9A441]/55 px-2.5 py-1.5 text-[11px] text-[#FEF3C7] font-mono-num shadow-lg">
+          <Navigation
+            className="w-4 h-4 text-[#FDE047] transition-transform duration-150 shrink-0"
+            style={{ transform: `rotate(${Math.round(compassInfo.angleDeg)}deg)` }}
+          />
+          <span>
+            {compassInfo.label} · {compassInfo.distM}m
+          </span>
+        </div>
+      )}
+
+      {/* Interactive Classmate Nearby Prompt Pill */}
+      {modal.type === 'none' && !nearestNpc && nearestPeerId && (() => {
+        const peer = roamingPeersRef.current.find((p) => p.id === nearestPeerId);
+        if (!peer) return null;
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              sfx.talk();
+              setModal({ type: 'classmate_chat', peerId: peer.id });
+            }}
+            className="fixed bottom-[106px] left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 rounded-full bg-[#1E3A5F]/95 border border-[#D9A441] px-4 py-2 text-xs font-bold text-[#FEF3C7] shadow-xl cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4 text-[#FDE047]" />
+            <span>Chat with {peer.name}</span>
+          </button>
+        );
+      })()}
+
       {/* Subtle Desktop Controls Hint (hidden on touch/mobile) */}
       {modal.type === 'none' && (
         <div className="pointer-events-none hidden lg:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-10 items-center gap-3 rounded-lg bg-[#13202D]/78 border border-white/15 px-3.5 py-1.5 text-[11px] text-[#E2E8F0] font-mono-num">
           <span>WASD / Arrows · Move</span>
           <span>·</span>
-          <span>Click floor · Walk</span>
+          <span>Click floor / classmate · Walk or Chat</span>
           <span>·</span>
           <span>E · Talk</span>
           <span>·</span>
@@ -2359,6 +2625,15 @@ export default function App() {
           onSetTimeOfDay={(timeOfDay) => {
             updateSave((p) => ({ ...p, timeOfDay }));
           }}
+          onSetFestivalTheme={(festivalTheme) => {
+            updateSave((p) => ({ ...p, festivalTheme }));
+            showToast(
+              festivalTheme === 'normal'
+                ? 'Campus switched to Regular Day.'
+                : `Festival mode activated!`
+            );
+          }}
+          collegeName={liveSettings.collegeName}
           onClaimGoal={(goalId, xpGain, creditGain, hintGain) => {
             updateSave((p) => {
               const dg = ensureDailyGoals(p);
@@ -2481,6 +2756,72 @@ export default function App() {
           }}
           onClose={() => setModal({ type: 'none' })}
         />
+      )}
+
+      {modal.type === 'classmate_chat' && (
+        <ClassmateChatModal
+          peerId={modal.peerId}
+          language={save.language}
+          onSelectReply={(peerName, xpGain, confidenceGain) => {
+            updateSave((p) => {
+              const nextXp = p.xp + xpGain;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                confidence: Math.min(100, p.confidence + confidenceGain),
+              };
+            });
+            spawnFloatingText(`+${xpGain} XP`, '#93C5FD');
+            showToast(`Great chat with ${peerName}! (+${xpGain} XP)`);
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'study_tools' && (
+        <StudyToolsModal
+          save={save}
+          onRewardLdBuilder={(xpGain, ldGain) => {
+            updateSave((p) => {
+              const nextXp = p.xp + xpGain;
+              const prevLD = p.learningDesignsCount ?? (p.govtSchoolDoneIds || []).length * 12;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                learningDesignsCount: Math.min(60, prevLD + ldGain),
+              };
+            });
+            spawnFloatingText(`+${xpGain} XP · +${ldGain} LD`, '#FDE047');
+            showToast(`5E Learning Design mastered! (+${xpGain} XP, +${ldGain} LD)`);
+          }}
+          onRewardMicroTeaching={(skillId, xpGain) => {
+            updateSave((p) => {
+              const existing = p.microSkillsDone || [];
+              const nextSkills =
+                skillId && !existing.includes(skillId) ? [...existing, skillId] : existing;
+              const nextXp = p.xp + xpGain;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                microSkillsDone: nextSkills,
+              };
+            });
+            spawnFloatingText(`+${xpGain} XP`, '#6EE7B7');
+          }}
+          onAnswerMockQuestion={handleAnswerQuestion}
+          onFinishMockExam={(correct, total) => {
+            sfx.questComplete();
+            showToast(`Mock Exam finished: ${correct}/${total}!`);
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'leaderboard' && (
+        <LeaderboardModal save={save} onClose={() => setModal({ type: 'none' })} />
       )}
     </div>
   );

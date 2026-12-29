@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   X,
   Bell,
@@ -11,9 +11,13 @@ import {
   RefreshCw,
   Clock,
   CloudRain,
+  Volume2,
+  Square,
+  MessageCircle,
 } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
-import { sfx } from '../game/audio';
+import { sfx, speakLecture, stopLectureSpeech, subscribeSpeechState } from '../game/audio';
+import { CLASSMATE_PROFILES } from '../game/classmatesData';
 import { getQuestionById } from '../game/questions';
 import {
   ActivityScenarioDef,
@@ -58,8 +62,33 @@ export function ClassSessionModal({
   const [introTab, setIntroTab] = useState<'lecture' | 'overview'>('lecture');
   const [selected, setSelected] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
+  const [speakingTag, setSpeakingTag] = useState('');
+
+  useEffect(() => {
+    const unsub = subscribeSpeechState(setSpeakingTag);
+    return () => {
+      unsub();
+      stopLectureSpeech();
+    };
+  }, []);
 
   const q = typeof step === 'number' ? questions[step] : undefined;
+
+  const lectureTag = `class_lecture_${teacher.id}`;
+  const lectureNarration = [
+    `${teacher.name.en}. ${teacher.subject[language]}.`,
+    teacher.lecture.unitSummary[language],
+    ...teacher.lecture.keyPoints.map((pt, i) => `${i + 1}. ${pt[language]}`),
+    teacher.lecture.classroomTip[language],
+  ].join(' ');
+
+  const handleToggleLectureAudio = () => {
+    if (speakingTag === lectureTag) {
+      stopLectureSpeech();
+    } else {
+      speakLecture(lectureNarration, lectureTag, language);
+    }
+  };
 
   const handleSelect = (idx: number) => {
     if (!q || selected !== null) return;
@@ -75,6 +104,7 @@ export function ClassSessionModal({
   };
 
   const handleNext = () => {
+    stopLectureSpeech();
     if (step === 'intro') {
       sfx.click();
       setStep(0);
@@ -86,6 +116,11 @@ export function ClassSessionModal({
       setSelected(null);
       setStep(step + 1);
     }
+  };
+
+  const handleClose = () => {
+    stopLectureSpeech();
+    onClose();
   };
 
   return (
@@ -105,7 +140,7 @@ export function ClassSessionModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
@@ -134,6 +169,27 @@ export function ClassSessionModal({
                     <div className="text-xs text-[#64748B] truncate">{teacher.role.en}</div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleToggleLectureAudio}
+                  className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg text-xs font-bold shrink-0 cursor-pointer ${
+                    speakingTag === lectureTag
+                      ? 'bg-[#DC2626] text-white'
+                      : 'bg-[#1E3A5F] text-[#FEF3C7]'
+                  }`}
+                >
+                  {speakingTag === lectureTag ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current" />
+                      Stop Audio
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-4 h-4" />
+                      Listen
+                    </>
+                  )}
+                </button>
               </div>
 
               {/* Clean Tab Switcher: Today's Lecture vs Complete B.Ed. Course Overview */}
@@ -240,9 +296,41 @@ export function ClassSessionModal({
             </>
           ) : q ? (
             <>
-              <div className="flex justify-between text-xs font-mono-num text-[#64748B]">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono-num text-[#64748B]">
                 <span>{language === 'bn' ? `প্রশ্ন ${step + 1}/${questions.length}` : `Question ${step + 1}/${questions.length}`}</span>
-                <span>{teacher.name[language]}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const qTag = `class_q_${q.id}`;
+                    if (speakingTag === qTag) {
+                      stopLectureSpeech();
+                    } else {
+                      speakLecture(
+                        `${q.question[language]} ${q.options.map((o, i) => `${String.fromCharCode(65 + i)}: ${o[language]}`).join('. ')}`,
+                        qTag,
+                        language
+                      );
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    speakingTag === `class_q_${q.id}`
+                      ? 'bg-[#DC2626] text-white'
+                      : 'bg-[#1E3A5F] text-[#FEF3C7]'
+                  }`}
+                >
+                  {speakingTag === `class_q_${q.id}` ? (
+                    <>
+                      <Square className="w-2.5 h-2.5 fill-current" />
+                      Stop
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3.5 h-3.5" />
+                      Read Q
+                    </>
+                  )}
+                </button>
+                <span>{teacher.name.en}</span>
               </div>
 
               <p className="text-base sm:text-lg font-bold text-[#14202E] leading-snug">
@@ -833,5 +921,93 @@ export function MonsoonVillageModal({
       onCompleteItem={onCompleteMission}
       onClose={onClose}
     />
+  );
+}
+
+// ---------------- 7. INTERACTIVE CLASSMATE CHAT MODAL ----------------
+export function ClassmateChatModal({
+  peerId,
+  language,
+  onSelectReply,
+  onClose,
+}: {
+  peerId: string;
+  language: Language;
+  onSelectReply: (peerName: string, xpGain: number, confidenceGain: number) => void;
+  onClose: () => void;
+}) {
+  const peer = CLASSMATE_PROFILES[peerId] || CLASSMATE_PROFILES.peer_aritra;
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const chosen = peer.options.find((o) => o.id === selectedId);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/72 p-3 backdrop-blur-[2px]">
+      <div className="w-full max-w-md rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/65 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 bg-[#1E3A5F] text-[#FAF7F0]">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-full bg-[#D9A441] text-[#141C24] font-display font-bold flex items-center justify-center">
+              {peer.name[0]}
+            </div>
+            <div>
+              <h3 className="font-display text-sm sm:text-base font-bold">{peer.name}</h3>
+              <p className="text-[11px] text-[#CBD5E1]">{peer.role}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 text-sm leading-relaxed text-[#1E293B]">
+            <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A5F] mb-1">
+              <MessageCircle className="w-3.5 h-3.5" />
+              {peer.name}
+            </div>
+            <p>{peer.greeting[language]}</p>
+          </div>
+
+          {!chosen ? (
+            <div className="space-y-2">
+              {peer.options.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    sfx.talk();
+                    setSelectedId(opt.id);
+                    onSelectReply(peer.name, opt.xpGain, opt.confidenceGain);
+                  }}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#D6CEBC] hover:border-[#1E3A5F] hover:bg-[#EFF6FF] text-left text-xs sm:text-sm font-semibold text-[#1E3A5F] cursor-pointer flex items-center justify-between gap-2"
+                >
+                  <span>{opt.label}</span>
+                  <span className="text-[11px] font-mono-num text-[#059669] shrink-0">+{opt.xpGain} XP</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="rounded-xl bg-[#ECFDF5] border border-[#6EE7B7] p-3.5 text-sm text-[#065F46] space-y-1">
+                <div className="text-[11px] font-mono-num font-bold">
+                  +{chosen.xpGain} XP · +{chosen.confidenceGain} Confidence
+                </div>
+                <p>{chosen.reply[language]}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[44px] rounded-xl bg-[#1E3A5F] text-white text-xs sm:text-sm font-bold cursor-pointer"
+              >
+                Continue Walking
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

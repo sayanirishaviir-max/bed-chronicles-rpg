@@ -19,7 +19,16 @@ import {
   RotateCcw,
   Lock,
   ImagePlus,
+  Upload,
 } from 'lucide-react';
+import {
+  clearRuntimeRosterOverrides,
+  getMergedAuthorizedStudents,
+  getRuntimeRosterOverrideCount,
+  saveRuntimeRosterOverrides,
+  sha256Hex,
+  AuthorizedStudentRecord,
+} from '../game/authorizedStudents';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { auth } from '../services/firebaseClient';
 import {
@@ -123,6 +132,8 @@ export function AdminPortal({
   const [students, setStudents] = useState<StudentResultRecord[]>([]);
   const [studentSearch, setStudentSearch] = useState('');
   const [studentsLoaded, setStudentsLoaded] = useState(false);
+  const [overrideCount, setOverrideCount] = useState(() => getRuntimeRosterOverrideCount());
+  const [totalRosterCount, setTotalRosterCount] = useState(() => getMergedAuthorizedStudents().length);
 
   const notify = (kind: 'ok' | 'err', text: string) => {
     setBanner({ kind, text });
@@ -374,6 +385,75 @@ export function AdminPortal({
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleUploadRosterCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      const text = await file.text();
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length < 2) {
+        notify('err', 'CSV needs a header row and at least 1 student row.');
+        return;
+      }
+      const header = lines[0].split(',').map((h) => h.trim().toLowerCase().replace(/[^a-z0-9_]/g, ''));
+      const findCol = (...names: string[]) => header.findIndex((h) => names.includes(h));
+      const idIdx = findCol('college_id', 'collegeid', 'id', 'unique_id', 'roll');
+      const nameIdx = findCol('name', 'student_name', 'studentname');
+      const pwdIdx = findCol('password', 'pwd', 'pass');
+      const sessIdx = findCol('session');
+      const semIdx = findCol('semester', 'sem');
+      const secIdx = findCol('section', 'sec');
+      const statusIdx = findCol('status');
+
+      if (idIdx < 0 || nameIdx < 0 || pwdIdx < 0) {
+        notify('err', 'Required CSV columns: college_id, name, password (optional: session, semester, section, status).');
+        return;
+      }
+
+      const parsed: AuthorizedStudentRecord[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+        const id = (cols[idIdx] || '').toUpperCase();
+        const name = cols[nameIdx] || '';
+        const pwd = cols[pwdIdx] || '';
+        if (!id || !name || !pwd) continue;
+        const session = (sessIdx >= 0 && cols[sessIdx]) || '2025-2027';
+        const rawSem = Number(semIdx >= 0 ? cols[semIdx] : 1);
+        const semester = ([1, 2, 3, 4].includes(rawSem) ? rawSem : 1) as 1 | 2 | 3 | 4;
+        const section = (secIdx >= 0 && cols[secIdx]) || 'A';
+        const status = (statusIdx >= 0 && cols[statusIdx]) || 'Active';
+        const pwdHash = await sha256Hex(`bed_chronicles_v1:${id}:${pwd}`);
+        parsed.push({ id, pwdHash, name: name.toUpperCase(), session, semester, section, status });
+      }
+
+      if (parsed.length === 0) {
+        notify('err', 'No valid student rows found in CSV.');
+        return;
+      }
+
+      const ovCount = saveRuntimeRosterOverrides(parsed);
+      setOverrideCount(ovCount);
+      setTotalRosterCount(getMergedAuthorizedStudents().length);
+      notify('ok', `Imported ${parsed.length} student(s) safely with SHA-256 hashing! (${ovCount} local roster update(s) active)`);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Roster CSV import failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearRosterOverrides = () => {
+    clearRuntimeRosterOverrides();
+    setOverrideCount(0);
+    setTotalRosterCount(getMergedAuthorizedStudents().length);
+    notify('ok', 'Cleared local roster CSV updates. Default allowlist restored.');
   };
 
   const handleSaveNotice = async () => {
@@ -1071,6 +1151,41 @@ export function AdminPortal({
           {/* ===================== TAB 4: STUDENTS & RESULTS ===================== */}
           {tab === 'students' && (
             <div className="space-y-4">
+              {/* Authorized Student Roster CSV Uploader */}
+              <div className="rounded-xl bg-[#FAF7F0] border border-[#DFD6C2] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#14202E]">
+                    Student Allowlist CSV Upload ({totalRosterCount} authorized)
+                  </div>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    CSV format: <code>college_id,name,password,session,semester,section,status</code> — পাসওয়ার্ড সরাসরি ব্রাউজারে SHA-256 হ্যাশ হয়ে সুরক্ষিত থাকে।
+                    {overrideCount > 0 ? ` (${overrideCount} uploaded override(s) active)` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#1E3A5F] text-white text-xs font-bold hover:bg-[#274B7A] cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload CSV
+                    <input
+                      type="file"
+                      accept=".csv,text/csv"
+                      disabled={busy}
+                      onChange={handleUploadRosterCsv}
+                      className="sr-only"
+                    />
+                  </label>
+                  {overrideCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearRosterOverrides}
+                      className="min-h-[38px] px-3 rounded-lg border border-[#FCA5A5] text-[#B91C1C] text-xs font-bold hover:bg-[#FEF2F2] cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
                   <Search className="w-4 h-4 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -1090,7 +1205,7 @@ export function AdminPortal({
                     className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-white border border-[#D6CEBC] text-xs font-bold cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    {language === 'bn' ? 'রিফ্রেশ' : 'Refresh'}
+                    Refresh
                   </button>
                   <button
                     type="button"
@@ -1099,7 +1214,7 @@ export function AdminPortal({
                     className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#0F766E] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    CSV
+                    Export Report CSV
                   </button>
                 </div>
               </div>

@@ -1,17 +1,46 @@
-// Synthesized Web Audio sound effects with zero external audio files
+// Synthesized Web Audio sound effects, monsoon rain ambience & room-scoped lecture speech
 
 let audioCtx: AudioContext | null = null;
 let isMuted = false;
 
+// Rain ambience Web Audio nodes
+let rainGain: GainNode | null = null;
+let rainSource: AudioBufferSourceNode | null = null;
+let rainTargetGain = 0;
+
+// Speech synthesis tracking for strict room-only lecture audio
+let currentSpeechTag = '';
+let speechListeners: Array<(tag: string) => void> = [];
+
+function notifySpeechListeners() {
+  for (const fn of speechListeners) fn(currentSpeechTag);
+}
+
+export function subscribeSpeechState(cb: (tag: string) => void): () => void {
+  speechListeners.push(cb);
+  cb(currentSpeechTag);
+  return () => {
+    speechListeners = speechListeners.filter((fn) => fn !== cb);
+  };
+}
+
 export function setAudioMuted(muted: boolean) {
   isMuted = muted;
+  if (rainGain && audioCtx) {
+    rainGain.gain.setTargetAtTime(muted ? 0 : rainTargetGain, audioCtx.currentTime, 0.15);
+  }
+  if (muted) {
+    stopLectureSpeech();
+  }
 }
 
 function getCtx(): AudioContext | null {
   if (isMuted) return null;
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return null;
     audioCtx = new AudioContextClass();
   }
@@ -19,6 +48,117 @@ function getCtx(): AudioContext | null {
     audioCtx.resume().catch(() => undefined);
   }
   return audioCtx;
+}
+
+export function setRainAmbience(level: 'off' | 'indoor' | 'outdoor') {
+  rainTargetGain = level === 'outdoor' ? 0.065 : level === 'indoor' ? 0.018 : 0;
+  if (typeof window === 'undefined') return;
+  if (rainTargetGain === 0 && !rainGain) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  if (!rainSource) {
+    const bufferSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      // Soft pink-ish filtered rain texture
+      data[i] = (lastOut + 0.04 * white) / 1.04;
+      lastOut = data[i];
+      data[i] *= 2.4;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1150;
+    filter.Q.value = 0.55;
+
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+
+    rainSource = source;
+    rainGain = gain;
+  }
+
+  if (rainGain) {
+    rainGain.gain.setTargetAtTime(isMuted ? 0 : rainTargetGain, ctx.currentTime, 0.35);
+  }
+}
+
+export function speakLecture(text: string, tag = 'lecture', lang: 'bn' | 'en' = 'bn'): boolean {
+  if (isMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const preferred =
+      lang === 'bn'
+        ? voices.find((v) => v.lang.toLowerCase().startsWith('bn')) ||
+          voices.find((v) => v.lang.toLowerCase().startsWith('en-in')) ||
+          voices.find((v) => v.lang.toLowerCase().startsWith('en'))
+        : voices.find((v) => v.lang.toLowerCase().startsWith('en-in')) ||
+          voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+
+    if (preferred) {
+      utter.voice = preferred;
+      utter.lang = preferred.lang;
+    } else {
+      utter.lang = lang === 'bn' ? 'bn-IN' : 'en-IN';
+    }
+    utter.rate = lang === 'bn' ? 0.94 : 0.97;
+    utter.pitch = 1.0;
+
+    currentSpeechTag = tag;
+    notifySpeechListeners();
+
+    utter.onend = () => {
+      if (currentSpeechTag === tag) {
+        currentSpeechTag = '';
+        notifySpeechListeners();
+      }
+    };
+    utter.onerror = () => {
+      if (currentSpeechTag === tag) {
+        currentSpeechTag = '';
+        notifySpeechListeners();
+      }
+    };
+
+    window.speechSynthesis.speak(utter);
+    return true;
+  } catch {
+    currentSpeechTag = '';
+    notifySpeechListeners();
+    return false;
+  }
+}
+
+export function stopLectureSpeech() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore browser synthesis errors
+    }
+  }
+  if (currentSpeechTag !== '') {
+    currentSpeechTag = '';
+    notifySpeechListeners();
+  }
+}
+
+export function getActiveSpeechTag(): string {
+  return currentSpeechTag;
 }
 
 function playTone(
@@ -103,7 +243,6 @@ export const sfx = {
     notes.forEach((n, i) => playTone(n, 0.2, 'sine', 0.075, i * 0.075));
   },
   bell() {
-    // Classic heritage brass college bell chime (multi-strike harmonic shimmer)
     [0, 0.34, 0.68].forEach((offset) => {
       playTone(880, 0.42, 'sine', 0.09, offset);
       playTone(1760, 0.28, 'triangle', 0.04, offset);

@@ -1823,12 +1823,72 @@ export const AUTHORIZED_STUDENTS: AuthorizedStudentRecord[] = [
   }
 ];
 
-const STUDENT_MAP = new Map<string, AuthorizedStudentRecord>(
+const ROSTER_OVERRIDE_KEY = "bed_chronicles_roster_overrides_v1";
+
+const BASE_STUDENT_MAP = new Map<string, AuthorizedStudentRecord>(
   AUTHORIZED_STUDENTS.map((s) => [s.id.toUpperCase(), s])
 );
 
+function loadRuntimeRosterOverrides(): AuthorizedStudentRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(ROSTER_OVERRIDE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (r): r is AuthorizedStudentRecord =>
+        Boolean(
+          r &&
+            typeof r.id === "string" &&
+            typeof r.pwdHash === "string" &&
+            typeof r.name === "string" &&
+            typeof r.session === "string" &&
+            [1, 2, 3, 4].includes(Number(r.semester))
+        )
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function getRuntimeRosterOverrideCount(): number {
+  return loadRuntimeRosterOverrides().length;
+}
+
+export function saveRuntimeRosterOverrides(records: AuthorizedStudentRecord[]): number {
+  if (typeof window === "undefined") return 0;
+  const existing = loadRuntimeRosterOverrides();
+  const merged = new Map<string, AuthorizedStudentRecord>();
+  for (const r of existing) merged.set(r.id.trim().toUpperCase(), r);
+  for (const r of records) {
+    const cleanId = r.id.trim().toUpperCase();
+    if (!cleanId || !r.pwdHash) continue;
+    merged.set(cleanId, { ...r, id: cleanId });
+  }
+  const list = Array.from(merged.values());
+  window.localStorage.setItem(ROSTER_OVERRIDE_KEY, JSON.stringify(list));
+  return list.length;
+}
+
+export function clearRuntimeRosterOverrides(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(ROSTER_OVERRIDE_KEY);
+}
+
+export function getMergedAuthorizedStudents(): AuthorizedStudentRecord[] {
+  const merged = new Map<string, AuthorizedStudentRecord>(BASE_STUDENT_MAP);
+  for (const ov of loadRuntimeRosterOverrides()) {
+    merged.set(ov.id.trim().toUpperCase(), ov);
+  }
+  return Array.from(merged.values());
+}
+
 export function getAuthorizedStudentById(collegeId: string): AuthorizedStudentRecord | undefined {
-  return STUDENT_MAP.get(collegeId.trim().toUpperCase());
+  const cleanId = collegeId.trim().toUpperCase();
+  const overrides = loadRuntimeRosterOverrides();
+  const foundOverride = overrides.find((r) => r.id.trim().toUpperCase() === cleanId);
+  return foundOverride ?? BASE_STUDENT_MAP.get(cleanId);
 }
 
 export function isAuthorizedStudentId(collegeId: string): boolean {
@@ -1854,7 +1914,7 @@ export async function verifyAuthorizedStudentLogin(
   | { ok: false; reason: "not_found" | "inactive" | "wrong_password" | "session_mismatch" | "semester_mismatch" }
 > {
   const cleanId = collegeId.trim().toUpperCase();
-  const student = STUDENT_MAP.get(cleanId);
+  const student = getAuthorizedStudentById(cleanId);
   if (!student) return { ok: false, reason: "not_found" };
   if (student.status.toLowerCase() !== "active") return { ok: false, reason: "inactive" };
   if (session && student.session !== session) return { ok: false, reason: "session_mismatch" };

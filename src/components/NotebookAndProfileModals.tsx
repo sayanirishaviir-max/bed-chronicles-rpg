@@ -15,9 +15,13 @@ import {
   Moon,
   Sparkles,
   Gamepad2,
+  Download,
+  PartyPopper,
 } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
 import { sfx } from '../game/audio';
+import { downloadAchievementCardPng } from '../game/cardExporter';
+import { FESTIVAL_THEMES, FestivalTheme } from '../game/classmatesData';
 import { BADGES, DAILY_GOAL_DEFS, FLASHCARDS, STUDY_NOTES } from '../game/notesAndBadges';
 import { calculateGrade } from '../game/storage';
 import { computeOfficialMarks, OPTIONAL_COURSES_1411 } from '../game/syllabusData';
@@ -292,6 +296,8 @@ export function ProfileModal({
   onOpenSheets,
   onOpenCertificate,
   onSetTimeOfDay,
+  onSetFestivalTheme,
+  collegeName,
   onClaimGoal,
   onResetGame,
   onClose,
@@ -301,6 +307,8 @@ export function ProfileModal({
   onOpenSheets: () => void;
   onOpenCertificate: () => void;
   onSetTimeOfDay: (mode: TimeOfDay) => void;
+  onSetFestivalTheme?: (theme: FestivalTheme) => void;
+  collegeName?: string;
   onClaimGoal: (goalId: string, xp: number, credits: number, hints: number) => void;
   onResetGame: () => void;
   onClose: () => void;
@@ -428,6 +436,38 @@ export function ProfileModal({
               })}
             </div>
           </div>
+
+          {/* Campus Festival / Event Theme Selector */}
+          {onSetFestivalTheme && (
+            <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#475569]">
+                <PartyPopper className="w-3.5 h-3.5 text-[#C5902E]" />
+                <span>Campus Festival / Event Mode</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {FESTIVAL_THEMES.map((f) => {
+                  const active = (save.festivalTheme || 'normal') === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        sfx.click();
+                        onSetFestivalTheme(f.id);
+                      }}
+                      className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                        active
+                          ? 'bg-[#C5902E] text-[#141C24]'
+                          : 'bg-[#F3EFE4] text-[#475569] hover:bg-[#E5DEC9]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Daily Campus Goals Checklist */}
           <div className="rounded-xl bg-white border border-[#D6CEBC] p-4 space-y-2.5">
@@ -598,14 +638,25 @@ export function ProfileModal({
               <RotateCcw className="w-3.5 h-3.5" />
               {lang === 'bn' ? 'রিসেট' : 'Reset'}
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.correct();
+                  downloadAchievementCardPng(save, collegeName);
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[#D9A441] text-[#141C24] text-xs font-bold hover:bg-[#E8B857] cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Save Card PNG
+              </button>
               <button
                 type="button"
                 onClick={onOpenCertificate}
                 className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[#1E3A5F] text-white text-xs font-bold hover:bg-[#274B7A] cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
-                {lang === 'bn' ? 'সার্টিফিকেট' : 'Transcript'}
+                Transcript
               </button>
               <button
                 type="button"
