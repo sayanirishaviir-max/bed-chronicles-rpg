@@ -1673,17 +1673,367 @@ export function renderCampusWorld(
   }
 
   // East Campus Gate welcome arches to Monsoon Village
-  for (const gy of [500, 1140]) {
+  for (const gate of [
+    { y: 495, h: 130, label: 'Monsoon Village', sub: language === 'bn' ? 'স্বাস্থ্য ক্যাম্প →' : 'Health Camp →' },
+    { y: 1135, h: 110, label: 'Monsoon Village', sub: language === 'bn' ? 'স্বাস্থ্য ক্যাম্প →' : 'Health Camp →' },
+  ]) {
+    const cy = gate.y + gate.h / 2;
     ctx.save();
+    // Teal welcome threshold mat
     ctx.fillStyle = 'rgba(15, 118, 110, 0.28)';
-    ctx.fillRect(2472, gy, 34, 110);
-    ctx.fillStyle = '#0F766E';
-    drawRoundedRect(ctx, 2450, gy + 34, 78, 22, 6);
+    drawRoundedRect(ctx, 2462, gate.y + 4, 48, gate.h - 8, 6);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(94, 234, 212, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Wooden gate pillar posts
+    ctx.fillStyle = '#5C3A21';
+    drawRoundedRect(ctx, 2475, gate.y - 6, 26, 14, 3);
+    ctx.fill();
+    drawRoundedRect(ctx, 2475, gate.y + gate.h - 8, 26, 14, 3);
+    ctx.fill();
+    ctx.fillStyle = '#D9A441';
+    ctx.fillRect(2479, gate.y - 2, 18, 4);
+    ctx.fillRect(2479, gate.y + gate.h - 4, 18, 4);
+
+    // Animated directional arrow pointing east into village
+    const shift = Math.sin(time * 4) * 3;
+    ctx.fillStyle = '#5EEAD4';
+    ctx.beginPath();
+    ctx.moveTo(2498 + shift, cy);
+    ctx.lineTo(2486 + shift, cy - 8);
+    ctx.lineTo(2486 + shift, cy + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gate signboard right above opening
+    const bw = 132;
+    const bh = 36;
+    const bx = 2489 - bw / 2;
+    const by = gate.y - bh - 10;
+    ctx.fillStyle = 'rgba(10, 15, 22, 0.4)';
+    drawRoundedRect(ctx, bx + 2, by + 3, bw, bh, 7);
+    ctx.fill();
+    ctx.fillStyle = '#0F766E';
+    drawRoundedRect(ctx, bx, by, bw, bh, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#99F6E4';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.fillStyle = '#FEF9C3';
-    ctx.font = '700 9px "IBM Plex Mono", monospace';
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('VILLAGE ->', 2489, gy + 48);
+    ctx.fillText(gate.label, 2489, by + 15);
+    ctx.fillStyle = '#CCFBF1';
+    ctx.font = '600 9.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(gate.sub, 2489, by + 29);
+    ctx.restore();
+  }
+
+  // 3B. ARCHITECTURAL DOORWAY THRESHOLDS, JAMBS & ENTRY ARROWS (makes every gate unmistakable!)
+  interface DoorGateDef {
+    roomId: string;
+    orientation: 'horizontal' | 'vertical';
+    enterDir: 'up' | 'down' | 'left' | 'right';
+    x: number; // left edge of gap (or wall center-left for vertical)
+    y: number; // top edge of wall (or top of gap for vertical)
+    span: number; // gap width or height
+    labelEn: string;
+    subjectEn: string;
+    subjectBn: string;
+    badge: string;
+    color: string;
+    signPos: 'above' | 'below' | 'above_side';
+  }
+
+  const DOOR_GATES: DoorGateDef[] = [
+    // Top wing south doors (from North Corridor, walk UP into room)
+    {
+      roomId: 'principal',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 250,
+      y: 468,
+      span: 120,
+      labelEn: "Principal's Office",
+      subjectEn: 'Admin · Attendance · Guide',
+      subjectBn: 'অধ্যক্ষ কক্ষ · নির্দেশনা',
+      badge: 'HQ',
+      color: '#92400E',
+      signPos: 'above',
+    },
+    {
+      roomId: 'room101',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 750,
+      y: 468,
+      span: 120,
+      labelEn: 'Room 101 · Child Dev',
+      subjectEn: 'Childhood & Growing Up',
+      subjectBn: 'শিশু বিকাশ ও শিক্ষা মনোবিজ্ঞান',
+      badge: 'SEM 1',
+      color: '#1E40AF',
+      signPos: 'above',
+    },
+    {
+      roomId: 'library',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 1280,
+      y: 468,
+      span: 120,
+      labelEn: 'Central Library',
+      subjectEn: 'Books · Notes · Practice',
+      subjectBn: 'গ্রন্থাগার · বই ও রিভিশন',
+      badge: 'LIB',
+      color: '#0F766E',
+      signPos: 'above',
+    },
+    {
+      roomId: 'room102',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 1780,
+      y: 468,
+      span: 120,
+      labelEn: 'Room 102 · Pedagogy',
+      subjectEn: 'Learning Design & Methods',
+      subjectBn: 'পেডাগজি ও পাঠদান পদ্ধতি',
+      badge: 'SEM 2',
+      color: '#1D4ED8',
+      signPos: 'above',
+    },
+    {
+      roomId: 'ict_lab',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 2220,
+      y: 468,
+      span: 120,
+      labelEn: 'ICT & Media Lab',
+      subjectEn: 'Digital Ed & Smart Board (EPC 3)',
+      subjectBn: 'আইসিটি ও স্মার্ট শিক্ষা (EPC 3)',
+      badge: 'SEM 3',
+      color: '#0369A1',
+      signPos: 'above',
+    },
+    // Middle wing — Psychology Lab (3 doors)
+    {
+      roomId: 'psych_lab',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 280,
+      y: 632,
+      span: 120,
+      labelEn: 'Psychology Lab',
+      subjectEn: 'Guidance, Tests & Counseling',
+      subjectBn: 'মনোবিজ্ঞান ও কাউন্সেলিং ল্যাব',
+      badge: 'PSY',
+      color: '#4338CA',
+      signPos: 'above',
+    },
+    {
+      roomId: 'psych_lab',
+      orientation: 'vertical',
+      enterDir: 'left',
+      x: 586,
+      y: 820,
+      span: 120,
+      labelEn: 'Psychology Lab',
+      subjectEn: 'Tests & Counseling',
+      subjectBn: 'মনোবিজ্ঞান ল্যাব',
+      badge: 'PSY',
+      color: '#4338CA',
+      signPos: 'above_side',
+    },
+    {
+      roomId: 'psych_lab',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 280,
+      y: 1106,
+      span: 120,
+      labelEn: 'Psychology Lab',
+      subjectEn: 'Guidance, Tests & Counseling',
+      subjectBn: 'মনোবিজ্ঞান ও কাউন্সেলিং ল্যাব',
+      badge: 'PSY',
+      color: '#4338CA',
+      signPos: 'above',
+    },
+    // Middle wing — Micro-Teaching Studio (3 doors)
+    {
+      roomId: 'micro_studio',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 2130,
+      y: 632,
+      span: 120,
+      labelEn: 'Micro-Teaching Studio',
+      subjectEn: '5 Teaching Skills & Demo',
+      subjectBn: 'মাইক্রো-টিচিং ও ডেমো ক্লাস',
+      badge: 'SEM 2',
+      color: '#B45309',
+      signPos: 'above',
+    },
+    {
+      roomId: 'micro_studio',
+      orientation: 'vertical',
+      enterDir: 'right',
+      x: 1894,
+      y: 820,
+      span: 120,
+      labelEn: 'Micro Studio',
+      subjectEn: 'Teaching Demo',
+      subjectBn: 'মাইক্রো-টিচিং',
+      badge: 'SEM 2',
+      color: '#B45309',
+      signPos: 'above_side',
+    },
+    {
+      roomId: 'micro_studio',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 2130,
+      y: 1106,
+      span: 120,
+      labelEn: 'Micro-Teaching Studio',
+      subjectEn: '5 Teaching Skills & Demo',
+      subjectBn: 'মাইক্রো-টিচিং ও ডেমো ক্লাস',
+      badge: 'SEM 2',
+      color: '#B45309',
+      signPos: 'above',
+    },
+    // Bottom wing north doors (from South Corridor, walk DOWN into room)
+    {
+      roomId: 'canteen',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 360,
+      y: 1256,
+      span: 120,
+      labelEn: 'Canteen · Bandana Didi',
+      subjectEn: 'Chai, Tiffin & Group Quiz',
+      subjectBn: 'ক্যান্টিন · বন্দনা দিদি ও আড্ডা',
+      badge: 'REST',
+      color: '#C2410C',
+      signPos: 'below',
+    },
+    {
+      roomId: 'inclusive_room',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 1070,
+      y: 1256,
+      span: 120,
+      labelEn: 'Inclusive & Art Room',
+      subjectEn: 'UDL, Drama & Art (EPC 2)',
+      subjectBn: 'অন্তর্ভুক্তিমূলক শিক্ষা ও চারুকলা',
+      badge: 'SEM 4',
+      color: '#047857',
+      signPos: 'below',
+    },
+    {
+      roomId: 'exam_hall',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 1910,
+      y: 1256,
+      span: 160,
+      labelEn: 'Exam & Viva Hall',
+      subjectEn: 'Semester Exam & External Viva',
+      subjectBn: 'পরীক্ষা, সেমিনার ও ভাইভা হল',
+      badge: 'EXAM',
+      color: '#7C2D12',
+      signPos: 'below',
+    },
+  ];
+
+  // Draw ground mats, wooden door jambs & animated directional chevrons UNDER characters
+  for (const g of DOOR_GATES) {
+    const isQuest = activeQuest?.roomId === g.roomId;
+    const pulse = isQuest ? 0.55 + Math.sin(time * 4.5) * 0.25 : 0.32;
+    const arrowShift = Math.sin(time * 4.2) * 3;
+    ctx.save();
+
+    if (g.orientation === 'horizontal') {
+      const cx = g.x + g.span / 2;
+      const matY = g.enterDir === 'up' ? g.y + 4 : g.y - 16;
+      const matH = 30;
+      // Welcome threshold mat
+      ctx.fillStyle = isQuest ? `rgba(245, 158, 11, ${pulse * 0.65})` : 'rgba(250, 247, 240, 0.72)';
+      drawRoundedRect(ctx, g.x + 6, matY, g.span - 12, matH, 5);
+      ctx.fill();
+      ctx.strokeStyle = isQuest ? '#F59E0B' : g.color;
+      ctx.lineWidth = isQuest ? 2.6 : 2;
+      ctx.stroke();
+
+      // Inner accent carpet stripe
+      ctx.fillStyle = isQuest ? 'rgba(217, 119, 6, 0.28)' : `${g.color}28`;
+      ctx.fillRect(g.x + 12, matY + 5, g.span - 24, matH - 10);
+
+      // Carved teak door jambs on left & right edge of opening
+      for (const jx of [g.x - 4, g.x + g.span - 8]) {
+        ctx.fillStyle = '#4A2B18';
+        drawRoundedRect(ctx, jx, g.y - 7, 12, 28, 3);
+        ctx.fill();
+        ctx.fillStyle = isQuest ? '#FBBF24' : '#D9A441';
+        ctx.fillRect(jx + 2, g.y - 4, 8, 4);
+      }
+
+      // Animated directional chevron pointing INTO the classroom
+      const ay = g.enterDir === 'up' ? g.y + 18 - arrowShift : g.y - 2 + arrowShift;
+      ctx.fillStyle = isQuest ? '#B45309' : g.color;
+      ctx.beginPath();
+      if (g.enterDir === 'up') {
+        ctx.moveTo(cx, ay - 9);
+        ctx.lineTo(cx - 10, ay + 4);
+        ctx.lineTo(cx + 10, ay + 4);
+      } else {
+        ctx.moveTo(cx, ay + 9);
+        ctx.lineTo(cx - 10, ay - 4);
+        ctx.lineTo(cx + 10, ay - 4);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const cy = g.y + g.span / 2;
+      const matX = g.enterDir === 'left' ? g.x + 4 : g.x - 16;
+      const matW = 30;
+      ctx.fillStyle = isQuest ? `rgba(245, 158, 11, ${pulse * 0.65})` : 'rgba(250, 247, 240, 0.72)';
+      drawRoundedRect(ctx, matX, g.y + 6, matW, g.span - 12, 5);
+      ctx.fill();
+      ctx.strokeStyle = isQuest ? '#F59E0B' : g.color;
+      ctx.lineWidth = isQuest ? 2.6 : 2;
+      ctx.stroke();
+
+      // Door jamb posts top & bottom of opening
+      for (const jy of [g.y - 4, g.y + g.span - 8]) {
+        ctx.fillStyle = '#4A2B18';
+        drawRoundedRect(ctx, g.x - 5, jy, 28, 12, 3);
+        ctx.fill();
+        ctx.fillStyle = isQuest ? '#FBBF24' : '#D9A441';
+        ctx.fillRect(g.x - 2, jy + 2, 4, 8);
+      }
+
+      // Animated chevron pointing INTO the room
+      const ax = g.enterDir === 'left' ? g.x + 18 - arrowShift : g.x - 2 + arrowShift;
+      ctx.fillStyle = isQuest ? '#B45309' : g.color;
+      ctx.beginPath();
+      if (g.enterDir === 'left') {
+        ctx.moveTo(ax - 9, cy);
+        ctx.lineTo(ax + 4, cy - 10);
+        ctx.lineTo(ax + 4, cy + 10);
+      } else {
+        ctx.moveTo(ax + 9, cy);
+        ctx.lineTo(ax - 4, cy - 10);
+        ctx.lineTo(ax - 4, cy + 10);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
@@ -1860,9 +2210,10 @@ export function renderCampusWorld(
     item.draw();
   }
 
-  // 5. PROMINENT OVERHEAD ROOM TAGS (Strictly English tabs/signs!)
+  // 5. PROMINENT OVERHEAD ROOM TAGS (top wing, courtyard & village — avoiding overlap with bottom/side door signboards)
+  const DOOR_SIGN_REPLACES_TOP = new Set(['canteen', 'inclusive_room', 'exam_hall', 'psych_lab', 'micro_studio']);
   for (const room of ROOMS) {
-    if (room.id.includes('corridor')) continue;
+    if (room.id.includes('corridor') || DOOR_SIGN_REPLACES_TOP.has(room.id)) continue;
     const isCurrent = room.id === player.currentRoomId;
     const isQuestRoom = activeQuest?.roomId === room.id;
     const isDone = completedRooms.has(room.id);
@@ -1913,6 +2264,90 @@ export function renderCampusWorld(
     ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(tagText + (isDone ? ' ✓' : ''), tx + semW + 14, ty + 19.5);
+
+    ctx.restore();
+  }
+
+  // 5B. ILLUMINATED TWO-LINE DOORWAY SIGNBOARDS (Right at every gate showing Room + Subject!)
+  for (const g of DOOR_GATES) {
+    const isQuest = activeQuest?.roomId === g.roomId;
+    const isDone = completedRooms.has(g.roomId);
+    const isCurrent = player.currentRoomId === g.roomId;
+    const subText = language === 'bn' ? g.subjectBn : g.subjectEn;
+    const titleText = g.labelEn + (isDone ? ' ✓' : '');
+
+    ctx.save();
+    ctx.font = '700 10px "IBM Plex Mono", monospace';
+    const badgeW = ctx.measureText(g.badge).width + 12;
+    ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+    const titleW = ctx.measureText(titleText).width;
+    ctx.font = '600 10.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    const subW = ctx.measureText(subText).width;
+
+    const boardW = Math.max(badgeW + titleW + 28, subW + 26, g.orientation === 'vertical' ? 148 : 196);
+    const boardH = 44;
+
+    let bx: number;
+    let by: number;
+    if (g.orientation === 'horizontal') {
+      bx = g.x + g.span / 2 - boardW / 2;
+      by = g.signPos === 'below' ? g.y + 24 : g.y - boardH - 8;
+    } else {
+      bx = g.x + 9 - boardW / 2;
+      by = g.y - boardH - 12;
+    }
+
+    // Drop shadow
+    ctx.fillStyle = 'rgba(10, 15, 22, 0.42)';
+    drawRoundedRect(ctx, bx + 2, by + 3, boardW, boardH, 9);
+    ctx.fill();
+
+    // Signboard body (warm heritage dark plate with glowing active quest trim)
+    ctx.fillStyle = isQuest
+      ? '#7C2D12'
+      : isCurrent
+        ? '#0F2940'
+        : 'rgba(19, 31, 45, 0.94)';
+    drawRoundedRect(ctx, bx, by, boardW, boardH, 9);
+    ctx.fill();
+
+    const pulseBorder = isQuest ? 0.8 + Math.sin(time * 4.5) * 0.2 : 1;
+    ctx.strokeStyle = isQuest
+      ? `rgba(251, 191, 36, ${pulseBorder})`
+      : isCurrent
+        ? '#D9A441'
+        : `${g.color}`;
+    ctx.lineWidth = isQuest ? 2.4 : 1.8;
+    ctx.stroke();
+
+    // Subtle colored top-edge accent bar
+    ctx.fillStyle = isQuest ? '#F59E0B' : g.color;
+    drawRoundedRect(ctx, bx + 6, by + 5, badgeW, 18, 4);
+    ctx.fill();
+    ctx.fillStyle = isQuest ? '#451A03' : '#FFFFFF';
+    ctx.font = '700 9.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(g.badge, bx + 6 + badgeW / 2, by + 17.5);
+
+    // Room name
+    ctx.fillStyle = '#FAF7F0';
+    ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(titleText, bx + badgeW + 13, by + 18);
+
+    // Clear subject subtitle underneath
+    ctx.fillStyle = isQuest ? '#FDE68A' : '#BAE6FD';
+    ctx.font = '600 10.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(subText, bx + boardW / 2, by + 35);
+
+    // Tiny mounting brackets connecting signboard to doorway lintel
+    ctx.fillStyle = isQuest ? '#F59E0B' : '#D9A441';
+    if (g.orientation === 'horizontal') {
+      const pinY = g.signPos === 'below' ? by - 4 : by + boardH;
+      ctx.fillRect(bx + boardW * 0.28, pinY, 5, 4);
+      ctx.fillRect(bx + boardW * 0.72 - 5, pinY, 5, 4);
+    }
 
     ctx.restore();
   }
