@@ -1,0 +1,6 @@
+{
+  "name": "B.Ed. Chronicles: Story RPG",
+  "description": "Interactive story-mode B.Ed. campus RPG covering Semesters 1–4 with Bengali dialogue, multi-room exploration, mini-games, mobile touch controls, and Google Sheets result export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

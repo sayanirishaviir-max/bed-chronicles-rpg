@@ -1,0 +1,611 @@
+import { useState } from 'react';
+import {
+  X,
+  Bell,
+  CheckCircle2,
+  XCircle,
+  GraduationCap,
+  School,
+  HeartHandshake,
+  ArrowRight,
+  RefreshCw,
+} from 'lucide-react';
+import { GAME_ASSETS } from '../game/assets';
+import { sfx } from '../game/audio';
+import { getQuestionById } from '../game/questions';
+import {
+  ActivityScenarioDef,
+  CLASS_FACULTY_POOL,
+  CLASSES_PER_SEMESTER,
+  getRemedialQuestions,
+  GOVT_SCHOOL_ACTIVITIES,
+  OUTREACH_PROGRAMS,
+} from '../game/scheduleData';
+import { Language, QuestionDef, Semester } from '../game/types';
+
+// ---------------- 1. SHARED CLASSROOM LECTURE & BELL SESSION ----------------
+export function ClassSessionModal({
+  language,
+  semester,
+  classNumber,
+  teacherId,
+  questionIds,
+  onAnswerQuestion,
+  onFinishClass,
+  onClose,
+}: {
+  language: Language;
+  semester: Semester;
+  classNumber: number;
+  teacherId: string;
+  questionIds: string[];
+  onAnswerQuestion: (q: QuestionDef, isCorrect: boolean) => void;
+  onFinishClass: (correctCount: number, totalCount: number) => void;
+  onClose: () => void;
+}) {
+  const teacher = CLASS_FACULTY_POOL.find((f) => f.id === teacherId) || CLASS_FACULTY_POOL[0];
+  const questions = questionIds
+    .map((id) => getQuestionById(id))
+    .filter((q): q is QuestionDef => Boolean(q));
+
+  const [step, setStep] = useState<'intro' | number>('intro');
+  const [selected, setSelected] = useState<number | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+
+  const q = typeof step === 'number' ? questions[step] : undefined;
+
+  const handleSelect = (idx: number) => {
+    if (!q || selected !== null) return;
+    setSelected(idx);
+    const right = idx === q.correctIndex;
+    if (right) {
+      sfx.correct();
+      setCorrectCount((c) => c + 1);
+    } else {
+      sfx.wrong();
+    }
+    onAnswerQuestion(q, right);
+  };
+
+  const handleNext = () => {
+    if (step === 'intro') {
+      sfx.click();
+      setStep(0);
+      return;
+    }
+    if (step + 1 >= questions.length) {
+      onFinishClass(correctCount, questions.length);
+    } else {
+      setSelected(null);
+      setStep(step + 1);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/75 p-3 sm:p-5 backdrop-blur-[2px]">
+      <div className="w-full max-w-xl max-h-[90dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/65 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between gap-2 px-4 py-3.5 sm:px-6 bg-[#1E3A5F] text-[#FAF7F0] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Bell className="w-5 h-5 text-[#FDE68A] shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[11px] font-mono-num text-[#FDE68A]">
+                SEM {semester} · CLASS {classNumber}/{CLASSES_PER_SEMESTER}
+              </div>
+              <h3 className="font-display text-sm sm:text-base font-bold truncate">
+                {teacher.subject[language]}
+              </h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto scroll-parchment p-5 sm:p-6 space-y-4">
+          {step === 'intro' ? (
+            <>
+              <div className="flex items-center gap-3.5 rounded-xl bg-white border border-[#D6CEBC] p-4">
+                {teacher.portrait ? (
+                  <img
+                    src={teacher.portrait}
+                    alt={teacher.name[language]}
+                    referrerPolicy="no-referrer"
+                    className="h-14 w-14 rounded-full object-cover object-top border-2 border-[#D9A441] shrink-0"
+                  />
+                ) : (
+                  <div className="h-14 w-14 rounded-full bg-[#1E3A5F] text-[#FDE68A] flex items-center justify-center font-display font-bold text-xl border-2 border-[#D9A441] shrink-0">
+                    {teacher.name.en.split(' ').slice(-1)[0][0]}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="font-bold text-base text-[#14202E]">{teacher.name[language]}</div>
+                  <div className="text-xs text-[#64748B]">{teacher.role[language]}</div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-4 text-sm leading-relaxed text-[#451A03]">
+                {language === 'bn'
+                  ? `ক্লাসের ঘণ্টা বেজে গেছে! সব সহপাঠীরা কক্ষ ১০১-এর বেঞ্চে বসে আছে। আজ ${teacher.name.bn} “${teacher.subject.bn}” বিষয়ে ক্লাস নিচ্ছেন। মনোযোগ দিয়ে ${questions.length}টি ক্লাস প্রশ্নের উত্তর দাও—শেষে ছুটির ঘণ্টা বাজলে ১০ মিনিটের বিরতিতে সবাই বাইরে ঘুরতে পারবে।`
+                  : `The class bell has rung and all classmates are seated in Room 101! ${teacher.name.en} is teaching "${teacher.subject.en}" today. Complete ${questions.length} lecture questions to finish the period and trigger the 10-minute recess break.`}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold hover:bg-[#274B7A] cursor-pointer"
+              >
+                {language === 'bn' ? 'ক্লাস শুরু করো' : 'Begin Class Period'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </>
+          ) : q ? (
+            <>
+              <div className="flex justify-between text-xs font-mono-num text-[#64748B]">
+                <span>{language === 'bn' ? `প্রশ্ন ${step + 1}/${questions.length}` : `Question ${step + 1}/${questions.length}`}</span>
+                <span>{teacher.name[language]}</span>
+              </div>
+
+              <p className="text-base sm:text-lg font-bold text-[#14202E] leading-snug">
+                {q.question[language]}
+              </p>
+
+              <div className="space-y-2.5">
+                {q.options.map((opt, idx) => {
+                  const isAnswered = selected !== null;
+                  const isCorrect = idx === q.correctIndex;
+                  const isPicked = idx === selected;
+                  let style = 'bg-white border-[#D6CEBC] hover:border-[#1E3A5F] text-[#1C242B]';
+                  if (isAnswered) {
+                    if (isCorrect) style = 'bg-[#ECFDF5] border-[#059669] text-[#065F46]';
+                    else if (isPicked) style = 'bg-[#FEF2F2] border-[#DC2626] text-[#991B1B]';
+                    else style = 'bg-[#F5F2EB] border-[#E2D9C5] text-[#94A3B8]';
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={isAnswered}
+                      onClick={() => handleSelect(idx)}
+                      className={`w-full min-h-[46px] px-4 py-3 rounded-xl border text-left text-sm font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${style}`}
+                    >
+                      <span>{opt[language]}</span>
+                      {isAnswered && isCorrect && <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0" />}
+                      {isAnswered && isPicked && !isCorrect && <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selected !== null && (
+                <>
+                  <div className="rounded-xl bg-[#F3EFE4] border border-[#D6CEBC] p-3.5 text-xs text-[#334155]">
+                    {q.explanation[language]}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#D9A441] text-[#141C24] text-sm font-bold cursor-pointer"
+                  >
+                    {step + 1 >= questions.length
+                      ? language === 'bn'
+                        ? 'ক্লাস শেষ · ছুটির ঘণ্টা বাজাও'
+                        : 'Finish Period & Ring Recess Bell'
+                      : language === 'bn'
+                        ? 'পরবর্তী প্রশ্ন'
+                        : 'Next Question'}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- 2. PRINCIPAL DR. GOUTAM DAS'S REMEDIAL CLASS ----------------
+export function RemedialClassModal({
+  language,
+  semester,
+  attemptIndex,
+  onAnswerQuestion,
+  onCompleteRemedial,
+  onClose,
+}: {
+  language: Language;
+  semester: Semester;
+  attemptIndex: number;
+  onAnswerQuestion: (q: QuestionDef, isCorrect: boolean) => void;
+  onCompleteRemedial: () => void;
+  onClose: () => void;
+}) {
+  const qIds = getRemedialQuestions(semester, attemptIndex);
+  const questions = qIds
+    .map((id) => getQuestionById(id))
+    .filter((q): q is QuestionDef => Boolean(q));
+
+  const [step, setStep] = useState<'brief' | number>('brief');
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const q = typeof step === 'number' ? questions[step] : undefined;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B121B]/78 p-3 sm:p-5 backdrop-blur-[2px]">
+      <div className="w-full max-w-xl max-h-[90dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border-2 border-[#B45309] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 bg-[#7C2D12] text-[#FAF7F0] shrink-0">
+          <div className="flex items-center gap-2.5">
+            <GraduationCap className="w-5 h-5 text-[#FDE68A]" />
+            <div>
+              <div className="text-[11px] font-mono-num text-[#FDE68A]">
+                SEM {semester} · REMEDIAL COACHING
+              </div>
+              <h3 className="font-display text-sm sm:text-base font-bold">
+                {language === 'bn'
+                  ? 'অধ্যক্ষ ড. গৌতম দাসের স্পেশাল রিমেডিয়াল ক্লাস'
+                  : 'Principal Dr. Goutam Das · Remedial Class'}
+              </h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto scroll-parchment p-5 space-y-4">
+          {step === 'brief' ? (
+            <>
+              <div className="flex items-center gap-3.5 rounded-xl bg-white border border-[#D6CEBC] p-4">
+                <img
+                  src={GAME_ASSETS.portraitPrincipal}
+                  alt="Principal Dr. Goutam Das"
+                  referrerPolicy="no-referrer"
+                  className="h-14 w-14 rounded-full object-cover object-top border-2 border-[#D9A441] shrink-0"
+                />
+                <div>
+                  <div className="font-bold text-sm sm:text-base text-[#14202E]">
+                    {language === 'bn' ? 'অধ্যক্ষ ড. গৌতম দাস' : 'Principal Dr. Goutam Das'}
+                  </div>
+                  <div className="text-xs text-[#64748B]">
+                    {language === 'bn' ? 'বিশেষ রিমেডিয়াল গাইডেন্স' : 'Special Remedial Guidance'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#FFF7ED] border border-[#FDBA74] p-4 text-sm leading-relaxed text-[#7C2D12]">
+                {language === 'bn'
+                  ? 'হতাশ হয়ো না! পরীক্ষায় ৪০% নম্বর না পাওয়ায় আমি নিজে তোমাকে বিশেষ রিমেডিয়াল ক্লাস করাচ্ছি। এই ৩টি মূল প্রশ্ন ভালো করে অনুশীলন করো—এরপর তোমার পুনরায় পরীক্ষার সব প্রশ্ন সম্পূর্ণ নতুনভাবে পরিবর্তিত হয়ে যাবে!'
+                  : 'Do not lose heart! Since you scored below 40%, I am personally guiding this remedial session. Review these 3 core concepts—afterward, your retake examination will feature a completely fresh, changed set of questions!'}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  setStep(0);
+                }}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#9A3412] text-white text-sm font-bold cursor-pointer"
+              >
+                {language === 'bn' ? 'রিমেডিয়াল অনুশীলন শুরু করো' : 'Start Remedial Practice'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </>
+          ) : q ? (
+            <>
+              <div className="flex items-center justify-between text-xs font-mono-num text-[#64748B]">
+                <span>{step + 1}/{questions.length}</span>
+                <span className="inline-flex items-center gap-1 text-[#B45309] font-semibold">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {language === 'bn' ? 'নতুন প্রশ্ন প্রস্তুত হচ্ছে' : 'Fresh Exam Queued'}
+                </span>
+              </div>
+              <p className="text-base font-bold text-[#14202E] leading-snug">{q.question[language]}</p>
+              <div className="space-y-2">
+                {q.options.map((opt, idx) => {
+                  const answered = selected !== null;
+                  const isCorrect = idx === q.correctIndex;
+                  const isPicked = idx === selected;
+                  let cls = 'bg-white border-[#D6CEBC] text-[#1C242B] hover:border-[#9A3412]';
+                  if (answered) {
+                    if (isCorrect) cls = 'bg-[#ECFDF5] border-[#059669] text-[#065F46]';
+                    else if (isPicked) cls = 'bg-[#FEF2F2] border-[#DC2626] text-[#991B1B]';
+                    else cls = 'bg-[#F5F2EB] border-[#E2D9C5] text-[#94A3B8]';
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={answered}
+                      onClick={() => {
+                        setSelected(idx);
+                        if (idx === q.correctIndex) sfx.correct();
+                        else sfx.wrong();
+                        onAnswerQuestion(q, idx === q.correctIndex);
+                      }}
+                      className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-sm cursor-pointer ${cls}`}
+                    >
+                      {opt[language]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selected !== null && (
+                <>
+                  <div className="rounded-xl bg-[#F3EFE4] border border-[#D6CEBC] p-3 text-xs text-[#334155]">
+                    {q.explanation[language]}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (step + 1 >= questions.length) {
+                        onCompleteRemedial();
+                      } else {
+                        setSelected(null);
+                        setStep(step + 1);
+                      }
+                    }}
+                    className="w-full min-h-[46px] rounded-xl bg-[#0F766E] text-white text-sm font-bold cursor-pointer"
+                  >
+                    {step + 1 >= questions.length
+                      ? language === 'bn'
+                        ? 'রিমেডিয়াল সম্পন্ন · নতুন প্রশ্নে পরীক্ষা দাও'
+                        : 'Finish Remedial & Unlock Fresh Exam'
+                      : language === 'bn'
+                        ? 'পরবর্তী অনুশীলন'
+                        : 'Next Review'}
+                  </button>
+                </>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- SHARED INTERACTIVE ACTIVITY RUNNER ----------------
+function ActivityHubModal({
+  title,
+  subtitle,
+  headerBg,
+  icon,
+  items,
+  doneIds,
+  language,
+  onCompleteItem,
+  onClose,
+}: {
+  title: string;
+  subtitle: string;
+  headerBg: string;
+  icon: React.ReactNode;
+  items: ActivityScenarioDef[];
+  doneIds: string[];
+  language: Language;
+  onCompleteItem: (item: ActivityScenarioDef) => void;
+  onClose: () => void;
+}) {
+  const [active, setActive] = useState<ActivityScenarioDef | null>(null);
+  const [pickedIdx, setPickedIdx] = useState<number | null>(null);
+
+  const chosenOption = active && pickedIdx !== null ? active.options[pickedIdx] : null;
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/75 p-3 sm:p-5 backdrop-blur-[2px]">
+      <div className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/65 shadow-2xl overflow-hidden">
+        <div className={`flex items-center justify-between gap-2 px-5 py-3.5 text-[#FAF7F0] shrink-0 ${headerBg}`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            {icon}
+            <div className="min-w-0">
+              <h3 className="font-display text-sm sm:text-base font-bold truncate">{title}</h3>
+              <p className="text-[11px] text-white/80 truncate">{subtitle}</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto scroll-parchment p-4 sm:p-5 space-y-3">
+          {!active ? (
+            <>
+              <div className="text-xs font-mono-num text-[#64748B]">
+                {language === 'bn'
+                  ? `সম্পন্ন: ${doneIds.filter((id) => items.some((i) => i.id === id)).length}/${items.length}`
+                  : `Completed: ${doneIds.filter((id) => items.some((i) => i.id === id)).length}/${items.length}`}
+              </div>
+              {items.map((item) => {
+                const done = doneIds.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      sfx.click();
+                      setActive(item);
+                      setPickedIdx(null);
+                    }}
+                    className={`w-full rounded-xl border p-4 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                      done
+                        ? 'bg-[#ECFDF5] border-[#6EE7B7]'
+                        : 'bg-white border-[#D6CEBC] hover:border-[#1E3A5F]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold text-[#92400E]">
+                        {item.location[language]}
+                        {item.category === 'cocurricular'
+                          ? language === 'bn'
+                            ? ' · সহ-পাঠ্যক্রমিক'
+                            : ' · Co-Curricular'
+                          : item.category === 'teaching'
+                            ? language === 'bn'
+                              ? ' · স্কুল পাঠদান'
+                              : ' · School Teaching'
+                            : ''}
+                      </div>
+                      <div className="text-sm font-bold text-[#14202E] mt-0.5">{item.title[language]}</div>
+                      <div className="text-xs text-[#64748B] mt-0.5 line-clamp-2">{item.description[language]}</div>
+                    </div>
+                    <div className="shrink-0 flex flex-col items-end gap-1">
+                      {done ? (
+                        <CheckCircle2 className="w-5 h-5 text-[#059669]" />
+                      ) : (
+                        <span className="text-xs font-mono-num font-bold text-[#1E3A5F]">+{item.xpReward} XP</span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </>
+          ) : (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-[#F3EFE4] border border-[#D6CEBC] p-4">
+                <div className="text-[11px] font-semibold text-[#92400E]">{active.location[language]}</div>
+                <h4 className="font-bold text-base text-[#14202E] mt-0.5">{active.title[language]}</h4>
+                <p className="text-sm text-[#334155] mt-1.5 leading-relaxed">{active.description[language]}</p>
+              </div>
+
+              <p className="text-sm sm:text-base font-bold text-[#14202E]">{active.prompt[language]}</p>
+
+              <div className="space-y-2">
+                {active.options.map((opt, idx) => {
+                  const answered = pickedIdx !== null;
+                  const picked = pickedIdx === idx;
+                  let cls = 'bg-white border-[#D6CEBC] hover:border-[#1E3A5F] text-[#1C242B]';
+                  if (answered) {
+                    if (opt.isBest) cls = 'bg-[#ECFDF5] border-[#059669] text-[#065F46]';
+                    else if (picked) cls = 'bg-[#FEF2F2] border-[#DC2626] text-[#991B1B]';
+                    else cls = 'bg-[#F5F2EB] border-[#E2D9C5] text-[#94A3B8]';
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={answered}
+                      onClick={() => {
+                        setPickedIdx(idx);
+                        if (opt.isBest) {
+                          sfx.correct();
+                        } else {
+                          sfx.wrong();
+                        }
+                      }}
+                      className={`w-full min-h-[46px] px-4 py-3 rounded-xl border text-left text-sm cursor-pointer ${cls}`}
+                    >
+                      {opt.text[language]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {chosenOption && (
+                <>
+                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 text-xs text-[#334155]">
+                    {chosenOption.feedback[language]}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActive(null);
+                        setPickedIdx(null);
+                      }}
+                      className="flex-1 min-h-[44px] rounded-xl border border-[#D6CEBC] text-xs font-bold text-[#475569] cursor-pointer"
+                    >
+                      {language === 'bn' ? 'তালিকায় ফেরো' : 'Back'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCompleteItem(active);
+                        setActive(null);
+                        setPickedIdx(null);
+                      }}
+                      className="flex-1 min-h-[44px] rounded-xl bg-[#0F766E] text-white text-xs font-bold cursor-pointer"
+                    >
+                      {language === 'bn' ? 'কার্যক্রম সম্পন্ন করো' : 'Complete Activity'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- 3. SEMESTER 3 GOVERNMENT SCHOOL INTERNSHIP HUB ----------------
+export function GovtSchoolModal({
+  language,
+  doneIds,
+  onCompleteActivity,
+  onClose,
+}: {
+  language: Language;
+  doneIds: string[];
+  onCompleteActivity: (item: ActivityScenarioDef) => void;
+  onClose: () => void;
+}) {
+  return (
+    <ActivityHubModal
+      title={language === 'bn' ? 'সরকারি বিদ্যালয় · ইন্টার্নশিপ ও সহ-পাঠ্যক্রমিক' : 'Govt. School · Teaching & Co-Curricular'}
+      subtitle={
+        language === 'bn'
+          ? 'সেমিস্টার ৩ স্কুল প্র্যাকটিস টিচিং ও সাংস্কৃতিক/খেলাধুলা কার্যক্রম'
+          : 'Semester 3 external school teaching practice & student activities'
+      }
+      headerBg="bg-[#14532D]"
+      icon={<School className="w-5 h-5 text-[#FDE68A] shrink-0" />}
+      items={GOVT_SCHOOL_ACTIVITIES}
+      doneIds={doneIds}
+      language={language}
+      onCompleteItem={onCompleteActivity}
+      onClose={onClose}
+    />
+  );
+}
+
+// ---------------- 4. COLLEGE OUTREACH PROGRAMS HUB ----------------
+export function OutreachModal({
+  language,
+  doneIds,
+  onCompleteProgram,
+  onClose,
+}: {
+  language: Language;
+  doneIds: string[];
+  onCompleteProgram: (item: ActivityScenarioDef) => void;
+  onClose: () => void;
+}) {
+  return (
+    <ActivityHubModal
+      title={language === 'bn' ? 'কলেজ আউটরিচ ও সমাজসেবা কর্মসূচি' : 'College Outreach & Community Programs'}
+      subtitle={
+        language === 'bn'
+          ? 'কলেজে থাকাকালীন সাক্ষরতা, স্বাস্থ্য, বৃক্ষরোপণ ও ডিজিটাল ক্যাম্পে অংশ নাও'
+          : 'Participate in literacy, health, green campus, and digital outreach'
+      }
+      headerBg="bg-[#0F766E]"
+      icon={<HeartHandshake className="w-5 h-5 text-[#CCFBF1] shrink-0" />}
+      items={OUTREACH_PROGRAMS}
+      doneIds={doneIds}
+      language={language}
+      onCompleteItem={onCompleteProgram}
+      onClose={onClose}
+    />
+  );
+}

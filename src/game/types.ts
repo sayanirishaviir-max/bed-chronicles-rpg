@@ -1,0 +1,293 @@
+export type Language = 'bn' | 'en';
+export type Gender = 'male' | 'female';
+export type Direction = 'down' | 'up' | 'left' | 'right';
+export type Semester = 1 | 2 | 3 | 4;
+
+export interface BilingualText {
+  bn: string;
+  en: string;
+}
+
+export type FloorStyle =
+  | 'courtyard'
+  | 'corridor'
+  | 'terrazzo'
+  | 'wood_office'
+  | 'library_oak'
+  | 'studio_slate'
+  | 'lab_tile'
+  | 'ict_grid'
+  | 'art_terracotta'
+  | 'canteen_check'
+  | 'exam_parquet';
+
+export interface PropItem {
+  id: string;
+  type:
+    | 'desk_student'
+    | 'desk_teacher'
+    | 'desk_principal'
+    | 'desk_computer'
+    | 'desk_canteen'
+    | 'desk_exam'
+    | 'blackboard'
+    | 'smartboard'
+    | 'bookshelf'
+    | 'tree_banyan'
+    | 'saraswati_statue'
+    | 'tree_palm'
+    | 'planter'
+    | 'bench'
+    | 'fountain'
+    | 'noticeboard'
+    | 'rug'
+    | 'sofa'
+    | 'counter_chai'
+    | 'easel'
+    | 'tripod_camera'
+    | 'podium'
+    | 'globe_table'
+    | 'trophy_case'
+    | 'wheelchair_table'
+    | 'server_rack'
+    | 'wall_chart';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  collidable: boolean;
+  label?: string;
+}
+
+export interface RoomDef {
+  id: string;
+  code: string;
+  name: BilingualText;
+  shortTag: BilingualText;
+  semesterTag: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  floor: FloorStyle;
+  accentColor: string;
+  spawnX: number;
+  spawnY: number;
+  isOutdoor?: boolean;
+  wallColor?: string;
+  trimColor?: string;
+  props: PropItem[];
+}
+
+export interface WallRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind?: 'brick' | 'interior' | 'pillar' | 'hedge';
+}
+
+export interface CharacterAppearance {
+  skin: string;
+  hair: string;
+  hairStyle: 'short' | 'bun' | 'parted' | 'silver' | 'bob';
+  top: string;
+  bottom: string;
+  accent: string;
+  outfit: 'shirt_pants' | 'kurti_dupatta' | 'blazer' | 'saree' | 'sweater_shirt';
+  hasGlasses?: boolean;
+  hasBeard?: boolean;
+  hasBackpack?: boolean;
+  hasLanyard?: boolean;
+  propInHand?: 'notebook' | 'chalk' | 'teacup' | 'tablet' | 'briefcase' | 'none';
+}
+
+export interface NpcDef {
+  id: string;
+  name: BilingualText;
+  role: BilingualText;
+  roomId: string;
+  x: number;
+  y: number;
+  facing: Direction;
+  portrait?: string;
+  appearance: CharacterAppearance;
+  idleLines: BilingualText[];
+  stationAction?: 'canteen_chai' | 'library_practice' | 'notebook_review' | 'sheets_desk';
+}
+
+export interface DialogueLine {
+  speakerId: string;
+  speakerName: BilingualText;
+  speakerRole: BilingualText;
+  portrait?: string;
+  text: BilingualText;
+  side: 'left' | 'right';
+}
+
+export type MiniGameType =
+  | 'lesson_sequence'
+  | 'micro_teaching'
+  | 'inclusive_seating'
+  | 'concept_match';
+
+export type TimeOfDay = 'auto' | 'morning' | 'noon' | 'sunset' | 'dusk';
+
+export type BellPhase = 'break' | 'class_active' | 'exam_ready' | 'remedial_required';
+
+export interface DailyGoalsState {
+  roomsVisited: string[];
+  questionsRight: number;
+  chaiHad: number;
+  flashcardsFlipped: number;
+  claimedIds: string[];
+}
+
+export interface QuestDef {
+  id: string;
+  order: number;
+  semester: Semester;
+  title: BilingualText;
+  summary: BilingualText;
+  objectiveHint: BilingualText;
+  roomId: string;
+  npcId: string;
+  xpReward: number;
+  creditReward: number;
+  dialogue: DialogueLine[];
+  quizQuestionIds: string[];
+  miniGame?: MiniGameType;
+  unlockNoteId: string;
+  unlockBadgeId?: string;
+  isSemesterExam?: boolean;
+  minPassRatio?: number;
+}
+
+export interface QuestionDef {
+  id: string;
+  semester: Semester;
+  subject: BilingualText;
+  question: BilingualText;
+  options: [BilingualText, BilingualText, BilingualText, BilingualText];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: BilingualText;
+  difficulty: 'core' | 'applied' | 'mastery';
+}
+
+export interface StudyNoteDef {
+  id: string;
+  semester: Semester;
+  subject: BilingualText;
+  title: BilingualText;
+  bullets: BilingualText[];
+  keyTerm: string;
+}
+
+export interface BadgeDef {
+  id: string;
+  title: BilingualText;
+  description: BilingualText;
+  tier: 'bronze' | 'silver' | 'gold';
+}
+
+export interface SemesterRecord {
+  semester: Semester;
+  score: number;
+  total: number;
+  completedQuests: number;
+  totalQuests: number;
+  examPassed: boolean;
+}
+
+export interface PlayerSave {
+  playerName: string;
+  rollNumber: string;
+  gender: Gender;
+  language: Language;
+  x: number;
+  y: number;
+  currentRoomId: string;
+  xp: number;
+  level: number;
+  stamina: number;
+  maxStamina: number;
+  confidence: number;
+  credits: number;
+  streak: number;
+  bestStreak: number;
+  completedQuestIds: string[];
+  activeQuestId: string | null;
+  unlockedNoteIds: string[];
+  unlockedBadgeIds: string[];
+  answeredQuestions: Record<string, { correct: boolean; attempts: number; lastSemester: Semester }>;
+  miniGamesCleared: MiniGameType[];
+  semExamsPassed: Semester[];
+  totalChaiDrunk: number;
+  muted: boolean;
+  lastSheetId: string;
+  lastSheetUrl: string;
+  lastSyncedAt: string | null;
+  // Upgraded systems (all optional for full backward-compatibility with existing saves)
+  avatarId?: string;
+  hintTokens?: number;
+  masteredFlashcards?: string[];
+  timeOfDay?: TimeOfDay;
+  dailyGoals?: DailyGoalsState;
+  // Bell Schedule, 5-Class Semester Cycle, 40% Exam & Remedial Retakes, Govt School & Outreach
+  currentSemester?: Semester;
+  classesDoneInSem?: number;
+  bellPhase?: BellPhase;
+  currentClassTeacherId?: string;
+  usedTeacherIdsInSem?: string[];
+  examAttemptBySem?: Record<number, number>;
+  remedialCountBySem?: Record<number, number>;
+  govtSchoolDoneIds?: string[];
+  outreachDoneIds?: string[];
+  // Official WBUTTEPA Syllabus Tracking (2000 Marks, 80 Credits, 60 Learning Designs, 5 Micro-Skills)
+  optionalCourseId?: string;
+  learningDesignsCount?: number;
+  microSkillsDone?: string[];
+  semExamScores?: Record<number, { score: number; total: number }>;
+}
+
+export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
+
+export type ActiveModal =
+  | { type: 'none' }
+  | { type: 'dialogue'; questId?: string; npcId: string; lines: DialogueLine[]; onFinishAction?: 'start_quiz' | 'start_minigame' | 'canteen' | 'practice' | 'close' }
+  | { type: 'quiz'; questId?: string; isSemesterCycleExam?: boolean; title: BilingualText; questionIds: string[]; isExam?: boolean; isPractice?: boolean; semester?: Semester }
+  | { type: 'minigame'; gameType: MiniGameType; questId?: string }
+  | { type: 'class_session'; semester: Semester; classNumber: number; teacherId: string; questionIds: string[] }
+  | { type: 'remedial'; semester: Semester; attemptIndex: number }
+  | { type: 'govt_school' }
+  | { type: 'outreach' }
+  | { type: 'syllabus' }
+  | { type: 'map' }
+  | { type: 'notebook' }
+  | { type: 'profile' }
+  | { type: 'canteen' }
+  | { type: 'sheets' }
+  | { type: 'certificate' }
+  | { type: 'quest_complete'; questTitle: BilingualText; xp: number; credits: number; score?: number; total?: number; badge?: BadgeDef; note?: StudyNoteDef; isExam?: boolean; examPassed?: boolean; needsRemedial?: boolean }
+  | { type: 'graduation' };
+
+export interface ExportResultPayload {
+  rollNumber: string;
+  studentName: string;
+  gender: Gender;
+  level: number;
+  xp: number;
+  totalCorrect: number;
+  totalAttempted: number;
+  accuracyPct: number;
+  grade: string;
+  completedQuests: number;
+  totalQuests: number;
+  sem1Status: string;
+  sem2Status: string;
+  sem3Status: string;
+  sem4Status: string;
+  badgesCount: number;
+  bestStreak: number;
+  timestamp: string;
+}

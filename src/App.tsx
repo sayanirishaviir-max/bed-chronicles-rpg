@@ -1,0 +1,2026 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Map as MapIcon,
+  BookOpen,
+  FileSpreadsheet,
+  User,
+  Volume2,
+  VolumeX,
+  Globe,
+  Compass,
+  Zap,
+  Award,
+  Flame,
+  Lightbulb,
+  Bell,
+  School,
+  HeartHandshake,
+  GraduationCap,
+  ScrollText,
+} from 'lucide-react';
+import { GAME_ASSETS } from './game/assets';
+import { sfx, setAudioMuted } from './game/audio';
+import {
+  getRoomAt,
+  getRoomById,
+  isWalkable,
+  NPCS,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from './game/campusData';
+import { BADGES, STUDY_NOTES } from './game/notesAndBadges';
+import { getPracticeQuestionSet } from './game/questions';
+import {
+  DustPuff,
+  FloatingText,
+  Particle,
+  renderCampusWorld,
+  RoamingPeer,
+  TapMarker,
+} from './game/renderer';
+import {
+  clearSave,
+  computeLevelFromXp,
+  createNewSave,
+  loadSave,
+  persistSave,
+  xpForNextLevel,
+} from './game/storage';
+import { buildQuests } from './game/storyData';
+import {
+  ActiveModal,
+  Direction,
+  GameScreen,
+  Gender,
+  Language,
+  NpcDef,
+  PlayerSave,
+  QuestionDef,
+  RoomDef,
+  Semester,
+  TimeOfDay,
+} from './game/types';
+import { TitleScreen } from './components/TitleScreen';
+import { CharacterSelect } from './components/CharacterSelect';
+import { MobileControls } from './components/MobileControls';
+import { DialogueModal } from './components/DialogueModal';
+import { QuizModal } from './components/QuizModal';
+import { MiniGameModal } from './components/MiniGameModal';
+import { MapModal } from './components/MapModal';
+import {
+  CanteenModal,
+  CertificateModal,
+  NotebookModal,
+  ProfileModal,
+  QuestCompleteModal,
+} from './components/NotebookAndProfileModals';
+import {
+  ClassSessionModal,
+  GovtSchoolModal,
+  OutreachModal,
+  RemedialClassModal,
+} from './components/CampusLifeModals';
+import { SheetsExportModal } from './components/SheetsExportModal';
+import { SyllabusModal } from './components/SyllabusModal';
+import { OPTIONAL_COURSES_1411 } from './game/syllabusData';
+import {
+  ActivityScenarioDef,
+  BREAK_GAME_SECONDS,
+  BREAK_REAL_SECONDS,
+  CLASS_FACULTY_POOL,
+  CLASSES_PER_SEMESTER,
+  EXAM_PASS_RATIO,
+  getClassQuestions,
+  getRotatedExamQuestions,
+  pickNextClassTeacher,
+} from './game/scheduleData';
+
+const PLAYER_SPEED = 240;
+const INTERACT_DIST = 92;
+
+interface PatrolPeer extends RoamingPeer {
+  minX: number;
+  maxX: number;
+  speed: number;
+  dir: 1 | -1;
+  roamY: number;
+  seatX: number;
+  seatY: number;
+}
+
+function createRoamingPeers(): PatrolPeer[] {
+  return [
+    {
+      id: 'peer_aritra',
+      name: 'Aritra',
+      x: 780,
+      y: 582,
+      roamY: 582,
+      seatX: 650,
+      seatY: 292,
+      minX: 280,
+      maxX: 1520,
+      speed: 58,
+      dir: 1,
+      facing: 'right',
+      walkPhase: 0,
+      appearance: {
+        skin: '#D6A47C',
+        hair: '#1E293B',
+        hairStyle: 'short',
+        top: '#0F766E',
+        bottom: '#1E293B',
+        accent: '#5EEAD4',
+        outfit: 'shirt_pants',
+        hasBackpack: true,
+        propInHand: 'notebook',
+      },
+    },
+    {
+      id: 'peer_tania',
+      name: 'Tania',
+      x: 1740,
+      y: 582,
+      roamY: 582,
+      seatX: 716,
+      seatY: 292,
+      minX: 1320,
+      maxX: 2300,
+      speed: 50,
+      dir: -1,
+      facing: 'left',
+      walkPhase: 1.4,
+      appearance: {
+        skin: '#E0B28B',
+        hair: '#1C1917',
+        hairStyle: 'bun',
+        top: '#9D174D',
+        bottom: '#FAF7F0',
+        accent: '#FBCFE8',
+        outfit: 'kurti_dupatta',
+        hasBackpack: true,
+      },
+    },
+    {
+      id: 'peer_ritam',
+      name: 'Ritam',
+      x: 1120,
+      y: 942,
+      roamY: 942,
+      seatX: 908,
+      seatY: 292,
+      minX: 900,
+      maxX: 1560,
+      speed: 44,
+      dir: 1,
+      facing: 'right',
+      walkPhase: 2.2,
+      appearance: {
+        skin: '#C8956C',
+        hair: '#0F172A',
+        hairStyle: 'parted',
+        top: '#1D4ED8',
+        bottom: '#334155',
+        accent: '#DBEAFE',
+        outfit: 'shirt_pants',
+        hasGlasses: true,
+        propInHand: 'notebook',
+      },
+    },
+    {
+      id: 'peer_mousumi',
+      name: 'Mousumi',
+      x: 980,
+      y: 1212,
+      roamY: 1212,
+      seatX: 974,
+      seatY: 292,
+      minX: 380,
+      maxX: 1960,
+      speed: 54,
+      dir: 1,
+      facing: 'right',
+      walkPhase: 0.7,
+      appearance: {
+        skin: '#D9A983',
+        hair: '#1F2937',
+        hairStyle: 'bob',
+        top: '#B45309',
+        bottom: '#FEF3C7',
+        accent: '#FDE68A',
+        outfit: 'kurti_dupatta',
+        hasBackpack: true,
+      },
+    },
+  ];
+}
+
+function createAmbientParticles(): Particle[] {
+  const list: Particle[] = [];
+  for (let i = 0; i < 34; i++) {
+    list.push({
+      x: 620 + Math.random() * 1260,
+      y: 650 + Math.random() * 460,
+      vx: 8 + Math.random() * 12,
+      vy: 4 + Math.random() * 8,
+      size: 1.6 + Math.random() * 2.2,
+      alpha: 0.25 + Math.random() * 0.35,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+  return list;
+}
+
+function resolveTimeOfDay(pref: TimeOfDay | undefined, activeSemester?: Semester): Exclude<TimeOfDay, 'auto'> {
+  if (pref && pref !== 'auto') return pref;
+  if (activeSemester === 2) return 'noon';
+  if (activeSemester === 3) return 'sunset';
+  if (activeSemester === 4) return 'dusk';
+  return 'morning';
+}
+
+function ensureDailyGoals(save: PlayerSave) {
+  return (
+    save.dailyGoals || {
+      roomsVisited: [save.currentRoomId],
+      questionsRight: 0,
+      chaiHad: 0,
+      flashcardsFlipped: 0,
+      claimedIds: [],
+    }
+  );
+}
+
+export default function App() {
+  const [screen, setScreen] = useState<GameScreen>('TITLE');
+  const [prefLang, setPrefLang] = useState<Language>('bn');
+  const [save, setSave] = useState<PlayerSave | null>(() => loadSave());
+  const [modal, setModal] = useState<ActiveModal>({ type: 'none' });
+  const [toast, setToast] = useState<string | null>(null);
+  const [nearestNpcId, setNearestNpcId] = useState<string | null>(null);
+  const [breakGameSec, setBreakGameSec] = useState<number>(BREAK_GAME_SECONDS);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const keysRef = useRef<Set<string>>(new Set());
+  const joyVecRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const tapTargetRef = useRef<{ x: number; y: number; npcId?: string } | null>(null);
+  const tapMarkerRef = useRef<TapMarker | null>(null);
+  const particlesRef = useRef<Particle[]>(createAmbientParticles());
+  const roamingPeersRef = useRef<PatrolPeer[]>(createRoamingPeers());
+  const dustPuffsRef = useRef<DustPuff[]>([]);
+  const floatingTextsRef = useRef<FloatingText[]>([]);
+  const dustTimerRef = useRef<number>(0);
+  const stepSoundTimerRef = useRef<number>(0);
+
+  // Live simulation mirror for 60fps loop without React re-render overhead
+  const simRef = useRef<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    facing: Direction;
+    walkPhase: number;
+    camX: number;
+    camY: number;
+    zoom: number;
+    roomId: string;
+    lastNearestId: string | null;
+  }>({
+    x: 1250,
+    y: 1005,
+    vx: 0,
+    vy: 0,
+    facing: 'down',
+    walkPhase: 0,
+    camX: 1250,
+    camY: 1005,
+    zoom: 1,
+    roomId: 'courtyard',
+    lastNearestId: null,
+  });
+
+  const saveRef = useRef<PlayerSave | null>(save);
+  saveRef.current = save;
+
+  const modalRef = useRef<ActiveModal>(modal);
+  modalRef.current = modal;
+
+  const activeLang: Language = save?.language ?? prefLang;
+
+  const quests = useMemo(() => {
+    if (!save) return [];
+    return buildQuests(save.gender, save.playerName);
+  }, [save?.gender, save?.playerName]);
+
+  const activeQuest = useMemo(() => {
+    if (!save) return null;
+    if (save.activeQuestId) {
+      const q = quests.find((item) => item.id === save.activeQuestId);
+      if (q && !save.completedQuestIds.includes(q.id)) return q;
+    }
+    return quests.find((q) => !save.completedQuestIds.includes(q.id)) || null;
+  }, [quests, save]);
+
+  const activeQuestRef = useRef(activeQuest);
+  activeQuestRef.current = activeQuest;
+
+  const completedRooms = useMemo(() => {
+    const s = new Set<string>();
+    if (!save) return s;
+    for (const q of quests) {
+      if (save.completedQuestIds.includes(q.id)) s.add(q.roomId);
+    }
+    return s;
+  }, [quests, save]);
+
+  const completedRoomsRef = useRef(completedRooms);
+  completedRoomsRef.current = completedRooms;
+
+  // Dynamically position active quest faculty & rotating Room 101 class teacher
+  const liveNpcs = useMemo(() => {
+    const isClassOn = save?.bellPhase === 'class_active';
+    const classTeacher = isClassOn
+      ? CLASS_FACULTY_POOL.find((f) => f.id === save?.currentClassTeacherId) || CLASS_FACULTY_POOL[0]
+      : null;
+
+    return NPCS.map((npc) => {
+      if (npc.id === 'prof_aparna' && classTeacher) {
+        return {
+          ...npc,
+          name: classTeacher.name,
+          role: classTeacher.role,
+          roomId: 'room101',
+          x: 810,
+          y: 192,
+          facing: 'down' as Direction,
+          portrait: classTeacher.portrait,
+          appearance: {
+            ...npc.appearance,
+            top: classTeacher.appearanceTop,
+            bottom: classTeacher.appearanceBottom,
+            accent: classTeacher.accent,
+            outfit: classTeacher.outfit,
+            hairStyle: classTeacher.hairStyle,
+          },
+        };
+      }
+      if (activeQuest && npc.id === activeQuest.npcId && npc.roomId !== activeQuest.roomId) {
+        if (activeQuest.roomId === 'room102') {
+          return { ...npc, roomId: 'room102', x: 1840, y: 208, facing: 'down' as Direction };
+        }
+        if (activeQuest.roomId === 'micro_studio') {
+          return { ...npc, roomId: 'micro_studio', x: 2190, y: 790, facing: 'down' as Direction };
+        }
+      }
+      return npc;
+    });
+  }, [activeQuest, save?.bellPhase, save?.currentClassTeacherId]);
+
+  const liveNpcsRef = useRef(liveNpcs);
+  liveNpcsRef.current = liveNpcs;
+
+  const nearestNpc = useMemo(
+    () => (nearestNpcId ? liveNpcs.find((n) => n.id === nearestNpcId) || null : null),
+    [nearestNpcId, liveNpcs]
+  );
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 2600);
+  }, []);
+
+  const spawnFloatingText = useCallback((text: string, color = '#FDE68A', wx?: number, wy?: number) => {
+    const px = wx ?? simRef.current.x;
+    const py = wy ?? simRef.current.y - 72;
+    floatingTextsRef.current.push({ x: px, y: py, text, color, life: 1.25 });
+    if (floatingTextsRef.current.length > 18) {
+      floatingTextsRef.current.shift();
+    }
+  }, []);
+
+  const updateSave = useCallback((updater: (prev: PlayerSave) => PlayerSave) => {
+    setSave((prev) => {
+      if (!prev) return prev;
+      const next = updater(prev);
+      persistSave(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (save) {
+      setAudioMuted(save.muted);
+      setPrefLang(save.language);
+    }
+  }, [save?.muted, save?.language]);
+
+  // Sync sim coordinates when entering PLAYING
+  const syncSimToSave = useCallback((target: PlayerSave) => {
+    simRef.current.x = target.x;
+    simRef.current.y = target.y;
+    simRef.current.camX = target.x;
+    simRef.current.camY = target.y;
+    simRef.current.roomId = target.currentRoomId;
+    tapTargetRef.current = null;
+  }, []);
+
+  const handleContinue = () => {
+    if (!save) return;
+    sfx.click();
+    syncSimToSave(save);
+    setScreen('PLAYING');
+  };
+
+  const handleStartNewConfirm = (name: string, rollNumber: string, gender: Gender, avatarId: string) => {
+    sfx.questComplete();
+    const fresh = createNewSave(name, rollNumber, gender, prefLang, avatarId);
+    persistSave(fresh);
+    setSave(fresh);
+    syncSimToSave(fresh);
+    setModal({ type: 'none' });
+    setScreen('PLAYING');
+    showToast(
+      prefLang === 'bn'
+        ? 'প্রথম অধ্যায়: অধ্যক্ষের কক্ষে ড. গৌতম দাসের সাথে দেখা করো!'
+        : "Chapter 1: Visit Principal Dr. Goutam Das in his chamber!"
+    );
+  };
+
+  const toggleLanguage = () => {
+    sfx.click();
+    if (save) {
+      updateSave((p) => ({ ...p, language: p.language === 'bn' ? 'en' : 'bn' }));
+    } else {
+      setPrefLang((l) => (l === 'bn' ? 'en' : 'bn'));
+    }
+  };
+
+  const toggleMute = () => {
+    if (!save) return;
+    const nextMuted = !save.muted;
+    setAudioMuted(nextMuted);
+    updateSave((p) => ({ ...p, muted: nextMuted }));
+  };
+
+  // Trigger interaction with an NPC
+  const interactWithNpc = useCallback(
+    (npc: NpcDef) => {
+      const currentSave = saveRef.current;
+      if (!currentSave) return;
+      sfx.talk();
+      tapTargetRef.current = null;
+
+      // Priority 0: Principal Dr. Goutam Das Remedial Class when exam < 40%
+      if (currentSave.bellPhase === 'remedial_required' && npc.id === 'principal_sen') {
+        const sem = (currentSave.currentSemester || 1) as Semester;
+        const attempt = currentSave.examAttemptBySem?.[sem] || 0;
+        setModal({ type: 'remedial', semester: sem, attemptIndex: attempt });
+        return;
+      }
+
+      // Priority 0.5: Active Classroom Period inside Room 101 (rotating faculty!)
+      if (currentSave.bellPhase === 'class_active' && npc.id === 'prof_aparna' && simRef.current.roomId === 'room101') {
+        const sem = (currentSave.currentSemester || 1) as Semester;
+        const nextClassNum = (currentSave.classesDoneInSem || 0) + 1;
+        const teacherId = currentSave.currentClassTeacherId || CLASS_FACULTY_POOL[0].id;
+        setModal({
+          type: 'class_session',
+          semester: sem,
+          classNumber: nextClassNum,
+          teacherId,
+          questionIds: getClassQuestions(sem, nextClassNum),
+        });
+        return;
+      }
+
+      // Priority 0.8: Semester Exam Hall (40% pass, fresh rotated questions after remedial!)
+      if (currentSave.bellPhase === 'exam_ready' && npc.id === 'exam_controller') {
+        const sem = (currentSave.currentSemester || 1) as Semester;
+        const attempt = currentSave.examAttemptBySem?.[sem] || 0;
+        setModal({
+          type: 'quiz',
+          isSemesterCycleExam: true,
+          isExam: true,
+          semester: sem,
+          title: {
+            bn: `সেমিস্টার ${sem} পরীক্ষা (সেট ${attempt + 1})`,
+            en: `Semester ${sem} Exam (Set ${attempt + 1})`,
+          },
+          questionIds: getRotatedExamQuestions(sem, attempt, 6),
+        });
+        return;
+      }
+
+      // Priority 1: Active Story Quest assigned to this NPC in their room
+      const aq = activeQuestRef.current;
+      if (aq && aq.npcId === npc.id && (aq.roomId === npc.roomId || (npc.id === 'prof_aparna' && simRef.current.roomId === aq.roomId))) {
+        setModal({
+          type: 'dialogue',
+          questId: aq.id,
+          npcId: npc.id,
+          lines: aq.dialogue,
+          onFinishAction: aq.miniGame ? 'start_minigame' : 'start_quiz',
+        });
+        return;
+      }
+
+      // Priority 2: Also allow interacting with Dr. Moumita Mitra inside Room 102 or Micro Studio if active quest is hers
+      if (aq && aq.npcId === 'prof_aparna' && npc.id === 'prof_aparna') {
+        setModal({
+          type: 'dialogue',
+          questId: aq.id,
+          npcId: npc.id,
+          lines: aq.dialogue,
+          onFinishAction: aq.miniGame ? 'start_minigame' : 'start_quiz',
+        });
+        return;
+      }
+
+      // Priority 3: Helpful Campus Station Actions
+      if (npc.stationAction === 'canteen_chai') {
+        setModal({ type: 'canteen' });
+        return;
+      }
+      if (npc.stationAction === 'sheets_desk') {
+        setModal({ type: 'sheets' });
+        return;
+      }
+      if (npc.stationAction === 'library_practice') {
+        setModal({ type: 'notebook' });
+        return;
+      }
+
+      // Fallback idle faculty wisdom
+      const randomLine = npc.idleLines[Math.floor(Math.random() * npc.idleLines.length)];
+      setModal({
+        type: 'dialogue',
+        npcId: npc.id,
+        lines: [
+          {
+            speakerId: npc.id,
+            speakerName: npc.name,
+            speakerRole: npc.role,
+            portrait: npc.portrait,
+            text: randomLine,
+            side: 'right',
+          },
+        ],
+        onFinishAction: 'close',
+      });
+    },
+    []
+  );
+
+  // Trigger keyboard interaction [E] / [Space] / [Enter]
+  const handlePrimaryAction = useCallback(() => {
+    if (modalRef.current.type !== 'none') return;
+    if (!nearestNpcId) return;
+    const npc = liveNpcsRef.current.find((n) => n.id === nearestNpcId);
+    if (npc) interactWithNpc(npc);
+  }, [nearestNpcId, interactWithNpc]);
+
+  // Keyboard Listeners
+  useEffect(() => {
+    if (screen !== 'PLAYING') return;
+    const onDown = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+        e.preventDefault();
+      }
+      keysRef.current.add(k);
+      if ((k === 'e' || k === 'enter' || k === ' ') && modalRef.current.type === 'none') {
+        handlePrimaryAction();
+      }
+    };
+    const onUp = (e: KeyboardEvent) => {
+      keysRef.current.delete(e.key.toLowerCase());
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      keysRef.current.clear();
+    };
+  }, [screen, handlePrimaryAction]);
+
+  // Main 60fps Canvas Simulation & Render Loop
+  useEffect(() => {
+    if (screen !== 'PLAYING') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    let elapsed = 0;
+
+    const tick = (ts: number) => {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      elapsed += dt;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const vw = Math.max(300, rect.width);
+      const vh = Math.max(300, rect.height);
+      if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) {
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Responsive zoom so characters stay prominent & room tags stay readable on phones
+      const targetZoom = vw < 480 ? 0.72 : vw < 768 ? 0.85 : vw < 1100 ? 0.96 : 1.06;
+      const sim = simRef.current;
+      sim.zoom += (targetZoom - sim.zoom) * 0.15;
+
+      const curSave = saveRef.current;
+      const isPaused = modalRef.current.type !== 'none';
+
+      // Movement input vector
+      let ix = 0;
+      let iy = 0;
+      if (!isPaused) {
+        const keys = keysRef.current;
+        if (keys.has('w') || keys.has('arrowup')) iy -= 1;
+        if (keys.has('s') || keys.has('arrowdown')) iy += 1;
+        if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
+        if (keys.has('d') || keys.has('arrowright')) ix += 1;
+
+        // Virtual joystick override
+        if (Math.hypot(joyVecRef.current.dx, joyVecRef.current.dy) > 0.05) {
+          ix = joyVecRef.current.dx;
+          iy = joyVecRef.current.dy;
+          tapTargetRef.current = null;
+        } else if (Math.hypot(ix, iy) > 0.1) {
+          tapTargetRef.current = null;
+        } else if (tapTargetRef.current) {
+          const dx = tapTargetRef.current.x - sim.x;
+          const dy = tapTargetRef.current.y - sim.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < (tapTargetRef.current.npcId ? 68 : 16)) {
+            const clickedNpcId = tapTargetRef.current.npcId;
+            tapTargetRef.current = null;
+            if (clickedNpcId) {
+              const targetNpc = liveNpcsRef.current.find((n) => n.id === clickedNpcId);
+              if (targetNpc) interactWithNpc(targetNpc);
+            }
+          } else {
+            ix = dx / dist;
+            iy = dy / dist;
+          }
+        }
+      }
+
+      const mag = Math.hypot(ix, iy);
+      if (mag > 1) {
+        ix /= mag;
+        iy /= mag;
+      }
+
+      // Apply movement with clean axis-separated wall sliding
+      const staminaBoost = curSave && curSave.stamina < 15 ? 0.78 : 1;
+      const moveSpeed = PLAYER_SPEED * staminaBoost;
+      sim.vx = ix * moveSpeed;
+      sim.vy = iy * moveSpeed;
+
+      if (mag > 0.05) {
+        const nextX = sim.x + sim.vx * dt;
+        const nextY = sim.y + sim.vy * dt;
+        if (isWalkable(nextX, sim.y, 15)) {
+          sim.x = Math.max(96, Math.min(WORLD_WIDTH - 96, nextX));
+        }
+        if (isWalkable(sim.x, nextY, 15)) {
+          sim.y = Math.max(92, Math.min(WORLD_HEIGHT - 92, nextY));
+        }
+
+        // Facing direction
+        if (Math.abs(ix) > Math.abs(iy)) {
+          sim.facing = ix > 0 ? 'right' : 'left';
+        } else {
+          sim.facing = iy > 0 ? 'down' : 'up';
+        }
+        sim.walkPhase += dt * 11.5;
+
+        stepSoundTimerRef.current -= dt;
+        if (stepSoundTimerRef.current <= 0) {
+          sfx.step();
+          stepSoundTimerRef.current = 0.28;
+        }
+
+        dustTimerRef.current -= dt;
+        if (dustTimerRef.current <= 0) {
+          dustPuffsRef.current.push({
+            x: sim.x + (Math.random() - 0.5) * 10,
+            y: sim.y + 4,
+            r: 4 + Math.random() * 2.5,
+            life: 0.72,
+          });
+          if (dustPuffsRef.current.length > 26) {
+            dustPuffsRef.current.shift();
+          }
+          dustTimerRef.current = 0.14;
+        }
+      }
+
+      // Detect room changes & track visited rooms for Daily Goals
+      const room = getRoomAt(sim.x, sim.y);
+      if (room.id !== sim.roomId) {
+        sim.roomId = room.id;
+        if (!room.id.includes('corridor')) {
+          sfx.roomEnter();
+        }
+        updateSave((p) => {
+          const dg = ensureDailyGoals(p);
+          const visited = dg.roomsVisited.includes(room.id)
+            ? dg.roomsVisited
+            : [...dg.roomsVisited, room.id];
+          return {
+            ...p,
+            x: Math.round(sim.x),
+            y: Math.round(sim.y),
+            currentRoomId: room.id,
+            dailyGoals: { ...dg, roomsVisited: visited },
+          };
+        });
+      }
+
+      // Smooth camera tracking clamped neatly to world bounds
+      const halfViewW = vw / (2 * sim.zoom);
+      const halfViewH = vh / (2 * sim.zoom);
+      const desiredCamX =
+        WORLD_WIDTH < halfViewW * 2
+          ? WORLD_WIDTH / 2
+          : Math.max(halfViewW, Math.min(WORLD_WIDTH - halfViewW, sim.x));
+      const desiredCamY =
+        WORLD_HEIGHT < halfViewH * 2
+          ? WORLD_HEIGHT / 2
+          : Math.max(halfViewH, Math.min(WORLD_HEIGHT - halfViewH, sim.y));
+      sim.camX += (desiredCamX - sim.camX) * Math.min(1, dt * 8);
+      sim.camY += (desiredCamY - sim.camY) * Math.min(1, dt * 8);
+
+      // Update ambient particles
+      for (const pt of particlesRef.current) {
+        pt.x += (pt.vx + Math.sin(elapsed + pt.phase) * 6) * dt;
+        pt.y += pt.vy * dt;
+        if (pt.x > 1900) pt.x = 620;
+        if (pt.y > 1120) pt.y = 650;
+      }
+
+      // Classmates sit neatly at Room 101 desks during class bell, otherwise stroll outside!
+      const isClassInSession = curSave?.bellPhase === 'class_active';
+      for (const peer of roamingPeersRef.current) {
+        if (isClassInSession) {
+          peer.x += (peer.seatX - peer.x) * Math.min(1, dt * 8);
+          peer.y += (peer.seatY - peer.y) * Math.min(1, dt * 8);
+          peer.facing = 'up';
+          peer.walkPhase = 0;
+        } else {
+          peer.y += (peer.roamY - peer.y) * Math.min(1, dt * 5);
+          peer.x += peer.speed * peer.dir * dt;
+          peer.walkPhase += dt * 7.5;
+          if (peer.x >= peer.maxX) {
+            peer.x = peer.maxX;
+            peer.dir = -1;
+            peer.facing = 'left';
+          } else if (peer.x <= peer.minX) {
+            peer.x = peer.minX;
+            peer.dir = 1;
+            peer.facing = 'right';
+          }
+        }
+      }
+
+      // Decay footstep dust puffs
+      for (let i = dustPuffsRef.current.length - 1; i >= 0; i--) {
+        const d = dustPuffsRef.current[i];
+        d.life -= dt * 1.45;
+        d.r += dt * 9;
+        if (d.life <= 0) dustPuffsRef.current.splice(i, 1);
+      }
+
+      // Decay floating XP/reward texts
+      for (let i = floatingTextsRef.current.length - 1; i >= 0; i--) {
+        const ft = floatingTextsRef.current[i];
+        ft.y -= dt * 36;
+        ft.life -= dt * 0.9;
+        if (ft.life <= 0) floatingTextsRef.current.splice(i, 1);
+      }
+
+      // Update tap marker fade
+      if (tapMarkerRef.current) {
+        tapMarkerRef.current.life -= dt * 1.9;
+        if (tapMarkerRef.current.life <= 0) tapMarkerRef.current = null;
+      }
+
+      // Check nearest NPC proximity
+      let foundNpc: NpcDef | null = null;
+      let bestDist = INTERACT_DIST;
+      for (const npc of liveNpcsRef.current) {
+        const d = Math.hypot(npc.x - sim.x, npc.y - sim.y);
+        if (d < bestDist) {
+          bestDist = d;
+          foundNpc = npc;
+        }
+      }
+      const nextNearId = foundNpc?.id || null;
+      if (nextNearId !== sim.lastNearestId) {
+        sim.lastNearestId = nextNearId;
+        setNearestNpcId(nextNearId);
+      }
+
+      // Render Campus World with dynamic lighting, roaming peers, dust puffs & floating texts
+      const effectiveTimeOfDay = resolveTimeOfDay(
+        curSave?.timeOfDay,
+        activeQuestRef.current?.semester ?? (curSave && curSave.semExamsPassed.length === 4 ? 4 : 1)
+      );
+
+      renderCampusWorld(
+        ctx,
+        vw,
+        vh,
+        sim.camX,
+        sim.camY,
+        sim.zoom,
+        {
+          x: sim.x,
+          y: sim.y,
+          vx: sim.vx,
+          vy: sim.vy,
+          facing: sim.facing,
+          walkPhase: sim.walkPhase,
+          gender: curSave?.gender || 'male',
+          avatarId: curSave?.avatarId,
+          name: curSave?.playerName || '',
+          currentRoomId: sim.roomId,
+        },
+        liveNpcsRef.current,
+        curSave?.language || 'bn',
+        activeQuestRef.current,
+        completedRoomsRef.current,
+        foundNpc,
+        tapMarkerRef.current,
+        particlesRef.current,
+        elapsed,
+        effectiveTimeOfDay,
+        roamingPeersRef.current,
+        dustPuffsRef.current,
+        floatingTextsRef.current
+      );
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [screen, updateSave, interactWithNpc]);
+
+  // Tap-to-Walk / Tap-to-Talk directly on the canvas (awesome on mobile phones!)
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (modal.type !== 'none') return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const sim = simRef.current;
+    const wx = (sx - rect.width / 2) / sim.zoom + sim.camX;
+    const wy = (sy - rect.height / 2) / sim.zoom + sim.camY;
+
+    // Did user tap right on an NPC?
+    for (const npc of liveNpcsRef.current) {
+      if (Math.hypot(wx - npc.x, wy - (npc.y - 24)) < 46) {
+        if (Math.hypot(sim.x - npc.x, sim.y - npc.y) < INTERACT_DIST + 16) {
+          interactWithNpc(npc);
+          return;
+        }
+        tapTargetRef.current = { x: npc.x, y: npc.y, npcId: npc.id };
+        tapMarkerRef.current = { x: npc.x, y: npc.y, life: 1 };
+        return;
+      }
+    }
+
+    tapTargetRef.current = { x: wx, y: wy };
+    tapMarkerRef.current = { x: wx, y: wy, life: 1 };
+  };
+
+  // Answer recording (updates streak, XP multiplier, badges, daily goal, accuracy)
+  const handleAnswerQuestion = (q: QuestionDef, isCorrect: boolean) => {
+    updateSave((prev) => {
+      const nextStreak = isCorrect ? prev.streak + 1 : 0;
+      const bestStreak = Math.max(prev.bestStreak, nextStreak);
+      const mult = nextStreak >= 5 ? 2.5 : nextStreak >= 3 ? 2 : nextStreak >= 2 ? 1.5 : 1;
+      const xpGain = isCorrect ? Math.round(25 * mult) : 5;
+      const newXp = prev.xp + xpGain;
+      const newLevel = computeLevelFromXp(newXp);
+      const leveledUp = newLevel > prev.level;
+      if (leveledUp) {
+        sfx.levelUp();
+        spawnFloatingText('LEVEL UP!', '#FDE047', simRef.current.x, simRef.current.y - 96);
+      }
+      spawnFloatingText(
+        isCorrect ? `+${xpGain} XP` : '+5 XP',
+        isCorrect ? '#86EFAC' : '#CBD5E1'
+      );
+
+      const badges = [...prev.unlockedBadgeIds];
+      if (nextStreak >= 5 && !badges.includes('badge_streak_master')) {
+        badges.push('badge_streak_master');
+      }
+
+      const dg = ensureDailyGoals(prev);
+
+      return {
+        ...prev,
+        xp: newXp,
+        level: newLevel,
+        streak: nextStreak,
+        bestStreak,
+        confidence: Math.min(100, Math.max(20, prev.confidence + (isCorrect ? 3 : -2))),
+        stamina: Math.max(10, prev.stamina - 3),
+        credits: prev.credits + (isCorrect ? 8 : 0),
+        unlockedBadgeIds: badges,
+        dailyGoals: {
+          ...dg,
+          questionsRight: dg.questionsRight + (isCorrect ? 1 : 0),
+        },
+        answeredQuestions: {
+          ...prev.answeredQuestions,
+          [q.id]: {
+            correct: isCorrect,
+            attempts: (prev.answeredQuestions[q.id]?.attempts || 0) + 1,
+            lastSemester: q.semester,
+          },
+        },
+      };
+    });
+  };
+
+  // Quest Completion handler
+  const completeQuest = (questId: string, score?: number, total?: number) => {
+    const q = quests.find((item) => item.id === questId);
+    if (!q || !save) return;
+
+    const passed =
+      !q.isSemesterExam || typeof score !== 'number' || typeof total !== 'number'
+        ? true
+        : score / Math.max(1, total) >= (q.minPassRatio ?? 0.5);
+
+    if (!passed) {
+      sfx.wrong();
+      setModal({
+        type: 'quest_complete',
+        questTitle: q.title,
+        xp: 40,
+        credits: 20,
+        score,
+        total,
+        isExam: true,
+        examPassed: false,
+      });
+      updateSave((p) => ({
+        ...p,
+        xp: p.xp + 40,
+        level: computeLevelFromXp(p.xp + 40),
+        credits: p.credits + 20,
+      }));
+      return;
+    }
+
+    sfx.questComplete();
+    const note = STUDY_NOTES.find((n) => n.id === q.unlockNoteId);
+    const badge = q.unlockBadgeId ? BADGES.find((b) => b.id === q.unlockBadgeId) : undefined;
+
+    updateSave((prev) => {
+      const completedIds = prev.completedQuestIds.includes(q.id)
+        ? prev.completedQuestIds
+        : [...prev.completedQuestIds, q.id];
+      const nextQuest = quests.find((item) => !completedIds.includes(item.id)) || null;
+      const unlockedNotes = prev.unlockedNoteIds.includes(q.unlockNoteId)
+        ? prev.unlockedNoteIds
+        : [...prev.unlockedNoteIds, q.unlockNoteId];
+      const unlockedBadges =
+        q.unlockBadgeId && !prev.unlockedBadgeIds.includes(q.unlockBadgeId)
+          ? [...prev.unlockedBadgeIds, q.unlockBadgeId]
+          : prev.unlockedBadgeIds;
+      const passedExams: Semester[] =
+        q.isSemesterExam && !prev.semExamsPassed.includes(q.semester)
+          ? [...prev.semExamsPassed, q.semester]
+          : prev.semExamsPassed;
+      const miniCleared =
+        q.miniGame && !prev.miniGamesCleared.includes(q.miniGame)
+          ? [...prev.miniGamesCleared, q.miniGame]
+          : prev.miniGamesCleared;
+
+      const newXp = prev.xp + q.xpReward;
+      return {
+        ...prev,
+        xp: newXp,
+        level: computeLevelFromXp(newXp),
+        credits: prev.credits + q.creditReward,
+        completedQuestIds: completedIds,
+        activeQuestId: nextQuest?.id || null,
+        unlockedNoteIds: unlockedNotes,
+        unlockedBadgeIds: unlockedBadges,
+        semExamsPassed: passedExams,
+        miniGamesCleared: miniCleared,
+        stamina: Math.max(15, prev.stamina - 6),
+      };
+    });
+
+    spawnFloatingText(`+${q.xpReward} XP`, '#FDE68A');
+
+    setModal({
+      type: 'quest_complete',
+      questTitle: q.title,
+      xp: q.xpReward,
+      credits: q.creditReward,
+      score,
+      total,
+      badge,
+      note,
+      isExam: q.isSemesterExam,
+      examPassed: true,
+    });
+  };
+
+  const handleJumpToRoom = (room: RoomDef) => {
+    sfx.roomEnter();
+    simRef.current.x = room.spawnX;
+    simRef.current.y = room.spawnY;
+    simRef.current.roomId = room.id;
+    tapTargetRef.current = null;
+    updateSave((p) => {
+      const dg = ensureDailyGoals(p);
+      const visited = dg.roomsVisited.includes(room.id)
+        ? dg.roomsVisited
+        : [...dg.roomsVisited, room.id];
+      return {
+        ...p,
+        x: room.spawnX,
+        y: room.spawnY,
+        currentRoomId: room.id,
+        dailyGoals: { ...dg, roomsVisited: visited },
+      };
+    });
+    setModal({ type: 'none' });
+    showToast(room.name[activeLang]);
+  };
+
+  const handleResetGame = () => {
+    clearSave();
+    setSave(null);
+    setModal({ type: 'none' });
+    setBreakGameSec(BREAK_GAME_SECONDS);
+    setScreen('TITLE');
+  };
+
+  // Ring the College Class Bell -> Assign a DIFFERENT real teacher & gather all classmates inside Room 101!
+  const triggerClassBell = useCallback(() => {
+    const cur = saveRef.current;
+    if (!cur) return;
+    if (cur.bellPhase === 'exam_ready' || cur.bellPhase === 'remedial_required') return;
+    if ((cur.classesDoneInSem || 0) >= CLASSES_PER_SEMESTER) return;
+    sfx.bell();
+    const used = cur.usedTeacherIdsInSem || [];
+    const nextTeacher = pickNextClassTeacher(used, cur.classesDoneInSem || 0);
+    updateSave((p) => ({
+      ...p,
+      bellPhase: 'class_active',
+      currentClassTeacherId: nextTeacher.id,
+    }));
+    showToast(
+      cur.language === 'bn'
+        ? `ক্লাসের ঘণ্টা বেজেছে! কক্ষ ১০১-এ ক্লাস নিচ্ছেন ${nextTeacher.name.bn}`
+        : `Class Bell! ${nextTeacher.name.en} is teaching in Room 101!`
+    );
+  }, [updateSave, showToast]);
+
+  // 10-minute college break countdown (fast playable clock: 10 in-game mins in 40 real seconds)
+  useEffect(() => {
+    if (screen !== 'PLAYING' || !save) return;
+    if (modal.type !== 'none') return;
+    if ((save.bellPhase || 'break') !== 'break') return;
+    if ((save.classesDoneInSem || 0) >= CLASSES_PER_SEMESTER) return;
+
+    const gameSecPerTick = BREAK_GAME_SECONDS / BREAK_REAL_SECONDS;
+    const id = window.setInterval(() => {
+      setBreakGameSec((prev) => {
+        const next = Math.max(0, prev - gameSecPerTick);
+        if (next === 0) {
+          window.setTimeout(() => triggerClassBell(), 0);
+          return BREAK_GAME_SECONDS;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [screen, modal.type, save?.bellPhase, save?.classesDoneInSem, triggerClassBell]);
+
+  const handleOpenActiveClass = () => {
+    if (!save) return;
+    const r101 = getRoomById('room101');
+    if (r101) {
+      simRef.current.x = r101.spawnX;
+      simRef.current.y = r101.spawnY;
+      simRef.current.roomId = r101.id;
+    }
+    const sem = (save.currentSemester || 1) as Semester;
+    const nextClassNum = (save.classesDoneInSem || 0) + 1;
+    const teacherId = save.currentClassTeacherId || CLASS_FACULTY_POOL[0].id;
+    updateSave((p) => ({
+      ...p,
+      x: r101?.spawnX ?? p.x,
+      y: r101?.spawnY ?? p.y,
+      currentRoomId: 'room101',
+    }));
+    setModal({
+      type: 'class_session',
+      semester: sem,
+      classNumber: nextClassNum,
+      teacherId,
+      questionIds: getClassQuestions(sem, nextClassNum),
+    });
+  };
+
+  const handleFinishClassPeriod = (correctCount: number, totalCount: number) => {
+    if (!save) return;
+    sfx.bell(); // Dismissal bell! Students rise and stroll outside again
+    const sem = (save.currentSemester || 1) as Semester;
+    const doneNow = (save.classesDoneInSem || 0) + 1;
+    const teacherId = save.currentClassTeacherId || CLASS_FACULTY_POOL[0].id;
+    const unlockedExam = doneNow >= CLASSES_PER_SEMESTER;
+    const xpGain = 80 + correctCount * 20;
+
+    updateSave((p) => {
+      const nextXp = p.xp + xpGain;
+      const used = p.usedTeacherIdsInSem || [];
+      return {
+        ...p,
+        xp: nextXp,
+        level: computeLevelFromXp(nextXp),
+        credits: p.credits + 35,
+        classesDoneInSem: doneNow,
+        usedTeacherIdsInSem: used.includes(teacherId) ? used : [...used, teacherId],
+        bellPhase: unlockedExam ? 'exam_ready' : 'break',
+        currentClassTeacherId: undefined,
+      };
+    });
+    setBreakGameSec(BREAK_GAME_SECONDS);
+    spawnFloatingText(`+${xpGain} XP`, '#FDE68A');
+    setModal({ type: 'none' });
+    showToast(
+      unlockedExam
+        ? save.language === 'bn'
+          ? `৫টি ক্লাস সম্পন্ন! পরীক্ষা হলে সেমিস্টার ${sem} পরীক্ষা শুরু হয়েছে (পাস নম্বর ৪০%)।`
+          : `5/5 classes done! Semester ${sem} Exam is ready in Exam Hall (40% pass mark)!`
+        : save.language === 'bn'
+          ? `ছুটির ঘণ্টা! ক্লাস ${doneNow}/${CLASSES_PER_SEMESTER} শেষ (${correctCount}/${totalCount})। ১০ মিনিটের বিরতি শুরু!`
+          : `Recess Bell! Period ${doneNow}/${CLASSES_PER_SEMESTER} done (${correctCount}/${totalCount}). 10-min break started!`
+    );
+  };
+
+  const handleFinishSemesterCycleExam = (score: number, total: number, sem: Semester) => {
+    const ratio = score / Math.max(1, total);
+    const passed = ratio >= EXAM_PASS_RATIO; // 40% pass rule!
+    if (!passed) {
+      sfx.wrong();
+      updateSave((p) => ({
+        ...p,
+        xp: p.xp + 30,
+        level: computeLevelFromXp(p.xp + 30),
+        bellPhase: 'remedial_required',
+        semExamScores: { ...(p.semExamScores || {}), [sem]: { score, total } },
+      }));
+      setModal({
+        type: 'quest_complete',
+        questTitle: {
+          bn: `সেমিস্টার ${sem} পরীক্ষা (পুনরায় চেষ্টা)`,
+          en: `Semester ${sem} Exam (Needs Remedial)`,
+        },
+        xp: 30,
+        credits: 10,
+        score,
+        total,
+        isExam: true,
+        examPassed: false,
+        needsRemedial: true,
+      });
+      return;
+    }
+
+    // Passed >= 40%! Promote to next semester!
+    sfx.questComplete();
+    const nextSem = (sem < 4 ? sem + 1 : 4) as Semester;
+    const isGrad = sem === 4;
+    updateSave((p) => {
+      const nextXp = p.xp + (isGrad ? 500 : 320);
+      return {
+        ...p,
+        xp: nextXp,
+        level: computeLevelFromXp(nextXp),
+        credits: p.credits + (isGrad ? 250 : 120),
+        semExamsPassed: p.semExamsPassed.includes(sem) ? p.semExamsPassed : [...p.semExamsPassed, sem],
+        semExamScores: { ...(p.semExamScores || {}), [sem]: { score, total } },
+        currentSemester: nextSem,
+        classesDoneInSem: isGrad ? CLASSES_PER_SEMESTER : 0,
+        usedTeacherIdsInSem: [],
+        bellPhase: 'break',
+        currentClassTeacherId: undefined,
+      };
+    });
+    setBreakGameSec(BREAK_GAME_SECONDS);
+    spawnFloatingText(isGrad ? 'GRADUATED!' : `SEM ${nextSem}!`, '#86EFAC');
+    setModal({
+      type: 'quest_complete',
+      questTitle: {
+        bn: isGrad
+          ? 'বি.এড. সম্পন্ন! অভিনন্দন!'
+          : `সেমিস্টার ${sem} উত্তীর্ণ → সেমিস্টার ${nextSem}!`,
+        en: isGrad
+          ? 'B.Ed. Completed! Congratulations!'
+          : `Semester ${sem} Passed → Promoted to Semester ${nextSem}!`,
+      },
+      xp: isGrad ? 500 : 320,
+      credits: isGrad ? 250 : 120,
+      score,
+      total,
+      isExam: true,
+      examPassed: true,
+    });
+    if (nextSem === 3 && !isGrad) {
+      showToast(
+        save?.language === 'bn'
+          ? 'সেমিস্টার ৩ শুরু! এখন সরকারি স্কুলে পাঠদান ও সহ-পাঠ্যক্রমিক কার্যক্রম খোলা!'
+          : 'Semester 3 unlocked! Visit the Govt. School for teaching practice & activities!'
+      );
+    }
+  };
+
+  const handleCompleteActivity = (item: ActivityScenarioDef, kind: 'school' | 'outreach') => {
+    sfx.questComplete();
+    const key = kind === 'school' ? 'govtSchoolDoneIds' : 'outreachDoneIds';
+    const currentExisting = save?.[key] || [];
+    const firstTimeNow = !currentExisting.includes(item.id);
+    const gainedLD = kind === 'school' && firstTimeNow;
+    updateSave((p) => {
+      const existing = p[key] || [];
+      const firstTime = !existing.includes(item.id);
+      const xpGain = firstTime ? item.xpReward : Math.round(item.xpReward * 0.25);
+      const crGain = firstTime ? item.creditReward : 10;
+      const hintGain = firstTime ? item.hintReward : 0;
+      const nextXp = p.xp + xpGain;
+      const prevLD = p.learningDesignsCount ?? (p.govtSchoolDoneIds || []).length * 12;
+      return {
+        ...p,
+        xp: nextXp,
+        level: computeLevelFromXp(nextXp),
+        credits: p.credits + crGain,
+        confidence: Math.min(100, p.confidence + 4),
+        hintTokens: (p.hintTokens ?? 3) + hintGain,
+        [key]: firstTime ? [...existing, item.id] : existing,
+        learningDesignsCount: kind === 'school' && firstTime ? Math.min(60, prevLD + 12) : prevLD,
+      };
+    });
+    spawnFloatingText(gainedLD ? `+${item.xpReward} XP · +12 LD` : `+${item.xpReward} XP`, '#6EE7B7');
+    showToast(
+      save?.language === 'bn'
+        ? gainedLD
+          ? `সম্পন্ন: ${item.title.bn} (+১২ লার্নিং ডিজাইন!)`
+          : `সম্পন্ন: ${item.title.bn}`
+        : gainedLD
+          ? `Completed: ${item.title.en} (+12 Learning Designs!)`
+          : `Completed: ${item.title.en}`
+    );
+  };
+
+  // ---------------- SCREENS ----------------
+  if (screen === 'TITLE') {
+    return (
+      <TitleScreen
+        language={activeLang}
+        onToggleLanguage={toggleLanguage}
+        existingSave={save}
+        onContinue={handleContinue}
+        onNewGame={() => {
+          sfx.click();
+          setScreen('CHARACTER_SELECT');
+        }}
+      />
+    );
+  }
+
+  if (screen === 'CHARACTER_SELECT' || !save) {
+    return (
+      <CharacterSelect
+        language={activeLang}
+        onBack={() => setScreen('TITLE')}
+        onConfirm={handleStartNewConfirm}
+      />
+    );
+  }
+
+  const currentRoom = getRoomById(save.currentRoomId) || getRoomAt(save.x, save.y);
+  const nextXpGoal = xpForNextLevel(save.level);
+  const activeQuestRoom = activeQuest ? getRoomById(activeQuest.roomId) : null;
+
+  return (
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#2B3B2E] select-none touch-none">
+      {/* Live 60fps Campus Canvas */}
+      <canvas
+        ref={canvasRef}
+        onPointerDown={handleCanvasPointerDown}
+        className="block h-full w-full touch-none cursor-pointer"
+      />
+
+      {/* Compact Top Game HUD (stays cleanly <= 12% viewport height on mobile!) */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 px-2.5 pt-2.5 sm:px-4 sm:pt-3 flex flex-col gap-1.5">
+        <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/40 backdrop-blur-md px-2.5 py-2 sm:px-4 text-[#FAF7F0] shadow-lg">
+          {/* Player Identity & Room */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src={save.gender === 'male' ? GAME_ASSETS.portraitAnirban : GAME_ASSETS.portraitRiya}
+              alt={save.playerName}
+              referrerPolicy="no-referrer"
+              onClick={() => setModal({ type: 'profile' })}
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover object-top border border-[#D9A441] cursor-pointer shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold leading-tight truncate">
+                <span className="truncate">{currentRoom.shortTag[save.language]}</span>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] sm:text-xs text-[#CBD5E1] font-mono-num">
+                <span>Lv.{save.level}</span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-0.5 text-[#86EFAC]">
+                  <Zap className="w-3 h-3" />
+                  {save.stamina}%
+                </span>
+                <span className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline items-center gap-0.5 text-[#FDE68A]">
+                  <Lightbulb className="inline w-3 h-3 mr-0.5 -mt-0.5" />
+                  {save.hintTokens ?? 3}
+                </span>
+                <span className="hidden md:inline">·</span>
+                <span className="hidden md:inline text-[#FDE68A]">{save.rollNumber}</span>
+                {save.streak >= 2 && (
+                  <>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-0.5 text-[#FBBF24]">
+                      <Flame className="w-3 h-3" />
+                      {save.streak}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Functional Toolbar */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'map' })}
+              title="Campus Map"
+              className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <MapIcon className="w-4 h-4 text-[#D9A441]" />
+              {save.language === 'bn' ? 'ম্যাপ' : 'Map'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'notebook' })}
+              title="Study Notebook"
+              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-[#93C5FD]" />
+              <span className="hidden lg:inline">{save.language === 'bn' ? 'নোট' : 'Notes'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'syllabus' })}
+              title="Official WBUTTEPA Syllabus & Marksheet"
+              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <ScrollText className="w-4 h-4 text-[#FDE68A]" />
+              <span className="hidden lg:inline">{save.language === 'bn' ? 'সিলেবাস' : 'Syllabus'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'govt_school' })}
+              title="Govt. School Internship (Sem 3)"
+              className={`inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                (save.currentSemester || 1) === 3
+                  ? 'bg-[#15803D] hover:bg-[#166534] text-[#FEF9C3]'
+                  : 'bg-white/10 hover:bg-white/20 text-[#FAF7F0]'
+              }`}
+            >
+              <School className="w-4 h-4 text-[#86EFAC]" />
+              <span className="hidden lg:inline">{save.language === 'bn' ? 'স্কুল' : 'School'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'outreach' })}
+              title="College Outreach Programs"
+              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <HeartHandshake className="w-4 h-4 text-[#5EEAD4]" />
+              <span className="hidden lg:inline">{save.language === 'bn' ? 'আউটরিচ' : 'Outreach'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'sheets' })}
+              title="Send Results to Google Sheets"
+              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#CCFBF1]" />
+              <span className="hidden sm:inline">Sheets</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'profile' })}
+              title="Profile & Badges"
+              className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+            >
+              <User className="w-4 h-4 text-[#FDE68A]" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              title="Toggle Language"
+              className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] px-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 sm:mr-1" />
+              <span className="hidden sm:inline">{save.language === 'bn' ? 'EN' : 'বাং'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleMute}
+              title="Mute Audio"
+              className="hidden sm:inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+            >
+              {save.muted ? <VolumeX className="w-4 h-4 text-[#94A3B8]" /> : <Volume2 className="w-4 h-4 text-[#E2E8F0]" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Live Class Bell Schedule Bar (5 Classes -> 40% Exam -> Principal Remedial -> Next Sem) */}
+        {modal.type === 'none' && (() => {
+          const curSem = (save.currentSemester || 1) as Semester;
+          const doneCls = save.classesDoneInSem || 0;
+          const phase = save.bellPhase || 'break';
+          const mm = String(Math.floor(breakGameSec / 60)).padStart(2, '0');
+          const ss = String(Math.floor(breakGameSec % 60)).padStart(2, '0');
+          const activeTeacher = CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId);
+
+          if (phase === 'remedial_required') {
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  const attempt = save.examAttemptBySem?.[curSem] || 0;
+                  setModal({ type: 'remedial', semester: curSem, attemptIndex: attempt });
+                }}
+                className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-lg bg-[#9A3412]/95 border border-[#FDBA74] px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#FEF3C7] cursor-pointer"
+              >
+                <GraduationCap className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                {save.language === 'bn'
+                  ? `রিমেডিয়াল ক্লাস · অধ্যক্ষ ড. গৌতম দাস (Sem ${curSem})`
+                  : `Remedial Required · Dr. Goutam Das (Sem ${curSem})`}
+              </button>
+            );
+          }
+
+          if (phase === 'exam_ready') {
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  const attempt = save.examAttemptBySem?.[curSem] || 0;
+                  setModal({
+                    type: 'quiz',
+                    isSemesterCycleExam: true,
+                    isExam: true,
+                    semester: curSem,
+                    title: {
+                      bn: `সেমিস্টার ${curSem} পরীক্ষা (সেট ${attempt + 1})`,
+                      en: `Semester ${curSem} Exam (Set ${attempt + 1})`,
+                    },
+                    questionIds: getRotatedExamQuestions(curSem, attempt, 6),
+                  });
+                }}
+                className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-lg bg-[#7C2D12]/95 border border-[#FDE047] px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#FEF9C3] cursor-pointer"
+              >
+                <Award className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                {save.language === 'bn'
+                  ? `পরীক্ষা শুরু করো · Sem ${curSem} (পাস ৪০%)`
+                  : `Start Sem ${curSem} Exam (40% Pass)`}
+              </button>
+            );
+          }
+
+          if (phase === 'class_active') {
+            return (
+              <button
+                type="button"
+                onClick={handleOpenActiveClass}
+                className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8]/95 border border-[#FDE68A] px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5 text-[#FDE047] animate-bounce shrink-0" />
+                {save.language === 'bn'
+                  ? `ক্লাস চলছে · কক্ষ ১০১ (${activeTeacher?.name.bn || ''})`
+                  : `Class Bell! Join Room 101 (${activeTeacher?.name.en || ''})`}
+              </button>
+            );
+          }
+
+          return (
+            <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-2 rounded-lg bg-[#1A2A3B]/90 border border-[#D9A441]/50 px-2.5 py-1.5 text-[11px] sm:text-xs text-[#FEF3C7] font-mono-num">
+                <Bell className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                <span>
+                  Sem {curSem} · {doneCls}/{CLASSES_PER_SEMESTER} ·{' '}
+                  {save.language === 'bn' ? `বিরতি ${mm}:${ss}` : `Break ${mm}:${ss}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={triggerClassBell}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] hover:bg-[#E8B857] px-2.5 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+              >
+                {save.language === 'bn' ? 'পরের ঘণ্টা' : 'Next Bell'}
+              </button>
+              {activeQuest && (
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'map' })}
+                  className="hidden sm:inline-flex items-center gap-1.5 max-w-xs rounded-lg bg-[#1A2A3B]/85 border border-white/20 px-2.5 py-1.5 text-[11px] text-[#E2E8F0] truncate cursor-pointer"
+                >
+                  <Compass className="w-3 h-3 text-[#F59E0B] shrink-0" />
+                  <span className="truncate">{activeQuest.objectiveHint[save.language]}</span>
+                </button>
+              )}
+            </div>
+          );
+        })()}
+
+        {!activeQuest && modal.type === 'none' && (
+          <div className="pointer-events-auto self-start flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'certificate' })}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F]/95 border border-[#D9A441] px-3 py-1.5 text-xs font-bold text-[#FEF3C7] cursor-pointer"
+            >
+              <Award className="w-4 h-4 text-[#FDE68A]" />
+              {save.language === 'bn' ? 'স্নাতক সনদ দেখো' : 'View Certificate'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'sheets' })}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#065F46]/92 border border-[#6EE7B7] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#CCFBF1]" />
+              {save.language === 'bn' ? 'Sheets-এ পাঠাও' : 'Export to Sheets'}
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="pointer-events-none fixed left-1/2 top-[104px] -translate-x-1/2 z-30 rounded-xl bg-[#13202D]/95 border border-[#D9A441]/60 px-4 py-2 text-xs sm:text-sm font-semibold text-[#FEF3C7] shadow-xl max-w-[90vw] text-center">
+          {toast}
+        </div>
+      )}
+
+      {/* Subtle Desktop Controls Hint (hidden on touch/mobile) */}
+      {modal.type === 'none' && (
+        <div className="pointer-events-none hidden lg:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-10 items-center gap-3 rounded-lg bg-[#13202D]/78 border border-white/15 px-3.5 py-1.5 text-[11px] text-[#E2E8F0] font-mono-num">
+          <span>WASD / Arrows · Move</span>
+          <span>·</span>
+          <span>Click floor · Walk</span>
+          <span>·</span>
+          <span>E · Talk</span>
+          <span>·</span>
+          <span>XP {save.xp}/{nextXpGoal}</span>
+        </div>
+      )}
+
+      {/* Responsive Mobile Touch Joystick & Action Button */}
+      {modal.type === 'none' && (
+        <MobileControls
+          language={save.language}
+          canInteract={Boolean(nearestNpc)}
+          interactLabel={
+            nearestNpc?.stationAction === 'canteen_chai'
+              ? save.language === 'bn'
+                ? 'চা খাও'
+                : 'Chai'
+              : nearestNpc?.stationAction === 'sheets_desk'
+                ? 'Sheets'
+                : save.language === 'bn'
+                  ? 'কথা বলো'
+                  : 'Talk'
+          }
+          onVectorChange={(dx, dy) => {
+            joyVecRef.current = { dx, dy };
+          }}
+          onInteract={handlePrimaryAction}
+          onOpenMap={() => setModal({ type: 'map' })}
+        />
+      )}
+
+      {/* ================= MODALS ================= */}
+      {modal.type === 'dialogue' && (
+        <DialogueModal
+          lines={modal.lines}
+          language={save.language}
+          onFinish={() => {
+            if (modal.onFinishAction === 'start_quiz' && modal.questId) {
+              const q = quests.find((item) => item.id === modal.questId);
+              if (q && q.quizQuestionIds.length > 0) {
+                setModal({
+                  type: 'quiz',
+                  questId: q.id,
+                  title: q.title,
+                  questionIds: q.quizQuestionIds,
+                  isExam: q.isSemesterExam,
+                  semester: q.semester,
+                });
+                return;
+              }
+            }
+            if (modal.onFinishAction === 'start_minigame' && modal.questId) {
+              const q = quests.find((item) => item.id === modal.questId);
+              if (q?.miniGame) {
+                setModal({ type: 'minigame', gameType: q.miniGame, questId: q.id });
+                return;
+              }
+            }
+            setModal({ type: 'none' });
+          }}
+        />
+      )}
+
+      {modal.type === 'quiz' && (
+        <QuizModal
+          title={modal.title}
+          questionIds={modal.questionIds}
+          language={save.language}
+          streak={save.streak}
+          hintTokens={save.hintTokens ?? 3}
+          isExam={modal.isExam}
+          onUseHint={() => {
+            updateSave((p) => ({
+              ...p,
+              hintTokens: Math.max(0, (p.hintTokens ?? 3) - 1),
+            }));
+          }}
+          onAnswerQuestion={handleAnswerQuestion}
+          onComplete={(correctCount, totalCount) => {
+            if (modal.isSemesterCycleExam && modal.semester) {
+              handleFinishSemesterCycleExam(correctCount, totalCount, modal.semester);
+            } else if (modal.questId) {
+              completeQuest(modal.questId, correctCount, totalCount);
+            } else {
+              sfx.questComplete();
+              setModal({ type: 'none' });
+              showToast(
+                save.language === 'bn'
+                  ? `অনুশীলন শেষ! স্কোর: ${correctCount}/${totalCount}`
+                  : `Practice complete! Score: ${correctCount}/${totalCount}`
+              );
+            }
+          }}
+          onCancel={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'class_session' && (
+        <ClassSessionModal
+          language={save.language}
+          semester={modal.semester}
+          classNumber={modal.classNumber}
+          teacherId={modal.teacherId}
+          questionIds={modal.questionIds}
+          onAnswerQuestion={handleAnswerQuestion}
+          onFinishClass={handleFinishClassPeriod}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'remedial' && (
+        <RemedialClassModal
+          language={save.language}
+          semester={modal.semester}
+          attemptIndex={modal.attemptIndex}
+          onAnswerQuestion={handleAnswerQuestion}
+          onCompleteRemedial={() => {
+            const sem = modal.semester;
+            sfx.goalComplete();
+            updateSave((p) => {
+              const prevAttempt = p.examAttemptBySem?.[sem] || 0;
+              const prevRem = p.remedialCountBySem?.[sem] || 0;
+              return {
+                ...p,
+                bellPhase: 'exam_ready',
+                examAttemptBySem: { ...(p.examAttemptBySem || {}), [sem]: prevAttempt + 1 },
+                remedialCountBySem: { ...(p.remedialCountBySem || {}), [sem]: prevRem + 1 },
+              };
+            });
+            setModal({ type: 'none' });
+            showToast(
+              save.language === 'bn'
+                ? 'রিমেডিয়াল সম্পন্ন! এখন সম্পূর্ণ নতুন প্রশ্নে পুনরায় পরীক্ষা দিতে পারো!'
+                : 'Remedial complete! Your retake exam now has completely changed questions!'
+            );
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'govt_school' && (
+        <GovtSchoolModal
+          language={save.language}
+          doneIds={save.govtSchoolDoneIds || []}
+          onCompleteActivity={(item) => handleCompleteActivity(item, 'school')}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'outreach' && (
+        <OutreachModal
+          language={save.language}
+          doneIds={save.outreachDoneIds || []}
+          onCompleteProgram={(item) => handleCompleteActivity(item, 'outreach')}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'syllabus' && (
+        <SyllabusModal
+          save={save}
+          onSelectOptionalCourse={(courseId) => {
+            const chosen = OPTIONAL_COURSES_1411.find((o) => o.id === courseId);
+            updateSave((p) => ({ ...p, optionalCourseId: courseId }));
+            if (chosen) {
+              showToast(
+                save.language === 'bn'
+                  ? `ঐচ্ছিক বিষয় (1.4.11) নির্বাচিত: ${chosen.name.bn}`
+                  : `Course 1.4.11 Optional selected: ${chosen.name.en}`
+              );
+            }
+          }}
+          onToggleMicroSkill={(skillId) => {
+            const alreadyDone = (save.microSkillsDone || []).includes(skillId);
+            if (alreadyDone) {
+              sfx.click();
+              showToast(
+                save.language === 'bn'
+                  ? 'এই মাইক্রো-টিচিং দক্ষতাটি ইতিমধ্যেই সম্পন্ন হয়েছে ✓'
+                  : 'This Micro-Teaching skill is already practiced ✓'
+              );
+              return;
+            }
+            updateSave((p) => {
+              const existing = p.microSkillsDone || [];
+              if (existing.includes(skillId)) return p;
+              const nextXp = p.xp + 40;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + 15,
+                microSkillsDone: [...existing, skillId],
+              };
+            });
+            sfx.goalComplete();
+            spawnFloatingText('+40 XP · +15 Cr', '#6EE7B7');
+            showToast(
+              save.language === 'bn'
+                ? 'মাইক্রো-টিচিং দক্ষতা সম্পন্ন! (+40 XP · +15 Cr)'
+                : 'Micro-Teaching skill practiced! (+40 XP · +15 Cr)'
+            );
+          }}
+          onOpenCertificate={() => setModal({ type: 'certificate' })}
+          onOpenSheets={() => setModal({ type: 'sheets' })}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'minigame' && (
+        <MiniGameModal
+          gameType={modal.gameType}
+          language={save.language}
+          onComplete={(score, total) => {
+            if (modal.questId) {
+              completeQuest(modal.questId, score, total);
+            } else {
+              sfx.questComplete();
+              updateSave((p) => ({
+                ...p,
+                xp: p.xp + score * 20,
+                level: computeLevelFromXp(p.xp + score * 20),
+                credits: p.credits + score * 10,
+                miniGamesCleared: p.miniGamesCleared.includes(modal.gameType)
+                  ? p.miniGamesCleared
+                  : [...p.miniGamesCleared, modal.gameType],
+              }));
+              spawnFloatingText(`+${score * 20} XP`, '#FDE68A');
+              setModal({ type: 'none' });
+              showToast(
+                save.language === 'bn'
+                  ? `ড্রিল সম্পন্ন! স্কোর: ${score}/${total}`
+                  : `Drill complete! Score: ${score}/${total}`
+              );
+            }
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'map' && (
+        <MapModal
+          language={save.language}
+          currentRoomId={save.currentRoomId}
+          playerX={simRef.current.x}
+          playerY={simRef.current.y}
+          activeQuest={activeQuest}
+          completedRooms={completedRooms}
+          onJumpToRoom={handleJumpToRoom}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'notebook' && (
+        <NotebookModal
+          save={save}
+          onStartPractice={(sem) => {
+            const ids = getPracticeQuestionSet(sem, 6);
+            setModal({
+              type: 'quiz',
+              isPractice: true,
+              title: sem
+                ? { bn: `সেমিস্টার ${sem} প্র্যাকটিস কুইজ`, en: `Semester ${sem} Practice Drill` }
+                : { bn: 'মিশ্র বি.এড. প্র্যাকটিস কুইজ', en: 'Mixed B.Ed. Practice Drill' },
+              questionIds: ids,
+            });
+          }}
+          onStartMiniGame={(gameType) => {
+            sfx.click();
+            setModal({ type: 'minigame', gameType });
+          }}
+          onFlipFlashcard={(cardId) => {
+            updateSave((p) => {
+              const mastered = p.masteredFlashcards || [];
+              if (mastered.includes(cardId)) return p;
+              const dg = ensureDailyGoals(p);
+              const nextXp = p.xp + 10;
+              spawnFloatingText('+10 XP', '#93C5FD');
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                masteredFlashcards: [...mastered, cardId],
+                dailyGoals: { ...dg, flashcardsFlipped: dg.flashcardsFlipped + 1 },
+              };
+            });
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'profile' && (
+        <ProfileModal
+          save={save}
+          quests={quests}
+          onOpenSheets={() => setModal({ type: 'sheets' })}
+          onOpenCertificate={() => setModal({ type: 'certificate' })}
+          onSetTimeOfDay={(timeOfDay) => {
+            updateSave((p) => ({ ...p, timeOfDay }));
+          }}
+          onClaimGoal={(goalId, xpGain, creditGain, hintGain) => {
+            updateSave((p) => {
+              const dg = ensureDailyGoals(p);
+              if (dg.claimedIds.includes(goalId)) return p;
+              sfx.goalComplete();
+              const nextXp = p.xp + xpGain;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              spawnFloatingText(`+${xpGain} XP · +${hintGain} Hint`, '#FDE047');
+              showToast(
+                p.language === 'bn'
+                  ? `লক্ষ্য পুরস্কার! +${xpGain} XP, +${creditGain} Cr, +${hintGain} হিন্ট`
+                  : `Goal reward! +${xpGain} XP, +${creditGain} Cr, +${hintGain} Hint`
+              );
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                credits: p.credits + creditGain,
+                hintTokens: (p.hintTokens ?? 3) + hintGain,
+                dailyGoals: { ...dg, claimedIds: [...dg.claimedIds, goalId] },
+              };
+            });
+          }}
+          onResetGame={handleResetGame}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'canteen' && (
+        <CanteenModal
+          save={save}
+          onBuyItem={(cost, staminaGain, confGain, hintGain) => {
+            if (save.credits < cost) return;
+            sfx.chaiSip();
+            updateSave((p) => {
+              const dg = ensureDailyGoals(p);
+              return {
+                ...p,
+                credits: p.credits - cost,
+                stamina: Math.min(p.maxStamina, p.stamina + staminaGain),
+                confidence: Math.min(100, p.confidence + confGain),
+                hintTokens: (p.hintTokens ?? 3) + hintGain,
+                totalChaiDrunk: p.totalChaiDrunk + 1,
+                dailyGoals: { ...dg, chaiHad: dg.chaiHad + 1 },
+              };
+            });
+            spawnFloatingText(
+              hintGain > 0 ? `+${staminaGain}% · +${hintGain} Hint` : `+${staminaGain}% Stamina`,
+              '#FDBA74'
+            );
+            showToast(
+              save.language === 'bn'
+                ? hintGain > 0
+                  ? `রিফ্রেশড! +${hintGain}টি 50/50 হিন্টও যুক্ত হয়েছে!`
+                  : 'আহ! এনার্জি ফিরে এসেছে!'
+                : hintGain > 0
+                  ? `Refreshed! +${hintGain} 50/50 hint token added!`
+                  : 'Refreshed! Stamina restored!'
+            );
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'certificate' && (
+        <CertificateModal
+          save={save}
+          quests={quests}
+          onOpenSheets={() => setModal({ type: 'sheets' })}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'quest_complete' && (
+        <QuestCompleteModal
+          language={save.language}
+          questTitle={modal.questTitle}
+          xp={modal.xp}
+          credits={modal.credits}
+          score={modal.score}
+          total={modal.total}
+          badge={modal.badge}
+          note={modal.note}
+          isExam={modal.isExam}
+          examPassed={modal.examPassed}
+          needsRemedial={modal.needsRemedial}
+          onClose={() => {
+            if (modal.needsRemedial) {
+              const sem = (save.currentSemester || 1) as Semester;
+              const attempt = save.examAttemptBySem?.[sem] || 0;
+              setModal({ type: 'remedial', semester: sem, attemptIndex: attempt });
+              return;
+            }
+            setModal({ type: 'none' });
+          }}
+        />
+      )}
+
+      {modal.type === 'sheets' && (
+        <SheetsExportModal
+          save={save}
+          quests={quests}
+          onSaveSheetMeta={(sheetId, sheetUrl, syncedAt) => {
+            updateSave((p) => ({
+              ...p,
+              lastSheetId: sheetId,
+              lastSheetUrl: sheetUrl,
+              lastSyncedAt: syncedAt,
+            }));
+          }}
+          onUpdateRollNumber={(rollNumber, playerName) => {
+            updateSave((p) => ({ ...p, rollNumber, playerName }));
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+    </div>
+  );
+}
