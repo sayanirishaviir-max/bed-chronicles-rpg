@@ -2,7 +2,7 @@ import { GAME_ASSETS } from './assets';
 import { NpcDef, RoomDef, WallRect } from './types';
 
 export const WORLD_WIDTH = 3160;
-export const WORLD_HEIGHT = 1720;
+export const WORLD_HEIGHT = 2260;
 
 export const ROOMS: RoomDef[] = [
   // ================= TOP WING =================
@@ -348,6 +348,118 @@ export const ROOMS: RoomDef[] = [
       { id: 'vl_tree2', type: 'tree_palm', x: 2530, y: 1150, w: 72, h: 72, collidable: true },
     ],
   },
+  // ================= SOUTH CULTURAL & SPORTS PROMENADE =================
+  {
+    id: 'south_promenade',
+    code: 'V-A',
+    name: { bn: 'দক্ষিণ সাংস্কৃতিক বারান্দা', en: 'South Cultural Promenade' },
+    shortTag: { bn: 'দক্ষিণ প্রোমেনাড', en: 'South Promenade' },
+    semesterTag: 'WALK',
+    x: 80,
+    y: 1668,
+    w: 3000,
+    h: 112,
+    floor: 'corridor',
+    accentColor: '#475569',
+    spawnX: 1100,
+    spawnY: 1724,
+    props: [
+      { id: 'sp_p1', type: 'planter', x: 670, y: 1685, w: 34, h: 34, collidable: true },
+      { id: 'sp_p2', type: 'planter', x: 1490, y: 1685, w: 34, h: 34, collidable: true },
+      { id: 'sp_p3', type: 'planter', x: 2070, y: 1685, w: 34, h: 34, collidable: true },
+    ],
+  },
+  // ================= NEW SOUTH ANNEX WING (4 BRAND-NEW LOCATIONS!) =================
+  {
+    id: 'science_lab',
+    code: 'SCI',
+    name: { bn: 'বিজ্ঞান ও টিএলএম ল্যাব', en: 'Science & TLM Lab' },
+    shortTag: { bn: 'বিজ্ঞান ও টিএলএম ল্যাব', en: 'Science Lab' },
+    semesterTag: 'NEW',
+    x: 80,
+    y: 1780,
+    w: 600,
+    h: 390,
+    floor: 'science_lab',
+    accentColor: '#0284C7',
+    spawnX: 380,
+    spawnY: 1880,
+    props: [
+      { id: 'sci_t1', type: 'globe_table', x: 140, y: 1900, w: 140, h: 66, collidable: true },
+      { id: 'sci_t2', type: 'desk_computer', x: 460, y: 1900, w: 140, h: 52, collidable: true },
+      { id: 'sci_bs1', type: 'bookshelf', x: 120, y: 2085, w: 150, h: 42, collidable: true },
+      { id: 'sci_bs2', type: 'bookshelf', x: 440, y: 2085, w: 150, h: 42, collidable: true },
+      { id: 'sci_pl', type: 'planter', x: 350, y: 2100, w: 40, h: 40, collidable: true },
+    ],
+  },
+  {
+    id: 'auditorium',
+    code: 'AUD',
+    name: { bn: 'সেমিনার ও অডিটোরিয়াম হল', en: 'Seminar & Auditorium Hall' },
+    shortTag: { bn: 'অডিটোরিয়াম ও মঞ্চ', en: 'Auditorium' },
+    semesterTag: 'STAGE',
+    x: 700,
+    y: 1780,
+    w: 800,
+    h: 390,
+    floor: 'stage_velvet',
+    accentColor: '#991B1B',
+    spawnX: 1100,
+    spawnY: 1880,
+    props: [
+      { id: 'aud_rug', type: 'rug', x: 880, y: 2010, w: 440, h: 110, collidable: false },
+      { id: 'aud_pod', type: 'podium', x: 1068, y: 2030, w: 64, h: 44, collidable: true },
+      { id: 'aud_b1', type: 'bench', x: 760, y: 1920, w: 150, h: 34, collidable: true },
+      { id: 'aud_b2', type: 'bench', x: 1290, y: 1920, w: 150, h: 34, collidable: true },
+      { id: 'aud_pl1', type: 'planter', x: 740, y: 2085, w: 42, h: 42, collidable: true },
+      { id: 'aud_pl2', type: 'planter', x: 1418, y: 2085, w: 42, h: 42, collidable: true },
+    ],
+  },
+  {
+    id: 'music_studio',
+    code: 'ART',
+    name: { bn: 'সংগীত, নাটক ও চারুকলা স্টুডিও', en: 'Music, Drama & Art Studio' },
+    shortTag: { bn: 'মিউজিক ও আর্ট স্টুডিও', en: 'Music & Art' },
+    semesterTag: 'EPC 2',
+    x: 1520,
+    y: 1780,
+    w: 560,
+    h: 390,
+    floor: 'music_marble',
+    accentColor: '#7E22CE',
+    spawnX: 1800,
+    spawnY: 1880,
+    props: [
+      { id: 'mus_rug', type: 'rug', x: 1690, y: 1955, w: 220, h: 120, collidable: false },
+      { id: 'mus_e1', type: 'easel', x: 1575, y: 1930, w: 44, h: 44, collidable: true },
+      { id: 'mus_e2', type: 'easel', x: 1980, y: 1930, w: 44, h: 44, collidable: true },
+      { id: 'mus_bs', type: 'bookshelf', x: 1560, y: 2090, w: 140, h: 40, collidable: true },
+      { id: 'mus_sofa', type: 'sofa', x: 1900, y: 2080, w: 120, h: 46, collidable: true },
+    ],
+  },
+  {
+    id: 'sports_ground',
+    code: 'PLY',
+    name: { bn: 'খেলার মাঠ ও যোগা প্রাঙ্গণ', en: 'Sports Ground & Yoga Lawn' },
+    shortTag: { bn: 'খেলার মাঠ ও যোগা', en: 'Sports Ground' },
+    semesterTag: 'EPC 4',
+    x: 2100,
+    y: 1780,
+    w: 980,
+    h: 390,
+    floor: 'turf_sports',
+    accentColor: '#15803D',
+    spawnX: 2590,
+    spawnY: 1890,
+    isOutdoor: true,
+    props: [
+      { id: 'spg_t1', type: 'tree_banyan', x: 2920, y: 1835, w: 96, h: 96, collidable: true },
+      { id: 'spg_t2', type: 'tree_palm', x: 2150, y: 2060, w: 72, h: 72, collidable: true },
+      { id: 'spg_b1', type: 'bench', x: 2210, y: 1845, w: 140, h: 34, collidable: true },
+      { id: 'spg_b2', type: 'bench', x: 2660, y: 2090, w: 140, h: 34, collidable: true },
+      { id: 'spg_pump', type: 'handpump', x: 2955, y: 2065, w: 54, h: 54, collidable: true },
+    ],
+  },
 ];
 
 // Thick architectural walls with generous doorways (120-160px wide) so mobile movement is silky smooth
@@ -355,16 +467,21 @@ const T = 18;
 export const WALLS: WallRect[] = [
   // Outer Campus Perimeter (East wall opens at corridors for Monsoon Village gate!)
   { x: 60, y: 52, w: 2440, h: T, kind: 'brick' },
-  { x: 60, y: 1650, w: 2440, h: T, kind: 'brick' },
-  { x: 60, y: 52, w: T, h: 1616, kind: 'brick' },
+  // South wall of bottom wing with 3 wide archway gates down to South Promenade (gaps: 560..680, 1210..1330, 1720..1860)
+  { x: 60, y: 1650, w: 500, h: T, kind: 'brick' },
+  { x: 680, y: 1650, w: 530, h: T, kind: 'brick' },
+  { x: 1330, y: 1650, w: 390, h: T, kind: 'brick' },
+  { x: 1860, y: 1650, w: 640, h: T, kind: 'brick' },
+  { x: 60, y: 52, w: T, h: 2136, kind: 'brick' },
   // East wall segments leaving open gates at y: 495..625 and y: 1135..1245
   { x: 2480, y: 52, w: T, h: 443, kind: 'brick' },
   { x: 2480, y: 625, w: T, h: 510, kind: 'brick' },
   { x: 2480, y: 1245, w: T, h: 423, kind: 'brick' },
-  // Village soft bamboo/hedge boundary
+  // Village soft bamboo/hedge boundary (south gate at x: 2660..2820 leads straight to Sports Ground!)
   { x: 2498, y: 426, w: 596, h: 16, kind: 'hedge' },
-  { x: 2498, y: 1296, w: 596, h: 16, kind: 'hedge' },
-  { x: 3078, y: 426, w: 18, h: 886, kind: 'hedge' },
+  { x: 2498, y: 1296, w: 162, h: 16, kind: 'hedge' },
+  { x: 2820, y: 1296, w: 274, h: 16, kind: 'hedge' },
+  { x: 3078, y: 426, w: 18, h: 1762, kind: 'hedge' },
 
   // Vertical Dividers — Top Wing (y: 70..480)
   { x: 540, y: 70, w: 20, h: 410, kind: 'interior' },
@@ -425,6 +542,27 @@ export const WALLS: WallRect[] = [
   // exam_hall double door: 1910..2070
   { x: 1500, y: 1256, w: 410, h: T, kind: 'brick' },
   { x: 2070, y: 1256, w: 410, h: T, kind: 'brick' },
+
+  // ================= NEW SOUTH ANNEX WING WALLS (y: 1780..2170) =================
+  // Outer South Perimeter
+  { x: 60, y: 2170, w: 3036, h: T, kind: 'brick' },
+  // Vertical Dividers — South Annex
+  { x: 680, y: 1780, w: 20, h: 390, kind: 'interior' },
+  { x: 1500, y: 1780, w: 20, h: 390, kind: 'interior' },
+  { x: 2080, y: 1780, w: 20, h: 390, kind: 'interior' },
+  // North wall of South Annex with generous doorways opening to South Promenade
+  // science_lab door: 320..440
+  { x: 80, y: 1776, w: 240, h: T, kind: 'brick' },
+  { x: 440, y: 1776, w: 240, h: T, kind: 'brick' },
+  // auditorium double door: 1020..1180
+  { x: 700, y: 1776, w: 320, h: T, kind: 'brick' },
+  { x: 1180, y: 1776, w: 320, h: T, kind: 'brick' },
+  // music_studio door: 1740..1860
+  { x: 1520, y: 1776, w: 220, h: T, kind: 'brick' },
+  { x: 1860, y: 1776, w: 220, h: T, kind: 'brick' },
+  // sports_ground wide open turf gate: 2510..2670
+  { x: 2100, y: 1776, w: 410, h: 16, kind: 'hedge' },
+  { x: 2670, y: 1776, w: 410, h: 16, kind: 'hedge' },
 ];
 
 export const NPCS: NpcDef[] = [
@@ -715,6 +853,99 @@ export const NPCS: NpcDef[] = [
     },
     idleLines: [
       { bn: 'নর্দমা পরিষ্কার ও মশারি বিতরণের কাজে হাত লাগালে ডেঙ্গু-ম্যালেরিয়া অনেকটাই কমবে!', en: 'Cleaning drains and distributing mosquito nets sharply reduces dengue and malaria!' },
+    ],
+  },
+  // ================= NEW SOUTH ANNEX NPCS =================
+  {
+    id: 'prof_partha',
+    name: { bn: 'Prof. Partha Chakraborty', en: 'Prof. Partha Chakraborty' },
+    role: { bn: 'Science & TLM Faculty', en: 'Science & TLM Faculty' },
+    roomId: 'science_lab',
+    x: 380,
+    y: 1975,
+    facing: 'up',
+    appearance: {
+      skin: '#C89268',
+      hair: '#1F2937',
+      hairStyle: 'parted',
+      top: '#F8FAFC',
+      bottom: '#1E293B',
+      accent: '#0284C7',
+      outfit: 'shirt_pants',
+      hasGlasses: true,
+      hasLanyard: true,
+      propInHand: 'tablet',
+    },
+    idleLines: [
+      { bn: 'বিজ্ঞান ও টিএলএম ল্যাবে স্বাগতম! হাতে-কলমে পরীক্ষা ও গল্পের মাধ্যমেই আসল শেখা হয়।', en: 'Welcome to the Science & TLM Lab! Hands-on inquiry brings lessons alive.' },
+    ],
+  },
+  {
+    id: 'dr_sampa',
+    name: { bn: 'Dr. Sampa Sengupta', en: 'Dr. Sampa Sengupta' },
+    role: { bn: 'Cultural & Seminar Convener', en: 'Cultural & Seminar Convener' },
+    roomId: 'auditorium',
+    x: 1100,
+    y: 1995,
+    facing: 'up',
+    appearance: {
+      skin: '#D6A278',
+      hair: '#1C1917',
+      hairStyle: 'bun',
+      top: '#FEF3C7',
+      bottom: '#991B1B',
+      accent: '#D97706',
+      outfit: 'saree',
+      hasGlasses: true,
+      propInHand: 'notebook',
+    },
+    idleLines: [
+      { bn: 'অডিটোরিয়ামে স্বাগতম! মঞ্চভীতি কাটিয়ে আত্মবিশ্বাসের সাথে কথা বলাই একজন আদর্শ শিক্ষকের পরিচয়।', en: 'Welcome to the Auditorium! Overcome stage fright and speak with confidence.' },
+    ],
+  },
+  {
+    id: 'didi_madhumita',
+    name: { bn: 'Madhumita Ghosh', en: 'Madhumita Ghosh' },
+    role: { bn: 'Music & Drama Mentor', en: 'Music & Drama Mentor' },
+    roomId: 'music_studio',
+    x: 1800,
+    y: 1985,
+    facing: 'up',
+    appearance: {
+      skin: '#D9A983',
+      hair: '#18181B',
+      hairStyle: 'bob',
+      top: '#7E22CE',
+      bottom: '#FAF7F0',
+      accent: '#E9D5FF',
+      outfit: 'kurti_dupatta',
+      propInHand: 'notebook',
+    },
+    idleLines: [
+      { bn: 'সুর, ছন্দ ও নাটকের মাধ্যমে কঠিন পড়াও আনন্দময় হয়ে ওঠে—চল নতুন কিছু চর্চা করি!', en: 'Music and drama turn difficult lessons into joyful memories!' },
+    ],
+  },
+  {
+    id: 'coach_biplab',
+    name: { bn: 'Coach Biplab Das', en: 'Coach Biplab Das' },
+    role: { bn: 'Sports & Yoga Instructor', en: 'Sports & Yoga Instructor' },
+    roomId: 'sports_ground',
+    x: 2590,
+    y: 1995,
+    facing: 'up',
+    appearance: {
+      skin: '#B97F56',
+      hair: '#0F172A',
+      hairStyle: 'short',
+      top: '#15803D',
+      bottom: '#1E293B',
+      accent: '#FDE047',
+      outfit: 'sweater_shirt',
+      hasBeard: true,
+      propInHand: 'none',
+    },
+    idleLines: [
+      { bn: 'সুস্থ দেহে সুস্থ মন! প্রতিদিন খেলাধুলা ও প্রাণায়াম তোমাকে প্রাণবন্ত রাখবে।', en: 'A healthy body fuels a sharp teacher’s mind!' },
     ],
   },
 ];

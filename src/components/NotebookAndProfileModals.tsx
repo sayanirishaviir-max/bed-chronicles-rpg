@@ -23,7 +23,11 @@ import {
   Flame,
   ShoppingBag,
   Mic,
+  Lock,
+  Pencil,
+  Save,
 } from 'lucide-react';
+import { AVATAR_PRESETS } from '../game/avatars';
 import { GAME_ASSETS } from '../game/assets';
 import { sfx, speakLecture, stopLectureSpeech, subscribeSpeechState } from '../game/audio';
 import { downloadAchievementCardPng } from '../game/cardExporter';
@@ -377,6 +381,7 @@ export function ProfileModal({
   onOpenShop,
   onOpenViva,
   onSelectMethodSubjects,
+  onUpdateProfile,
   onSetTimeOfDay,
   onSetFestivalTheme,
   collegeName,
@@ -391,6 +396,7 @@ export function ProfileModal({
   onOpenShop?: () => void;
   onOpenViva?: () => void;
   onSelectMethodSubjects?: (methods: [string, string]) => void;
+  onUpdateProfile?: (patch: { playerName: string; gender: 'male' | 'female'; avatarId: string; bio: string; hobby: string }) => void;
   onSetTimeOfDay: (mode: TimeOfDay) => void;
   onSetFestivalTheme?: (theme: FestivalTheme) => void;
   collegeName?: string;
@@ -400,6 +406,12 @@ export function ProfileModal({
 }) {
   const lang = save.language;
   const methods: [string, string] = save.methodSubjects || ['Bengali', 'History'];
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [draftName, setDraftName] = useState(save.playerName);
+  const [draftGender, setDraftGender] = useState<'male' | 'female'>(save.gender);
+  const [draftAvatarId, setDraftAvatarId] = useState(save.avatarId || (save.gender === 'male' ? 'av_m1' : 'av_f1'));
+  const [draftBio, setDraftBio] = useState(save.bio || '');
+  const [draftHobby, setDraftHobby] = useState(save.hobby || '');
   const equippedFrame =
     REWARD_SHOP_ITEMS.find((i) => i.id === (save.equippedFrame || 'frame_classic')) ||
     REWARD_SHOP_ITEMS[0];
@@ -469,6 +481,149 @@ export function ProfileModal({
                 <div className="text-[11px] text-[#64748B] mt-0.5">{s.label}</div>
               </div>
             ))}
+          </div>
+
+          {/* EDITABLE STUDENT PROFILE (ID & PASSWORD STRICTLY LOCKED!) */}
+          <div className="rounded-xl bg-white border border-[#D6CEBC] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-[#1E3A5F]">
+                My Profile (নিজের প্রোফাইল এডিট করো)
+              </div>
+              {onUpdateProfile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.click();
+                    if (!editingProfile) {
+                      setDraftName(save.playerName);
+                      setDraftGender(save.gender);
+                      setDraftAvatarId(save.avatarId || (save.gender === 'male' ? 'av_m1' : 'av_f1'));
+                      setDraftBio(save.bio || '');
+                      setDraftHobby(save.hobby || '');
+                    }
+                    setEditingProfile((v) => !v);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[11px] font-bold text-[#1E3A5F] cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                  {editingProfile ? 'Cancel' : 'Edit Profile'}
+                </button>
+              )}
+            </div>
+
+            {/* Locked Credentials Row (ALWAYS Read-Only) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="rounded-lg bg-[#F1F5F9] border border-[#CBD5E1] px-3 py-2 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-semibold text-[#64748B]">College Unique ID (Locked)</div>
+                  <div className="text-xs font-mono-num font-bold text-[#334155]">{save.rollNumber}</div>
+                </div>
+                <Lock className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+              </div>
+              <div className="rounded-lg bg-[#F1F5F9] border border-[#CBD5E1] px-3 py-2 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-semibold text-[#64748B]">Password (Locked)</div>
+                  <div className="text-xs font-mono-num font-bold text-[#334155]">••••••••</div>
+                </div>
+                <Lock className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+              </div>
+            </div>
+            <p className="text-[10.5px] text-[#64748B]">
+              আইডি ও পাসওয়ার্ড সুরক্ষিত—এগুলো এখান থেকে পরিবর্তন করা যাবে না।
+            </p>
+
+            {!editingProfile ? (
+              <div className="space-y-1 text-xs text-[#334155]">
+                <div><strong>Name:</strong> {save.playerName}</div>
+                {save.bio && <div><strong>Bio:</strong> {save.bio}</div>}
+                {save.hobby && <div><strong>Favorite / Hobby:</strong> {save.hobby}</div>}
+              </div>
+            ) : (
+              <div className="space-y-3 pt-2 border-t border-[#E2D8C3]">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-[#475569]">Display Name</span>
+                  <input
+                    type="text"
+                    value={draftName}
+                    maxLength={40}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    className="w-full min-h-[38px] px-3 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs font-bold text-[#14202E]"
+                  />
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-[#475569]">Gender</span>
+                    <select
+                      value={draftGender}
+                      onChange={(e) => {
+                        const g = e.target.value === 'female' ? 'female' : 'male';
+                        setDraftGender(g);
+                        const matching = AVATAR_PRESETS.find((a) => a.gender === g);
+                        if (matching) setDraftAvatarId(matching.id);
+                      }}
+                      className="w-full min-h-[38px] px-3 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs font-bold text-[#14202E]"
+                    >
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-[#475569]">Character Look</span>
+                    <select
+                      value={draftAvatarId}
+                      onChange={(e) => setDraftAvatarId(e.target.value)}
+                      className="w-full min-h-[38px] px-3 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs font-bold text-[#14202E]"
+                    >
+                      {AVATAR_PRESETS.filter((a) => a.gender === draftGender).map((a, idx) => (
+                        <option key={a.id} value={a.id}>
+                          Style {idx + 1} ({a.appearance.outfit.replace('_', ' ')})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-[#475569]">Short Bio / Teaching Motto</span>
+                  <input
+                    type="text"
+                    value={draftBio}
+                    maxLength={100}
+                    placeholder="যেমন: ভালোবাসা ও গল্পের মাধ্যমে শিশুদের শেখানো আমার স্বপ্ন"
+                    onChange={(e) => setDraftBio(e.target.value)}
+                    className="w-full min-h-[38px] px-3 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs text-[#14202E]"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-[#475569]">Favorite Subject / Hobby</span>
+                  <input
+                    type="text"
+                    value={draftHobby}
+                    maxLength={60}
+                    placeholder="যেমন: গান, ছবি আঁকা, বিজ্ঞান পরীক্ষা"
+                    onChange={(e) => setDraftHobby(e.target.value)}
+                    className="w-full min-h-[38px] px-3 rounded-lg bg-[#FAF7F0] border border-[#D6CEBC] text-xs text-[#14202E]"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleanName = draftName.trim() || save.playerName;
+                    sfx.correct();
+                    onUpdateProfile?.({
+                      playerName: cleanName,
+                      gender: draftGender,
+                      avatarId: draftAvatarId,
+                      bio: draftBio.trim(),
+                      hobby: draftHobby.trim(),
+                    });
+                    setEditingProfile(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Save Changes
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 10-Minute Session Class Punctuality */}

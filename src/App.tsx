@@ -30,6 +30,8 @@ import {
   Flower2,
   ClipboardList,
   Wind,
+  Sparkles,
+  Gift,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import {
@@ -125,6 +127,7 @@ import { SyllabusModal } from './components/SyllabusModal';
 import { AdminPortal } from './components/AdminPortal';
 import { CulturalFestModal, PTMModal } from './components/EventsAndPTMModals';
 import { PracticumModal, YogaBreathingModal } from './components/PracticumAndYogaModals';
+import { StoryAndEventsModal } from './components/StoryAndEventsModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
 import { OPTIONAL_COURSES_1411 } from './game/syllabusData';
 import { testFirestoreConnection } from './services/firebaseClient';
@@ -2439,6 +2442,22 @@ export default function App() {
               <Wind className="w-3.5 h-3.5 text-[#7DD3FC]" />
               Yoga Break
             </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'story_hub', initialTab: 'story' })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4C1D95]/95 border border-[#C4B5FD]/80 px-2.5 py-1 text-[11px] font-bold text-[#F5F3FF] cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
+              Story Mode
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'story_hub', initialTab: 'lucky' })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B45309]/95 border border-[#FDE68A]/80 px-2.5 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
+            >
+              <Gift className="w-3.5 h-3.5 text-[#FDE047]" />
+              Lucky Box
+            </button>
           </div>
         )}
         {modal.type === 'none' && save.currentRoomId === 'canteen' && (
@@ -2461,6 +2480,37 @@ export default function App() {
             Start External Viva & Diary
           </button>
         )}
+        {modal.type === 'none' &&
+          ['auditorium', 'science_lab', 'music_studio', 'sports_ground'].includes(save.currentRoomId) && (
+            <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setModal({ type: 'story_hub', initialTab: 'story' })}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#4C1D95]/95 border border-[#C4B5FD] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
+                Play Story Chapters
+              </button>
+              <button
+                type="button"
+                onClick={() => setModal({ type: 'story_hub', initialTab: 'events' })}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/95 border border-[#FDBA74] px-3 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
+              >
+                <Gift className="w-3.5 h-3.5 text-[#FDE047]" />
+                Campus Events
+              </button>
+              {save.currentRoomId === 'sports_ground' && (
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'yoga' })}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803D]/95 border border-[#86EFAC] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  <Wind className="w-3.5 h-3.5 text-[#BBF7D0]" />
+                  Morning Yoga
+                </button>
+              )}
+            </div>
+          )}
 
         {/* Live Admin Notice Banner inside Student Portal */}
         {modal.type === 'none' && latestActiveNotice && dismissedNoticeId !== latestActiveNotice.id && (
@@ -2915,6 +2965,18 @@ export default function App() {
           onSelectMethodSubjects={(methodSubjects) => {
             updateSave((p) => ({ ...p, methodSubjects }));
             showToast(`Method Subjects saved: ${methodSubjects[0]} & ${methodSubjects[1]}`);
+          }}
+          onUpdateProfile={(patch) => {
+            updateSave((p) => ({
+              ...p,
+              playerName: patch.playerName,
+              gender: patch.gender,
+              avatarId: patch.avatarId,
+              bio: patch.bio,
+              hobby: patch.hobby,
+            }));
+            spawnFloatingText('Profile Updated ✓', '#86EFAC');
+            showToast('তোমার প্রোফাইল সেভ হয়েছে (ID ও Password অপরিবর্তিত)।');
           }}
           onSetTimeOfDay={(timeOfDay) => {
             updateSave((p) => ({ ...p, timeOfDay }));
@@ -3399,6 +3461,73 @@ export default function App() {
             spawnFloatingText('+40% Stamina · +15% Conf', '#67E8F9');
             showToast('Yoga & Pranayama complete! EPC 4 updated.');
             setModal({ type: 'none' });
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'story_hub' && (
+        <StoryAndEventsModal
+          save={save}
+          initialTab={modal.initialTab || 'story'}
+          onCompleteStory={(ch) => {
+            updateSave((p) => {
+              const done = p.storyChaptersDone || [];
+              const firstTime = !done.includes(ch.id);
+              const xpGain = firstTime ? ch.xpReward : 25;
+              const crGain = firstTime ? ch.creditReward : 10;
+              const nextXp = p.xp + xpGain;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                credits: p.credits + crGain,
+                confidence: Math.min(100, p.confidence + (firstTime ? 10 : 2)),
+                storyChaptersDone: firstTime ? [...done, ch.id] : done,
+              };
+            });
+            spawnFloatingText(`+${ch.xpReward} XP · Story!`, '#FDE047');
+            showToast(`Story Chapter completed: ${ch.title}`);
+          }}
+          onCompleteEvent={(ev) => {
+            updateSave((p) => {
+              const done = p.randomEventsDone || [];
+              if (done.includes(ev.id)) return p;
+              const nextXp = p.xp + ev.xpReward;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                credits: p.credits + ev.creditReward,
+                stamina: Math.min(p.maxStamina, p.stamina + ev.staminaBoost),
+                randomEventsDone: [...done, ev.id],
+              };
+            });
+            spawnFloatingText(`+${ev.xpReward} XP · Event!`, '#FDBA74');
+            showToast(`Campus Event completed: ${ev.title}`);
+          }}
+          onOpenLuckyBox={(reward) => {
+            const todayKey = new Date().toISOString().slice(0, 10);
+            updateSave((p) => {
+              const nextXp = p.xp + reward.xp;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                credits: p.credits + reward.credits,
+                hintTokens: (p.hintTokens ?? 3) + reward.hints,
+                stamina: Math.min(p.maxStamina, p.stamina + reward.stamina),
+                luckyBoxOpenedKey: todayKey,
+              };
+            });
+            spawnFloatingText(`+${reward.xp} XP · Lucky Box!`, '#FDE047');
+            showToast(reward.labelBn);
           }}
           onClose={() => setModal({ type: 'none' })}
         />

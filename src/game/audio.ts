@@ -263,6 +263,8 @@ export function getNpcVoiceGender(npcIdOrName: string): VoiceGender {
     key.includes('asha_didi') ||
     key.includes('tania') ||
     key.includes('mousumi') ||
+    key.includes('sampa') ||
+    key.includes('madhumita') ||
     key.includes('aparna') ||
     key.includes('ms_banerjee') ||
     key.includes('mrs.') ||

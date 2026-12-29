@@ -20,7 +20,11 @@ export type FloorStyle =
   | 'art_terracotta'
   | 'canteen_check'
   | 'exam_parquet'
-  | 'village_earth';
+  | 'village_earth'
+  | 'science_lab'
+  | 'stage_velvet'
+  | 'music_marble'
+  | 'turf_sports';
 
 export type WeatherSeason = 'sunny' | 'monsoon';
 
@@ -287,6 +291,12 @@ export interface PlayerSave {
   epcDoneIds?: string[];
   actionResearchDoneIds?: string[];
   yogaSessionsCount?: number;
+  bio?: string;
+  hobby?: string;
+  storyChaptersDone?: string[];
+  randomEventsDone?: string[];
+  luckyBoxOpenedKey?: string;
+  discoveredRooms?: string[];
 }
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
@@ -320,6 +330,7 @@ export type ActiveModal =
   | { type: 'ptm' }
   | { type: 'practicum' }
   | { type: 'yoga' }
+  | { type: 'story_hub'; initialTab?: 'story' | 'events' | 'lucky' }
   | { type: 'quest_complete'; questTitle: BilingualText; xp: number; credits: number; score?: number; total?: number; badge?: BadgeDef; note?: StudyNoteDef; isExam?: boolean; examPassed?: boolean; needsRemedial?: boolean }
   | { type: 'graduation' };
 

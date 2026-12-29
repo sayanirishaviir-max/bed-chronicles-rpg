@@ -87,4 +87,48 @@ export const ROOM_AUDIO_LECTURES: Record<string, RoomAudioLecture> = {
       en: 'Welcome to the Psychology and Guidance Lab. Howard Gardner’s Multiple Intelligences remind us that learners shine across linguistic, logical, spatial, musical, and social strengths.',
     },
   },
+  science_lab: {
+    roomId: 'science_lab',
+    roomLabel: 'Science & TLM Lab',
+    title: 'Inquiry Learning & Low-Cost TLM',
+    facultyName: 'Prof. Partha Chakraborty',
+    voiceGender: 'male',
+    narration: {
+      bn: 'স্বাগতম সায়েন্স অ্যান্ড টিএলএম ল্যাবে। মুখস্থ নয়, হাতে-কলমে পরীক্ষার মাধ্যমেই বিজ্ঞান শেখা সবচেয়ে আনন্দদায়ক। চার্ট, মডেল ও কম খরচের স্থানীয় উপকরণ দিয়ে কীভাবে কার্যকর টিএলএম তৈরি করা যায়, তা এখানে অনুশীলন করো।',
+      en: 'Welcome to the Science and TLM Lab. Hands-on discovery builds real scientific thinking.',
+    },
+  },
+  auditorium: {
+    roomId: 'auditorium',
+    roomLabel: 'Seminar Auditorium',
+    title: 'Stage Presence, Debates & Public Speaking',
+    facultyName: 'Dr. Sampa Sengupta',
+    voiceGender: 'female',
+    narration: {
+      bn: 'স্বাগতম সেমিনার ও অডিটোরিয়াম হলে। একজন সফল শিক্ষকের সবচেয়ে বড় শক্তি হলো স্পষ্ট উচ্চারণ, আত্মবিশ্বাসী কণ্ঠস্বর ও মঞ্চভীতি জয় করার ক্ষমতা। এখানে বিতর্ক, সেমিনার ও গল্প বলার চর্চা করো।',
+      en: 'Welcome to the Seminar Auditorium. Build clear voice projection and stage confidence.',
+    },
+  },
+  music_studio: {
+    roomId: 'music_studio',
+    roomLabel: 'Music & Art Studio',
+    title: 'Rabindra Sangeet, Drama & EPC 2',
+    facultyName: 'Madhumita Ghosh',
+    voiceGender: 'female',
+    narration: {
+      bn: 'স্বাগতম মিউজিক, ড্রামা ও আর্ট স্টুডিওতে। গান, আলপনা, নাটক ও ছবির মাধ্যমে কঠিন পড়াশোনাকেও শিশুর কাছে মধুর করে তোলা যায়। ইপিসি দুই-এর সৃজনশীল কাজগুলো এখানে প্রাণবন্তভাবে অনুশীলন করো।',
+      en: 'Welcome to the Music and Art Studio. Bring EPC 2 creativity to life.',
+    },
+  },
+  sports_ground: {
+    roomId: 'sports_ground',
+    roomLabel: 'Sports & Yoga Ground',
+    title: 'Physical Education, Teamwork & EPC 4',
+    facultyName: 'Coach Biplab Das',
+    voiceGender: 'male',
+    narration: {
+      bn: 'স্বাগতম খেলার মাঠ ও যোগা প্রাঙ্গণে। সুস্থ দেহেই সুস্থ মন গড়ে ওঠে। খেলাধুলা, দলগত শৃঙ্খলা, অন্তর্ভুক্তিমূলক ক্রীড়া এবং প্রাণায়াম শিক্ষার্থীদের আত্মবিশ্বাস ও সহমর্মিতা বাড়ায়।',
+      en: 'Welcome to the Sports Ground and Yoga Lawn. Build fitness, teamwork, and inclusive play.',
+    },
+  },
 };

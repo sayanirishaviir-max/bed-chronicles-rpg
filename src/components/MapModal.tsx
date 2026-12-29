@@ -23,6 +23,10 @@ const ROOM_HINTS: Record<string, string> = {
   village: 'Health Outreach',
   micro_studio: 'Micro-Teaching Skills',
   ict_lab: 'EPC 3 · Digital Lab',
+  science_lab: 'NEW · Experiments & TLM',
+  auditorium: 'NEW · Stage & Story Mode',
+  music_studio: 'NEW · Song, Drama & EPC 2',
+  sports_ground: 'NEW · Sports & Yoga',
 };
 
 export function MapModal({
@@ -37,7 +41,7 @@ export function MapModal({
   onJumpToRoom,
   onClose,
 }: MapModalProps) {
-  const navigableRooms = ROOMS.filter((r) => !r.id.includes('corridor'));
+  const navigableRooms = ROOMS.filter((r) => !r.id.includes('corridor') && r.id !== 'south_promenade');
   const liveClassActive = bellPhase === 'class_active';
 
   return (
@@ -85,9 +89,9 @@ export function MapModal({
           </div>
 
           {/* Interactive Scaled Blueprint Floorplan */}
-          <div className="relative w-full aspect-[2560/1720] rounded-xl bg-[#2F4432] border border-[#B8A88D] overflow-hidden shadow-inner">
+          <div className="relative w-full aspect-[3160/2260] rounded-xl bg-[#2F4432] border border-[#B8A88D] overflow-hidden shadow-inner">
             {ROOMS.map((room) => {
-              const isCorridor = room.id.includes('corridor');
+              const isCorridor = room.id.includes('corridor') || room.id === 'south_promenade';
               const isCurrent = room.id === currentRoomId;
               const isQuest = activeQuest?.roomId === room.id;
               const isLiveClass = liveClassActive && room.id === 'room101';

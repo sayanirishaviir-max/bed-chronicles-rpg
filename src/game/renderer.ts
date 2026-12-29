@@ -239,6 +239,52 @@ function getFloorPattern(ctx: CanvasRenderingContext2D, style: RoomDef['floor'])
       }
       break;
     }
+    case 'science_lab': {
+      t.fillStyle = '#E0F2FE';
+      t.fillRect(0, 0, 96, 96);
+      t.strokeStyle = 'rgba(2, 132, 199, 0.16)';
+      t.lineWidth = 1;
+      for (let i = 0; i <= 96; i += 32) {
+        t.strokeRect(i, 0, 32, 32);
+        t.strokeRect(i, 32, 32, 32);
+        t.strokeRect(i, 64, 32, 32);
+      }
+      t.fillStyle = '#BAE6FD';
+      t.fillRect(32, 32, 32, 32);
+      break;
+    }
+    case 'stage_velvet': {
+      t.fillStyle = '#6D1D1D';
+      t.fillRect(0, 0, 96, 96);
+      t.fillStyle = '#7C2323';
+      t.fillRect(0, 0, 48, 48);
+      t.fillRect(48, 48, 48, 48);
+      t.fillStyle = 'rgba(253, 224, 71, 0.08)';
+      t.fillRect(0, 47, 96, 2);
+      break;
+    }
+    case 'music_marble': {
+      t.fillStyle = '#F3E8FF';
+      t.fillRect(0, 0, 96, 96);
+      t.fillStyle = '#E9D5FF';
+      t.fillRect(0, 0, 48, 48);
+      t.fillRect(48, 48, 48, 48);
+      t.strokeStyle = 'rgba(126, 34, 206, 0.14)';
+      t.beginPath();
+      t.moveTo(0, 24);
+      t.lineTo(96, 72);
+      t.stroke();
+      break;
+    }
+    case 'turf_sports': {
+      t.fillStyle = '#2F855A';
+      t.fillRect(0, 0, 96, 96);
+      t.fillStyle = '#276749';
+      t.fillRect(0, 0, 48, 96);
+      t.fillStyle = 'rgba(255,255,255,0.06)';
+      t.fillRect(0, 0, 96, 2);
+      break;
+    }
   }
 
   const pat = ctx.createPattern(tile, 'repeat');
@@ -1948,6 +1994,106 @@ export function renderCampusWorld(
       color: '#7C2D12',
       signPos: 'below',
     },
+    // South Annex Walkway exits (from Canteen, Inclusive, Exam Hall down to South Promenade)
+    {
+      roomId: 'south_promenade',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 560,
+      y: 1650,
+      span: 120,
+      labelEn: 'South Annex Gate',
+      subjectEn: 'Science Lab · Auditorium',
+      subjectBn: 'বিজ্ঞান ল্যাব ও অডিটোরিয়াম →',
+      badge: 'NEW',
+      color: '#0284C7',
+      signPos: 'above',
+    },
+    {
+      roomId: 'south_promenade',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 1210,
+      y: 1650,
+      span: 120,
+      labelEn: 'South Annex Gate',
+      subjectEn: 'Auditorium · Music Studio',
+      subjectBn: 'মঞ্চ, সংগীত ও খেলার মাঠ →',
+      badge: 'NEW',
+      color: '#991B1B',
+      signPos: 'above',
+    },
+    {
+      roomId: 'south_promenade',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 1720,
+      y: 1650,
+      span: 140,
+      labelEn: 'Sports & Stage Way',
+      subjectEn: 'Music · Sports · Yoga',
+      subjectBn: 'মিউজিক, স্পোর্টস ও যোগা →',
+      badge: 'NEW',
+      color: '#15803D',
+      signPos: 'above',
+    },
+    // Brand-New South Annex Rooms (4 gates)
+    {
+      roomId: 'science_lab',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 320,
+      y: 1776,
+      span: 120,
+      labelEn: 'Science & TLM Lab',
+      subjectEn: 'Experiments & Low-Cost TLM',
+      subjectBn: 'বিজ্ঞান ও টিএলএম ল্যাব',
+      badge: 'NEW',
+      color: '#0284C7',
+      signPos: 'below',
+    },
+    {
+      roomId: 'auditorium',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 1020,
+      y: 1776,
+      span: 160,
+      labelEn: 'Seminar Auditorium',
+      subjectEn: 'Stage, Debate & Stories',
+      subjectBn: 'অডিটোরিয়াম ও মঞ্চ স্টোরি',
+      badge: 'STAGE',
+      color: '#991B1B',
+      signPos: 'below',
+    },
+    {
+      roomId: 'music_studio',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 1740,
+      y: 1776,
+      span: 120,
+      labelEn: 'Music & Art Studio',
+      subjectEn: 'Song, Drama & Alpana (EPC 2)',
+      subjectBn: 'সংগীত, নাটক ও আর্ট স্টুডিও',
+      badge: 'EPC 2',
+      color: '#7E22CE',
+      signPos: 'below',
+    },
+    {
+      roomId: 'sports_ground',
+      orientation: 'horizontal',
+      enterDir: 'down',
+      x: 2510,
+      y: 1776,
+      span: 160,
+      labelEn: 'Sports & Yoga Ground',
+      subjectEn: 'PE, Play & Pranayama (EPC 4)',
+      subjectBn: 'খেলার মাঠ ও যোগা প্রাঙ্গণ',
+      badge: 'EPC 4',
+      color: '#15803D',
+      signPos: 'below',
+    },
   ];
 
   // Draw ground mats, wooden door jambs & animated directional chevrons UNDER characters
@@ -2210,8 +2356,19 @@ export function renderCampusWorld(
     item.draw();
   }
 
-  // 5. PROMINENT OVERHEAD ROOM TAGS (top wing, courtyard & village — avoiding overlap with bottom/side door signboards)
-  const DOOR_SIGN_REPLACES_TOP = new Set(['canteen', 'inclusive_room', 'exam_hall', 'psych_lab', 'micro_studio']);
+  // 5. PROMINENT OVERHEAD ROOM TAGS (top wing, courtyard & village — avoiding overlap with doorway signboards)
+  const DOOR_SIGN_REPLACES_TOP = new Set([
+    'canteen',
+    'inclusive_room',
+    'exam_hall',
+    'psych_lab',
+    'micro_studio',
+    'science_lab',
+    'auditorium',
+    'music_studio',
+    'sports_ground',
+    'south_promenade',
+  ]);
   for (const room of ROOMS) {
     if (room.id.includes('corridor') || DOOR_SIGN_REPLACES_TOP.has(room.id)) continue;
     const isCurrent = room.id === player.currentRoomId;
