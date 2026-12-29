@@ -25,11 +25,17 @@ export interface ClassFacultyDef {
   subject: BilingualText;
   gender: 'male' | 'female';
   portrait?: string;
+  appearanceSkin: string;
+  appearanceHair: string;
   appearanceTop: string;
   appearanceBottom: string;
   accent: string;
   outfit: 'saree' | 'shirt_pants' | 'sweater_shirt' | 'kurti_dupatta' | 'blazer';
   hairStyle: 'bun' | 'parted' | 'short' | 'bob';
+  hasGlasses?: boolean;
+  hasBeard?: boolean;
+  hasLanyard?: boolean;
+  propInHand?: 'chalk' | 'notebook' | 'teacup' | 'tablet' | 'briefcase';
   lecture: TeacherLectureInfo;
 }
 
@@ -86,11 +92,17 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     subject: { bn: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy', en: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy' },
     gender: 'female',
     portrait: GAME_ASSETS.portraitProfAparna,
+    appearanceSkin: '#D69E73',
+    appearanceHair: '#27272A',
     appearanceTop: '#F5EFE6',
     appearanceBottom: '#9A3412',
     accent: '#B45309',
     outfit: 'saree',
     hairStyle: 'bun',
+    hasGlasses: true,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'notebook',
     lecture: {
       courseCodes: '1.1.1 (Childhood & Growing Up) · 1.1.4 (Language Across Curriculum)',
       creditsAndMarks: '1.1.1: 4 Credits (100 Marks) · 1.1.4: 2 Credits (50 Marks)',
@@ -132,11 +144,17 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     role: { bn: 'Teacher in Charge (Foundation)', en: 'Teacher in Charge (Foundation)' },
     subject: { bn: '1.1.2 / 1.2.3 · Foundations & Learning', en: '1.1.2 / 1.2.3 · Foundations & Learning' },
     gender: 'male',
+    appearanceSkin: '#C9966E',
+    appearanceHair: '#1E293B',
     appearanceTop: '#1E3A5F',
     appearanceBottom: '#334155',
     accent: '#CBD5E1',
     outfit: 'sweater_shirt',
     hairStyle: 'parted',
+    hasGlasses: true,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'tablet',
     lecture: {
       courseCodes: '1.1.2 (Contemporary India & Ed.) · 1.2.3 (Learning & Teaching)',
       creditsAndMarks: 'Each Course: 4 Credits · 100 Marks (70 Written + 30 Internal)',
@@ -178,11 +196,17 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     role: { bn: 'Asst. Prof. (Mathematics)', en: 'Asst. Prof. (Mathematics)' },
     subject: { bn: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT', en: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT' },
     gender: 'male',
+    appearanceSkin: '#C48E66',
+    appearanceHair: '#18181B',
     appearanceTop: '#0369A1',
     appearanceBottom: '#1E293B',
     accent: '#E0F2FE',
     outfit: 'shirt_pants',
     hairStyle: 'short',
+    hasGlasses: false,
+    hasBeard: false,
+    hasLanyard: true,
+    propInHand: 'tablet',
     lecture: {
       courseCodes: '1.2.7A (Pedagogy Part I) · 1.4 EPC3 (Critical Understanding of ICT)',
       creditsAndMarks: '1.2.7A: 2 Credits (50 Marks) · EPC3: 2 Credits (50 Marks)',
@@ -224,11 +248,17 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     role: { bn: 'Asst. Prof. (Foundation)', en: 'Asst. Prof. (Foundation)' },
     subject: { bn: '1.4.6 / 1.4.10 · Inclusive Ed. & Society', en: '1.4.6 / 1.4.10 · Inclusive Ed. & Society' },
     gender: 'female',
+    appearanceSkin: '#D7A47C',
+    appearanceHair: '#1C1917',
     appearanceTop: '#ECFDF5',
     appearanceBottom: '#065F46',
     accent: '#059669',
     outfit: 'kurti_dupatta',
     hairStyle: 'bob',
+    hasGlasses: false,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'chalk',
     lecture: {
       courseCodes: '1.4.6 (Gender, School & Society) · 1.4.10 (Creating an Inclusive School)',
       creditsAndMarks: 'Each Course: 2 Credits · 50 Marks (35 Written + 15 Internal)',
@@ -270,11 +300,17 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     role: { bn: 'Asst. Prof. (History)', en: 'Asst. Prof. (History)' },
     subject: { bn: '1.2.9 / 1.3.7B · Assessment & History', en: '1.2.9 / 1.3.7B · Assessment & History' },
     gender: 'male',
+    appearanceSkin: '#C48D65',
+    appearanceHair: '#6B7280',
     appearanceTop: '#F8FAFC',
     appearanceBottom: '#1E293B',
     accent: '#7C2D12',
     outfit: 'blazer',
     hairStyle: 'parted',
+    hasGlasses: true,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'briefcase',
     lecture: {
       courseCodes: '1.2.9 (Assessment for Learning) · 1.3.7B (Pedagogy II & Internship)',
       creditsAndMarks: '1.2.9: 4 Credits (100 Marks) · 1.3.7B: 16 Credits (400 Marks)',
@@ -316,11 +352,17 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
     role: { bn: 'Librarian (Library Science)', en: 'Librarian (Library Science)' },
     subject: { bn: '1.1 EPC1 / 1.1.5 · Reading & Library Science', en: '1.1 EPC1 / 1.1.5 · Reading & Library Science' },
     gender: 'male',
+    appearanceSkin: '#C89268',
+    appearanceHair: '#1E293B',
     appearanceTop: '#0F766E',
     appearanceBottom: '#1E293B',
     accent: '#CCFBF1',
     outfit: 'shirt_pants',
     hairStyle: 'parted',
+    hasGlasses: true,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'notebook',
     lecture: {
       courseCodes: '1.1 EPC1 (Reading & Reflecting on Texts) · 1.1.5 (Disciplines & Subjects)',
       creditsAndMarks: 'Each Course: 2 Credits · 50 Marks',

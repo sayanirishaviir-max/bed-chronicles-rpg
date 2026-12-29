@@ -16,7 +16,13 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
-import { sfx, speakLecture, stopLectureSpeech, subscribeSpeechState } from '../game/audio';
+import {
+  getNpcVoiceGender,
+  sfx,
+  speakLecture,
+  stopLectureSpeech,
+  subscribeSpeechState,
+} from '../game/audio';
 import { CLASSMATE_PROFILES } from '../game/classmatesData';
 import { getQuestionById } from '../game/questions';
 import {
@@ -1042,17 +1048,34 @@ export function MonsoonVillageModal({
 export function ClassmateChatModal({
   peerId,
   language,
+  playerGender = 'male',
+  muted = false,
   onSelectReply,
   onClose,
 }: {
   peerId: string;
   language: Language;
+  playerGender?: 'male' | 'female';
+  muted?: boolean;
   onSelectReply: (peerName: string, xpGain: number, confidenceGain: number) => void;
   onClose: () => void;
 }) {
   const peer = CLASSMATE_PROFILES[peerId] || CLASSMATE_PROFILES.peer_aritra;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [speechTag, setSpeechTag] = useState('');
   const chosen = peer.options.find((o) => o.id === selectedId);
+  const peerGender = getNpcVoiceGender(peer.name);
+
+  useEffect(() => {
+    const unsub = subscribeSpeechState(setSpeechTag);
+    if (!muted) {
+      speakLecture(peer.greeting[language], `peer_greet_${peer.id}`, language, peerGender);
+    }
+    return () => {
+      unsub();
+      stopLectureSpeech();
+    };
+  }, [peer.id, peer.greeting, language, peerGender, muted]);
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/72 p-3 backdrop-blur-[2px]">
@@ -1067,13 +1090,44 @@ export function ClassmateChatModal({
               <p className="text-[11px] text-[#CBD5E1]">{peer.role}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (speechTag.startsWith('peer_')) {
+                  stopLectureSpeech();
+                } else if (!muted) {
+                  const text = chosen ? chosen.reply[language] : peer.greeting[language];
+                  speakLecture(text, `peer_replay_${peer.id}`, language, peerGender);
+                }
+              }}
+              className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-bold cursor-pointer ${
+                speechTag.startsWith('peer_')
+                  ? 'bg-[#9A3412] text-white'
+                  : 'bg-white/15 text-[#FAF7F0] hover:bg-white/25'
+              }`}
+            >
+              {speechTag.startsWith('peer_') ? (
+                <>
+                  <Square className="w-3 h-3" /> Stop
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5" /> Listen
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopLectureSpeech();
+                onClose();
+              }}
+              className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5 space-y-4">
@@ -1095,6 +1149,11 @@ export function ClassmateChatModal({
                     sfx.talk();
                     setSelectedId(opt.id);
                     onSelectReply(peer.name, opt.xpGain, opt.confidenceGain);
+                    if (!muted) {
+                      speakLecture(opt.label, `peer_player_${opt.id}`, 'en', playerGender, () => {
+                        speakLecture(opt.reply[language], `peer_reply_${opt.id}`, language, peerGender);
+                      });
+                    }
                   }}
                   className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#D6CEBC] hover:border-[#1E3A5F] hover:bg-[#EFF6FF] text-left text-xs sm:text-sm font-semibold text-[#1E3A5F] cursor-pointer flex items-center justify-between gap-2"
                 >
@@ -1113,7 +1172,10 @@ export function ClassmateChatModal({
               </div>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  stopLectureSpeech();
+                  onClose();
+                }}
                 className="w-full min-h-[44px] rounded-xl bg-[#1E3A5F] text-white text-xs sm:text-sm font-bold cursor-pointer"
               >
                 Continue Walking

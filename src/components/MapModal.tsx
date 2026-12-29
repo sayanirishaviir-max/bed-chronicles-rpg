@@ -1,4 +1,4 @@
-import { X, Navigation, CheckCircle2 } from 'lucide-react';
+import { X, Navigation, CheckCircle2, Radio, CloudRain, Sparkles } from 'lucide-react';
 import { ROOMS, WORLD_HEIGHT, WORLD_WIDTH } from '../game/campusData';
 import { Language, QuestDef, RoomDef } from '../game/types';
 
@@ -9,9 +9,21 @@ interface MapModalProps {
   playerY: number;
   activeQuest: QuestDef | null;
   completedRooms: Set<string>;
+  bellPhase?: string;
+  isMonsoon?: boolean;
   onJumpToRoom: (room: RoomDef) => void;
   onClose: () => void;
 }
+
+const ROOM_HINTS: Record<string, string> = {
+  canteen: 'Bandana Didi · 10 Items',
+  courtyard: 'Flag Song · Events · Yoga',
+  library: 'Mr. Gobinda Santra · Books',
+  exam_hall: 'External Viva & Exam',
+  village: 'Health Outreach',
+  micro_studio: 'Micro-Teaching Skills',
+  ict_lab: 'EPC 3 · Digital Lab',
+};
 
 export function MapModal({
   language,
@@ -20,10 +32,13 @@ export function MapModal({
   playerY,
   activeQuest,
   completedRooms,
+  bellPhase,
+  isMonsoon,
   onJumpToRoom,
   onClose,
 }: MapModalProps) {
   const navigableRooms = ROOMS.filter((r) => !r.id.includes('corridor'));
+  const liveClassActive = bellPhase === 'class_active';
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/72 p-3 sm:p-5 backdrop-blur-[2px]">
@@ -48,13 +63,35 @@ export function MapModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto scroll-parchment p-4 sm:p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto scroll-parchment p-4 sm:p-5 space-y-4">
+          {/* Compact Live Status Legend */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FEF3C7] border border-[#D97706]/60 px-2.5 py-1 text-[#92400E]">
+              <Sparkles className="w-3 h-3" /> Active Quest
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#DBEAFE] border border-[#2563EB]/60 px-2.5 py-1 text-[#1E3A8A]">
+              <span className="h-2 w-2 rounded-full bg-[#DC2626]" /> You Are Here
+            </span>
+            {liveClassActive && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#DCFCE7] border border-[#16A34A]/60 px-2.5 py-1 text-[#166534]">
+                <Radio className="w-3 h-3 animate-pulse" /> Live Class · Room 101
+              </span>
+            )}
+            {isMonsoon && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E0F2FE] border border-[#0284C7]/60 px-2.5 py-1 text-[#075985]">
+                <CloudRain className="w-3 h-3 animate-pulse" /> Monsoon Outreach · Village
+              </span>
+            )}
+          </div>
+
           {/* Interactive Scaled Blueprint Floorplan */}
           <div className="relative w-full aspect-[2560/1720] rounded-xl bg-[#2F4432] border border-[#B8A88D] overflow-hidden shadow-inner">
             {ROOMS.map((room) => {
               const isCorridor = room.id.includes('corridor');
               const isCurrent = room.id === currentRoomId;
               const isQuest = activeQuest?.roomId === room.id;
+              const isLiveClass = liveClassActive && room.id === 'room101';
+              const isMonsoonVillage = Boolean(isMonsoon) && room.id === 'village';
               const left = `${(room.x / WORLD_WIDTH) * 100}%`;
               const top = `${(room.y / WORLD_HEIGHT) * 100}%`;
               const width = `${(room.w / WORLD_WIDTH) * 100}%`;
@@ -77,13 +114,28 @@ export function MapModal({
                   onClick={() => onJumpToRoom(room)}
                   style={{ left, top, width, height }}
                   className={`absolute flex flex-col items-center justify-center p-1 text-center border transition-all cursor-pointer ${
-                    isQuest
-                      ? 'bg-[#FEF3C7] border-2 border-[#D97706] text-[#78350F] z-10'
-                      : isCurrent
-                        ? 'bg-[#DBEAFE] border-2 border-[#1D4ED8] text-[#1E3A8A]'
-                        : 'bg-[#FAF7F0] border-[#8C7B65] text-[#1E293B] hover:bg-[#FDE68A]/50'
+                    isLiveClass
+                      ? 'bg-[#DCFCE7] border-2 border-[#16A34A] text-[#14532D] z-10'
+                      : isMonsoonVillage
+                        ? 'bg-[#E0F2FE] border-2 border-[#0284C7] text-[#0C4A6E] z-10'
+                        : isQuest
+                          ? 'bg-[#FEF3C7] border-2 border-[#D97706] text-[#78350F] z-10'
+                          : isCurrent
+                            ? 'bg-[#DBEAFE] border-2 border-[#1D4ED8] text-[#1E3A8A]'
+                            : 'bg-[#FAF7F0] border-[#8C7B65] text-[#1E293B] hover:bg-[#FDE68A]/50'
                   }`}
                 >
+                  {(isLiveClass || isMonsoonVillage) && (
+                    <span
+                      className={`text-[7px] sm:text-[9px] font-bold uppercase px-1 rounded mb-0.5 animate-pulse ${
+                        isLiveClass
+                          ? 'bg-[#15803D] text-white'
+                          : 'bg-[#0369A1] text-white'
+                      }`}
+                    >
+                      {isLiveClass ? 'LIVE' : 'RAIN'}
+                    </span>
+                  )}
                   <span className="text-[8px] sm:text-[10px] font-mono-num font-bold opacity-75">
                     {room.semesterTag}
                   </span>
@@ -110,17 +162,24 @@ export function MapModal({
               const isQuest = activeQuest?.roomId === room.id;
               const isCurrent = room.id === currentRoomId;
               const done = completedRooms.has(room.id);
+              const isLiveClass = liveClassActive && room.id === 'room101';
+              const isMonsoonVillage = Boolean(isMonsoon) && room.id === 'village';
+              const hint = ROOM_HINTS[room.id];
               return (
                 <button
                   key={room.id}
                   type="button"
                   onClick={() => onJumpToRoom(room)}
-                  className={`flex items-center justify-between gap-2 min-h-[50px] px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                    isQuest
-                      ? 'bg-[#FEF3C7] border-[#D97706]'
-                      : isCurrent
-                        ? 'bg-[#EFF6FF] border-[#2563EB]'
-                        : 'bg-white border-[#D6CEBC] hover:border-[#1E3A5F]'
+                  className={`flex items-center justify-between gap-2 min-h-[54px] px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    isLiveClass
+                      ? 'bg-[#F0FDF4] border-[#16A34A]'
+                      : isMonsoonVillage
+                        ? 'bg-[#F0F9FF] border-[#0284C7]'
+                        : isQuest
+                          ? 'bg-[#FEF3C7] border-[#D97706]'
+                          : isCurrent
+                            ? 'bg-[#EFF6FF] border-[#2563EB]'
+                            : 'bg-white border-[#D6CEBC] hover:border-[#1E3A5F]'
                   }`}
                 >
                   <div className="min-w-0">
@@ -128,13 +187,18 @@ export function MapModal({
                       {room.shortTag[language]}
                       {done && <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />}
                     </div>
-                    <div className="text-[11px] text-[#64748B] font-mono-num">
+                    <div className="text-[11px] text-[#64748B] font-mono-num truncate">
                       {room.semesterTag}
-                      {isQuest
-                        ? language === 'bn'
-                          ? ' · চলমান অধ্যায়'
-                          : ' · Active Quest'
-                        : ''}
+                      {isLiveClass
+                        ? ' · LIVE CLASS'
+                        : isMonsoonVillage
+                          ? ' · MONSOON'
+                          : isQuest
+                            ? language === 'bn'
+                              ? ' · চলমান অধ্যায়'
+                              : ' · Active Quest'
+                            : ''}
+                      {hint ? ` · ${hint}` : ''}
                     </div>
                   </div>
                   <Navigation className="w-4 h-4 text-[#1E3A5F] shrink-0" />

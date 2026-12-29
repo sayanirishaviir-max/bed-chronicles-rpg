@@ -284,6 +284,9 @@ export interface PlayerSave {
   ptmDoneIds?: string[];
   alpanaDone?: boolean;
   vivaVoiceCount?: number;
+  epcDoneIds?: string[];
+  actionResearchDoneIds?: string[];
+  yogaSessionsCount?: number;
 }
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
@@ -315,6 +318,8 @@ export type ActiveModal =
   | { type: 'rewards_shop' }
   | { type: 'cultural_fest' }
   | { type: 'ptm' }
+  | { type: 'practicum' }
+  | { type: 'yoga' }
   | { type: 'quest_complete'; questTitle: BilingualText; xp: number; credits: number; score?: number; total?: number; badge?: BadgeDef; note?: StudyNoteDef; isExam?: boolean; examPassed?: boolean; needsRemedial?: boolean }
   | { type: 'graduation' };
 

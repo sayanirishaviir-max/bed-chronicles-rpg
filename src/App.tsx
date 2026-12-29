@@ -28,9 +28,12 @@ import {
   Mic,
   Users,
   Flower2,
+  ClipboardList,
+  Wind,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import {
+  getNpcVoiceGender,
   sfx,
   setAudioMuted,
   setRainAmbience,
@@ -74,6 +77,7 @@ import {
 import { buildQuests } from './game/storyData';
 import {
   ActiveModal,
+  DialogueLine,
   Direction,
   GameScreen,
   Gender,
@@ -120,6 +124,7 @@ import { SheetsExportModal } from './components/SheetsExportModal';
 import { SyllabusModal } from './components/SyllabusModal';
 import { AdminPortal } from './components/AdminPortal';
 import { CulturalFestModal, PTMModal } from './components/EventsAndPTMModals';
+import { PracticumModal, YogaBreathingModal } from './components/PracticumAndYogaModals';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
 import { OPTIONAL_COURSES_1411 } from './game/syllabusData';
 import { testFirestoreConnection } from './services/firebaseClient';
@@ -486,12 +491,17 @@ export default function App() {
           facing: 'down' as Direction,
           portrait: classTeacher.portrait,
           appearance: {
-            ...npc.appearance,
+            skin: classTeacher.appearanceSkin,
+            hair: classTeacher.appearanceHair,
             top: classTeacher.appearanceTop,
             bottom: classTeacher.appearanceBottom,
             accent: classTeacher.accent,
             outfit: classTeacher.outfit,
             hairStyle: classTeacher.hairStyle,
+            hasGlasses: classTeacher.hasGlasses,
+            hasBeard: classTeacher.hasBeard,
+            hasLanyard: classTeacher.hasLanyard,
+            propInHand: classTeacher.propInHand,
           },
         };
       }
@@ -505,12 +515,17 @@ export default function App() {
           role: assigned.role,
           portrait: assigned.portrait,
           appearance: {
-            ...npc.appearance,
+            skin: assigned.appearanceSkin,
+            hair: assigned.appearanceHair,
             top: assigned.appearanceTop,
             bottom: assigned.appearanceBottom,
             accent: assigned.accent,
             outfit: assigned.outfit,
             hairStyle: assigned.hairStyle,
+            hasGlasses: assigned.hasGlasses,
+            hasBeard: assigned.hasBeard,
+            hasLanyard: assigned.hasLanyard,
+            propInHand: assigned.propInHand,
           },
         };
       }
@@ -829,26 +844,57 @@ export default function App() {
         return;
       }
 
-      // Priority 1: Active Story Quest assigned to this NPC in their room
       const aq = activeQuestRef.current;
+
+      // Sync quest dialogue speaker names, roles, portraits & salutations to the LIVE rotated NPC
+      const syncQuestDialogue = (lines: DialogueLine[]) => {
+        const liveGender = getNpcVoiceGender(npc.name.en);
+        return lines.map((line) => {
+          if (line.speakerId === npc.id) {
+            return {
+              ...line,
+              speakerName: npc.name,
+              speakerRole: npc.role,
+              portrait: npc.portrait,
+            };
+          }
+          if (line.speakerId === 'player') {
+            const enFixed =
+              liveGender === 'female'
+                ? line.text.en.replace(/\bSir\b/g, 'Ma’am')
+                : line.text.en.replace(/\bMa[’']am\b/g, 'Sir');
+            const bnFixed =
+              liveGender === 'female'
+                ? line.text.bn.replace(/স্যার/g, 'ম্যাডাম')
+                : line.text.bn.replace(/ম্যাডাম/g, 'স্যার');
+            return {
+              ...line,
+              text: { bn: bnFixed, en: enFixed },
+            };
+          }
+          return line;
+        });
+      };
+
+      // Priority 1: Active Story Quest assigned to this NPC in their room
       if (aq && aq.npcId === npc.id && (aq.roomId === npc.roomId || (npc.id === 'prof_aparna' && simRef.current.roomId === aq.roomId))) {
         setModal({
           type: 'dialogue',
           questId: aq.id,
           npcId: npc.id,
-          lines: aq.dialogue,
+          lines: syncQuestDialogue(aq.dialogue),
           onFinishAction: aq.miniGame ? 'start_minigame' : 'start_quiz',
         });
         return;
       }
 
-      // Priority 2: Also allow interacting with Dr. Moumita Mitra inside Room 102 or Micro Studio if active quest is hers
+      // Priority 2: Also allow interacting with the Room 101/102/Micro Studio teacher if active quest is hers/his
       if (aq && aq.npcId === 'prof_aparna' && npc.id === 'prof_aparna') {
         setModal({
           type: 'dialogue',
           questId: aq.id,
           npcId: npc.id,
-          lines: aq.dialogue,
+          lines: syncQuestDialogue(aq.dialogue),
           onFinishAction: aq.miniGame ? 'start_minigame' : 'start_quiz',
         });
         return;
@@ -2379,6 +2425,22 @@ export default function App() {
               <Users className="w-3.5 h-3.5 text-[#BBF7D0]" />
               PTM Roleplay
             </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'practicum' })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#134E4A]/95 border border-[#99F6E4]/80 px-2.5 py-1 text-[11px] font-bold text-[#CCFBF1] cursor-pointer"
+            >
+              <ClipboardList className="w-3.5 h-3.5 text-[#5EEAD4]" />
+              EPC & Research
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'yoga' })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C4A6E]/95 border border-[#7DD3FC]/80 px-2.5 py-1 text-[11px] font-bold text-[#E0F2FE] cursor-pointer"
+            >
+              <Wind className="w-3.5 h-3.5 text-[#7DD3FC]" />
+              Yoga Break
+            </button>
           </div>
         )}
         {modal.type === 'none' && save.currentRoomId === 'canteen' && (
@@ -2515,6 +2577,8 @@ export default function App() {
         <DialogueModal
           lines={modal.lines}
           language={save.language}
+          playerGender={save.gender}
+          muted={save.muted}
           onFinish={() => {
             if (modal.onFinishAction === 'start_quiz' && modal.questId) {
               const q = quests.find((item) => item.id === modal.questId);
@@ -2788,6 +2852,8 @@ export default function App() {
           playerY={simRef.current.y}
           activeQuest={activeQuest}
           completedRooms={completedRooms}
+          bellPhase={save.bellPhase}
+          isMonsoon={(save.weatherSeason || 'sunny') === 'monsoon'}
           onJumpToRoom={handleJumpToRoom}
           onClose={() => setModal({ type: 'none' })}
         />
@@ -2992,6 +3058,8 @@ export default function App() {
         <ClassmateChatModal
           peerId={modal.peerId}
           language={save.language}
+          playerGender={save.gender}
+          muted={save.muted}
           onSelectReply={(peerName, xpGain, confidenceGain) => {
             updateSave((p) => {
               const nextXp = p.xp + xpGain;
@@ -3265,6 +3333,74 @@ export default function App() {
             });
             spawnFloatingText(`+${xp} XP · PTM`, '#86EFAC');
             showToast('Parent-Teacher Meeting completed with empathy!');
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'practicum' && (
+        <PracticumModal
+          save={save}
+          onCompleteEpc={(item) => {
+            updateSave((p) => {
+              const done = p.epcDoneIds || [];
+              if (done.includes(item.id)) return p;
+              const nextXp = p.xp + item.xpReward;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + item.creditReward,
+                epcDoneIds: [...done, item.id],
+              };
+            });
+            spawnFloatingText(`+${item.xpReward} XP · ${item.code}`, '#5EEAD4');
+            showToast(`${item.code} practicum completed! (+${item.xpReward} XP)`);
+          }}
+          onCompleteCase={(caseId, title, xp, credits) => {
+            updateSave((p) => {
+              const done = p.actionResearchDoneIds || [];
+              const firstTime = !done.includes(caseId);
+              const xpGain = firstTime ? xp : 25;
+              const crGain = firstTime ? credits : 10;
+              const nextXp = p.xp + xpGain;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + crGain,
+                confidence: Math.min(100, p.confidence + (firstTime ? 8 : 2)),
+                actionResearchDoneIds: firstTime ? [...done, caseId] : done,
+              };
+            });
+            spawnFloatingText(`+${xp} XP · Research`, '#6EE7B7');
+            showToast(`Action Research completed: ${title}`);
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'yoga' && (
+        <YogaBreathingModal
+          save={save}
+          onCompleteSession={() => {
+            updateSave((p) => {
+              const epcDone = p.epcDoneIds || [];
+              const nextEpc = epcDone.includes('epc4') ? epcDone : [...epcDone, 'epc4'];
+              const nextXp = p.xp + (epcDone.includes('epc4') ? 25 : 55);
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                stamina: Math.min(p.maxStamina, Math.round(p.stamina + p.maxStamina * 0.4)),
+                confidence: Math.min(100, p.confidence + 15),
+                epcDoneIds: nextEpc,
+                yogaSessionsCount: (p.yogaSessionsCount ?? 0) + 1,
+              };
+            });
+            spawnFloatingText('+40% Stamina · +15% Conf', '#67E8F9');
+            showToast('Yoga & Pranayama complete! EPC 4 updated.');
+            setModal({ type: 'none' });
           }}
           onClose={() => setModal({ type: 'none' })}
         />
