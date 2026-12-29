@@ -110,4 +110,12 @@ export const sfx = {
       playTone(1318.5, 0.32, 'sine', 0.03, offset + 0.01);
     });
   },
+  lateWarning() {
+    playTone(330, 0.16, 'triangle', 0.08, 0, 290);
+    playTone(260, 0.26, 'sawtooth', 0.045, 0.14, 220);
+  },
+  monsoonToggle() {
+    playTone(220, 0.35, 'sine', 0.06, 0, 140);
+    playTone(523.25, 0.22, 'triangle', 0.05, 0.1, 659.25);
+  },
 };

@@ -19,14 +19,19 @@ export function computeLevelFromXp(xp: number): number {
 
 export function createNewSave(
   playerName: string,
-  rollNumber: string,
+  collegeId: string,
   gender: Gender,
   language: Language,
-  avatarId?: string
+  avatarId?: string,
+  session = '2025-2027',
+  initialSemester: Semester = 1,
+  section = 'A'
 ): PlayerSave {
   return {
-    playerName: playerName.trim() || (gender === 'male' ? 'অনির্বাণ' : 'রিয়া'),
-    rollNumber: rollNumber.trim().toUpperCase() || 'BED-2026-001',
+    playerName: playerName.trim() || (gender === 'male' ? 'Student' : 'Student'),
+    rollNumber: collegeId.trim().toUpperCase(),
+    session,
+    section,
     gender,
     avatarId: avatarId || (gender === 'male' ? 'av_m1' : 'av_f1'),
     language,
@@ -63,7 +68,7 @@ export function createNewSave(
       flashcardsFlipped: 0,
       claimedIds: [],
     },
-    currentSemester: 1,
+    currentSemester: initialSemester,
     classesDoneInSem: 0,
     bellPhase: 'break',
     usedTeacherIdsInSem: [],
@@ -75,6 +80,9 @@ export function createNewSave(
     learningDesignsCount: 0,
     microSkillsDone: [],
     semExamScores: {},
+    weatherSeason: 'sunny',
+    lateCount: 0,
+    villageMissionsDone: [],
   };
 }
 
@@ -110,6 +118,11 @@ export function loadSave(): PlayerSave | null {
       learningDesignsCount: typeof parsed.learningDesignsCount === 'number' ? parsed.learningDesignsCount : 0,
       microSkillsDone: parsed.microSkillsDone || [],
       semExamScores: parsed.semExamScores || {},
+      session: parsed.session || '2025-2027',
+      section: parsed.section || 'A',
+      weatherSeason: parsed.weatherSeason || 'sunny',
+      lateCount: typeof parsed.lateCount === 'number' ? parsed.lateCount : 0,
+      villageMissionsDone: parsed.villageMissionsDone || [],
     };
   } catch {
     return null;
@@ -156,6 +169,8 @@ export function buildExportPayload(save: PlayerSave, quests: QuestDef[]): Export
 
   return {
     rollNumber: save.rollNumber,
+    session: save.session || '2025-2027',
+    semester: save.currentSemester || 1,
     studentName: save.playerName,
     gender: save.gender,
     level: save.level,
@@ -179,7 +194,9 @@ export function buildExportPayload(save: PlayerSave, quests: QuestDef[]): Export
 export function downloadCsvBackup(payload: ExportResultPayload): void {
   const headers = [
     'Timestamp',
-    'Roll Number',
+    'College Unique ID',
+    'Session',
+    'Semester',
     'Student Name',
     'Gender',
     'Level',
@@ -199,6 +216,8 @@ export function downloadCsvBackup(payload: ExportResultPayload): void {
   const row = [
     payload.timestamp,
     payload.rollNumber,
+    payload.session || '2025-2027',
+    payload.semester || 1,
     payload.studentName,
     payload.gender,
     payload.level,

@@ -401,7 +401,7 @@ export function AdminPortal({
 
   const handleExportCsv = () => {
     const headers = [
-      'Roll Number',
+      'College Unique ID',
       'Student Name',
       'Semester',
       'Classes Done',
@@ -1078,7 +1078,7 @@ export function AdminPortal({
                     type="text"
                     value={studentSearch}
                     onChange={(e) => setStudentSearch(e.target.value)}
-                    placeholder={language === 'bn' ? 'নাম বা রোল নম্বর...' : 'Filter by name or roll...'}
+                    placeholder="Search name or College ID (e.g. 12527001)..."
                     className="w-full min-h-[38px] pl-8 pr-3 rounded-lg bg-white border border-[#D6CEBC] text-xs"
                   />
                 </div>
@@ -1108,15 +1108,15 @@ export function AdminPortal({
                 <table className="w-full min-w-[680px] text-xs border-collapse">
                   <thead>
                     <tr className="bg-[#F5EFE6] border-b border-[#D6CEBC] text-left text-[#475569]">
-                      <th className="py-2.5 px-3 font-bold">{language === 'bn' ? 'রোল' : 'Roll'}</th>
-                      <th className="py-2.5 px-3 font-bold">{language === 'bn' ? 'শিক্ষার্থীর নাম' : 'Student'}</th>
+                      <th className="py-2.5 px-3 font-bold">College ID</th>
+                      <th className="py-2.5 px-3 font-bold">Student</th>
                       <th className="py-2.5 px-2.5 font-bold text-right">Sem</th>
-                      <th className="py-2.5 px-2.5 font-bold text-right">{language === 'bn' ? 'নম্বর / ২০০০' : 'Marks'}</th>
+                      <th className="py-2.5 px-2.5 font-bold text-right">Marks</th>
                       <th className="py-2.5 px-2.5 font-bold text-right">Cr /80</th>
                       <th className="py-2.5 px-2.5 font-bold text-right">Acc %</th>
                       <th className="py-2.5 px-2.5 font-bold text-right">LD /60</th>
                       <th className="py-2.5 px-2.5 font-bold text-right">MT /5</th>
-                      <th className="py-2.5 px-3 font-bold text-right">{language === 'bn' ? 'মুছুন' : 'Del'}</th>
+                      <th className="py-2.5 px-3 font-bold text-right">Del</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EFE9DC] tabular-nums">

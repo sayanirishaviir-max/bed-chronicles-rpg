@@ -8,6 +8,7 @@ import {
   QuestDef,
   RoomDef,
   TimeOfDay,
+  WeatherSeason,
 } from './types';
 import { ROOMS, WALLS, WORLD_HEIGHT, WORLD_WIDTH } from './campusData';
 import { getAvatarPreset } from './avatars';
@@ -223,6 +224,19 @@ function getFloorPattern(ctx: CanvasRenderingContext2D, style: RoomDef['floor'])
       t.fillStyle = '#D9B391';
       t.fillRect(0, 0, 48, 48);
       t.fillRect(48, 48, 48, 48);
+      break;
+    }
+    case 'village_earth': {
+      t.fillStyle = '#7C6245';
+      t.fillRect(0, 0, 96, 96);
+      t.fillStyle = '#6E563B';
+      t.fillRect(0, 0, 48, 48);
+      t.fillRect(48, 48, 48, 48);
+      // Soft wet monsoon soil flecks & moss tufts
+      for (let i = 0; i < 24; i++) {
+        t.fillStyle = i % 3 === 0 ? 'rgba(74, 124, 68, 0.25)' : 'rgba(54, 41, 26, 0.2)';
+        t.fillRect((i * 19) % 92, (i * 31) % 92, 4, 3);
+      }
       break;
     }
   }
@@ -915,6 +929,213 @@ function drawProp(ctx: CanvasRenderingContext2D, p: PropItem, time: number) {
       ctx.fill();
       break;
     }
+    case 'flagpole': {
+      const cx = p.x + p.w / 2;
+      const base = p.y + p.h - 4;
+      // Stepped white/terracotta college flag pedestal
+      ctx.fillStyle = '#E7E5E4';
+      drawRoundedRect(ctx, cx - 18, base - 14, 36, 14, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Silver mast
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, base - 12);
+      ctx.lineTo(cx, p.y - 36);
+      ctx.stroke();
+      // Waving saffron-white-green pennant
+      const wave = Math.sin(time * 4.2) * 3.5;
+      ctx.fillStyle = '#F97316';
+      ctx.fillRect(cx + 2, p.y - 34, 34, 7);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(cx + 2, p.y - 27 + wave * 0.2, 34, 7);
+      ctx.fillStyle = '#15803D';
+      ctx.fillRect(cx + 2, p.y - 20 + wave * 0.4, 34, 7);
+      ctx.strokeStyle = '#1E3A8A';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx + 19, p.y - 23.5 + wave * 0.2, 2.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.arc(cx, p.y - 38, 4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'bell_tower': {
+      const cx = p.x + p.w / 2;
+      const swing = Math.sin(time * 3.5) * 0.08;
+      // Timber/iron frame
+      ctx.fillStyle = '#451A03';
+      ctx.fillRect(p.x + 8, p.y + 8, 6, p.h - 10);
+      ctx.fillRect(p.x + p.w - 14, p.y + 8, 6, p.h - 10);
+      ctx.fillRect(p.x + 4, p.y + 4, p.w - 8, 8);
+      // Hanging brass bell
+      ctx.save();
+      ctx.translate(cx, p.y + 12);
+      ctx.rotate(swing);
+      ctx.fillStyle = '#D97706';
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(13, 22);
+      ctx.lineTo(-13, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#78350F';
+      ctx.beginPath();
+      ctx.arc(0, 24, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#FEF3C7';
+      ctx.font = '700 8px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BELL', cx, p.y + p.h + 4);
+      break;
+    }
+    case 'hut': {
+      // Cozy Bengal village mud & thatch cottage
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      drawRoundedRect(ctx, p.x + 10, p.y + 18, p.w, p.h - 8, 12);
+      ctx.fill();
+      // Mud walls
+      ctx.fillStyle = '#D6C2A3';
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x + 10, p.y + 42, p.w - 20, p.h - 46, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Warm doorway & window glow
+      ctx.fillStyle = '#451A03';
+      drawRoundedRect(ctx, p.x + p.w / 2 - 14, p.y + p.h - 42, 28, 38, 4);
+      ctx.fill();
+      ctx.fillStyle = '#FDE68A';
+      ctx.fillRect(p.x + 28, p.y + 62, 18, 16);
+      ctx.fillRect(p.x + p.w - 46, p.y + 62, 18, 16);
+      // Sloped straw thatch roof
+      ctx.fillStyle = '#92400E';
+      ctx.strokeStyle = '#451A03';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(p.x - 4, p.y + 52);
+      ctx.lineTo(p.x + p.w / 2, p.y + 4);
+      ctx.lineTo(p.x + p.w + 4, p.y + 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Roof highlight stripes
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.35)';
+      ctx.lineWidth = 2;
+      for (let i = 1; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(p.x + p.w / 2, p.y + 8);
+        ctx.lineTo(p.x + (p.w / 6) * i, p.y + 50);
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'puddle_stagnant': {
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.62)';
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, p.w / 2, p.h / 2, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Expanding raindrop ripples
+      for (let i = 0; i < 2; i++) {
+        const rr = 6 + ((time * 22 + i * 24) % (p.w * 0.42));
+        ctx.strokeStyle = `rgba(224, 242, 254, ${Math.max(0, 0.7 - rr / (p.w * 0.45))})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(cx + (i === 0 ? -12 : 14), cy + (i === 0 ? -4 : 5), rr, rr * 0.55, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Subtle Dengue warning badge
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.88)';
+      drawRoundedRect(ctx, cx - 28, cy - 10, 56, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#FEF2F2';
+      ctx.font = '700 9px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CLEAN!', cx, cy + 2.5);
+      break;
+    }
+    case 'mosquito_net_stall': {
+      ctx.fillStyle = '#0F766E';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#99F6E4';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      // White health cross & camp roof banner
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundedRect(ctx, p.x + 14, p.y + 12, p.w - 28, p.h - 24, 5);
+      ctx.fill();
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(p.x + p.w / 2 - 4, p.y + 19, 8, 24);
+      ctx.fillRect(p.x + p.w / 2 - 12, p.y + 27, 24, 8);
+      ctx.fillStyle = '#0F766E';
+      ctx.font = '700 9px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('HEALTH CAMP', p.x + p.w / 2, p.y + p.h - 14);
+      break;
+    }
+    case 'handpump': {
+      const cx = p.x + p.w / 2;
+      ctx.fillStyle = '#94A3B8';
+      ctx.beginPath();
+      ctx.arc(cx, p.y + p.h / 2 + 6, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0EA5E9';
+      ctx.beginPath();
+      ctx.arc(cx, p.y + p.h / 2 + 8, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1E3A8A';
+      ctx.fillRect(cx - 5, p.y + 8, 10, 26);
+      ctx.fillRect(cx + 2, p.y + 12, 16, 5);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '700 8px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SAFE H2O', cx, p.y + p.h + 4);
+      break;
+    }
+    case 'village_banner': {
+      ctx.fillStyle = '#7C2D12';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#FEF9C3';
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DENGUE & MALARIA CAMP', p.x + p.w / 2, p.y + 24);
+      break;
+    }
+    case 'drain_clean': {
+      ctx.fillStyle = '#334155';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(p.x + 6, p.y + 9, p.w - 12, 10);
+      ctx.fillStyle = '#E0F2FE';
+      ctx.font = '700 8px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CLEAN DRAIN', p.x + p.w / 2, p.y + 17);
+      break;
+    }
   }
 }
 
@@ -1315,11 +1536,14 @@ export function renderCampusWorld(
   effectiveTimeOfDay: Exclude<TimeOfDay, 'auto'> = 'morning',
   roamingPeers: RoamingPeer[] = [],
   dustPuffs: DustPuff[] = [],
-  floatingTexts: FloatingText[] = []
+  floatingTexts: FloatingText[] = [],
+  weatherSeason: WeatherSeason = 'sunny'
 ) {
-  // Deep heritage exterior framing backdrop matching time of day
-  ctx.fillStyle =
-    effectiveTimeOfDay === 'dusk'
+  const isMonsoon = weatherSeason === 'monsoon';
+  // Deep heritage exterior framing backdrop matching time of day & season
+  ctx.fillStyle = isMonsoon
+    ? '#17232E'
+    : effectiveTimeOfDay === 'dusk'
       ? '#161F28'
       : effectiveTimeOfDay === 'sunset'
         ? '#352A27'
@@ -1426,6 +1650,17 @@ export function renderCampusWorld(
       continue;
     }
 
+    if (w.kind === 'hedge') {
+      ctx.fillStyle = '#14532D';
+      drawRoundedRect(ctx, w.x, w.y - 4, w.w, w.h + 4, 6);
+      ctx.fill();
+      ctx.fillStyle = '#22C55E';
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(w.x + 2, w.y - 3, Math.max(4, w.w - 4), Math.max(4, w.h - 4));
+      ctx.globalAlpha = 1;
+      continue;
+    }
+
     // Terracotta heritage brick body
     ctx.fillStyle = w.kind === 'brick' ? '#7C3E2A' : '#574238';
     ctx.fillRect(w.x, w.y, w.w, w.h);
@@ -1435,6 +1670,21 @@ export function renderCampusWorld(
     ctx.fillRect(w.x, w.y - 6, w.w, 8);
     ctx.fillStyle = '#3E2723';
     ctx.fillRect(w.x, w.y + w.h - 2, w.w, 2);
+  }
+
+  // East Campus Gate welcome arches to Monsoon Village
+  for (const gy of [500, 1140]) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 118, 110, 0.28)';
+    ctx.fillRect(2472, gy, 34, 110);
+    ctx.fillStyle = '#0F766E';
+    drawRoundedRect(ctx, 2450, gy + 34, 78, 22, 6);
+    ctx.fill();
+    ctx.fillStyle = '#FEF9C3';
+    ctx.font = '700 9px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('VILLAGE ->', 2489, gy + 48);
+    ctx.restore();
   }
 
   // 4. DEPTH-SORTED PROPS + CHARACTERS (realistic painter's algorithm)
@@ -1454,7 +1704,7 @@ export function renderCampusWorld(
   const playerMoved = Math.hypot(player.vx, player.vy) > 5;
   renderQueue.push({
     y: player.y + 4,
-    draw: () =>
+    draw: () => {
       drawCharacter(
         ctx,
         player.x,
@@ -1467,12 +1717,35 @@ export function renderCampusWorld(
         '#D9A441',
         time,
         true
-      ),
+      );
+      // Monsoon umbrella when outdoors in rainy season!
+      const pRoom = ROOMS.find((r) => player.x >= r.x && player.x <= r.x + r.w && player.y >= r.y && player.y <= r.y + r.h);
+      if (isMonsoon && pRoom?.isOutdoor) {
+        ctx.save();
+        ctx.fillStyle = '#0EA5E9';
+        ctx.strokeStyle = '#E0F2FE';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y - 68, 28, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#F8FAFC';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y - 68);
+        ctx.lineTo(player.x, player.y - 36);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
   });
 
   // Footstep dust puffs underneath shoes
   for (const puff of dustPuffs) {
-    ctx.fillStyle = `rgba(218, 204, 178, ${puff.life * 0.48})`;
+    ctx.fillStyle = isMonsoon
+      ? `rgba(186, 230, 253, ${puff.life * 0.45})`
+      : `rgba(218, 204, 178, ${puff.life * 0.48})`;
     ctx.beginPath();
     ctx.arc(puff.x, puff.y, puff.r, 0, Math.PI * 2);
     ctx.fill();
@@ -1502,7 +1775,6 @@ export function renderCampusWorld(
   for (const npc of npcs) {
     const isQuestNpc = activeQuest?.npcId === npc.id && activeQuest?.roomId === npc.roomId;
     const isNearby = nearestNpc?.id === npc.id;
-    // Smoothly turn faculty toward player when close
     let npcFacing: Direction = npc.facing;
     if (isNearby) {
       const dx = player.x - npc.x;
@@ -1513,6 +1785,21 @@ export function renderCampusWorld(
     renderQueue.push({
       y: npc.y + 4,
       draw: () => {
+        // Subtle proximity auto-talk zone ring around each NPC table!
+        ctx.save();
+        ctx.strokeStyle = isNearby
+          ? 'rgba(56, 189, 248, 0.55)'
+          : isQuestNpc
+            ? 'rgba(245, 158, 11, 0.42)'
+            : 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = isNearby ? 2.5 : 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.ellipse(npc.x, npc.y + 4, 86, 54, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
         drawCharacter(
           ctx,
           npc.x,
@@ -1521,11 +1808,26 @@ export function renderCampusWorld(
           0,
           false,
           npc.appearance,
-          npc.name[language],
+          npc.name.en, // Strictly English character names!
           isQuestNpc ? '#F59E0B' : isNearby ? '#38BDF8' : undefined,
           time,
           false
         );
+
+        // Umbrella for outdoor NPCs during Monsoon
+        const nRoom = ROOMS.find((r) => r.id === npc.roomId);
+        if (isMonsoon && nRoom?.isOutdoor) {
+          ctx.save();
+          ctx.fillStyle = npc.id === 'asha_didi' ? '#0F766E' : '#334155';
+          ctx.strokeStyle = '#E0F2FE';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(npc.x, npc.y - 68, 25, Math.PI, 0, false);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Floating quest diamond beacon above active quest NPC
         if (isQuestNpc) {
@@ -1558,34 +1860,31 @@ export function renderCampusWorld(
     item.draw();
   }
 
-  // 5. PROMINENT OVERHEAD ROOM TAGS (Rendered clearly above furniture & walls!)
+  // 5. PROMINENT OVERHEAD ROOM TAGS (Strictly English tabs/signs!)
   for (const room of ROOMS) {
     if (room.id.includes('corridor')) continue;
     const isCurrent = room.id === player.currentRoomId;
     const isQuestRoom = activeQuest?.roomId === room.id;
     const isDone = completedRooms.has(room.id);
 
-    const tagText = room.shortTag[language];
+    const tagText = room.shortTag.en;
     const semTag = room.semesterTag;
 
     ctx.save();
-    ctx.font = '700 13px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
     const mainW = ctx.measureText(tagText).width;
     ctx.font = '700 10px "IBM Plex Mono", monospace';
     const semW = ctx.measureText(semTag).width + 12;
     const totalW = semW + mainW + 30;
     const tagH = 30;
 
-    // Anchor cleanly along upper architectural lintel of each room so nothing inside overlaps
     const tx = room.x + room.w / 2 - totalW / 2;
     const ty = room.y - 16;
 
-    // Subtle drop shadow
     ctx.fillStyle = 'rgba(10, 15, 22, 0.35)';
     drawRoundedRect(ctx, tx + 2, ty + 4, totalW, tagH, 8);
     ctx.fill();
 
-    // Sign plaque body
     ctx.fillStyle = isQuestRoom
       ? '#7C2D12'
       : isCurrent
@@ -1594,7 +1893,6 @@ export function renderCampusWorld(
     drawRoundedRect(ctx, tx, ty, totalW, tagH, 8);
     ctx.fill();
 
-    // Crisp brass/active border
     ctx.strokeStyle = isQuestRoom
       ? '#F59E0B'
       : isCurrent
@@ -1603,7 +1901,6 @@ export function renderCampusWorld(
     ctx.lineWidth = isQuestRoom || isCurrent ? 2 : 1.2;
     ctx.stroke();
 
-    // Left semester micro plate
     ctx.fillStyle = isQuestRoom ? '#F59E0B' : room.accentColor;
     drawRoundedRect(ctx, tx + 4, ty + 4, semW, tagH - 8, 5);
     ctx.fill();
@@ -1612,32 +1909,31 @@ export function renderCampusWorld(
     ctx.textAlign = 'center';
     ctx.fillText(semTag, tx + 4 + semW / 2, ty + 18.5);
 
-    // Room name
     ctx.fillStyle = '#FAF7F0';
-    ctx.font = '700 13px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(tagText + (isDone ? ' ✓' : ''), tx + semW + 14, ty + 19.5);
 
     ctx.restore();
   }
 
-  // 6. PROXIMITY INTERACTION PROMPT
+  // 6. AUTO-TALK PROXIMITY INDICATOR (No E required — talks automatically!)
   if (nearestNpc) {
-    const prompt = language === 'bn' ? 'ট্যাপ / E · কথা বলো' : 'Tap / E · Talk';
+    const prompt = language === 'bn' ? 'Talking...' : 'Auto-Talk';
     ctx.save();
-    ctx.font = '700 12px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 11px "IBM Plex Mono", sans-serif';
     const pw = ctx.measureText(prompt).width + 20;
     const px = nearestNpc.x - pw / 2;
     const py = nearestNpc.y - 108 + Math.sin(time * 5) * 2.5;
-    ctx.fillStyle = '#1E3A5F';
-    drawRoundedRect(ctx, px, py, pw, 26, 7);
+    ctx.fillStyle = '#0F766E';
+    drawRoundedRect(ctx, px, py, pw, 24, 7);
     ctx.fill();
-    ctx.strokeStyle = '#F59E0B';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#99F6E4';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.fillStyle = '#FEF3C7';
+    ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
-    ctx.fillText(prompt, nearestNpc.x, py + 17);
+    ctx.fillText(prompt, nearestNpc.x, py + 16);
     ctx.restore();
   }
 
@@ -1722,8 +2018,35 @@ export function renderCampusWorld(
 
   ctx.restore();
 
-  // 11. SCREEN-SPACE TIME-OF-DAY ATMOSPHERIC GRADE
-  if (effectiveTimeOfDay === 'sunset') {
+  // 11. SCREEN-SPACE TIME-OF-DAY & MONSOON RAIN ATMOSPHERE
+  if (isMonsoon) {
+    // Cool monsoon cloud tint
+    ctx.fillStyle = 'rgba(15, 38, 62, 0.24)';
+    ctx.fillRect(0, 0, viewportW, viewportH);
+
+    // Subtle distant lightning pulse once every ~9 seconds
+    const lightningCycle = time % 9.5;
+    if (lightningCycle > 9.1 && lightningCycle < 9.28) {
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.14)';
+      ctx.fillRect(0, 0, viewportW, viewportH);
+    }
+
+    // Slanted falling rain streaks
+    ctx.save();
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+    ctx.lineWidth = 1.3;
+    const dropCount = Math.min(120, Math.floor(viewportW / 9));
+    ctx.beginPath();
+    for (let i = 0; i < dropCount; i++) {
+      const seed = i * 97.3;
+      const rx = ((seed + time * -140) % viewportW + viewportW) % viewportW;
+      const ry = ((seed * 3.1 + time * 560) % viewportH + viewportH) % viewportH;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 7, ry + 22);
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (effectiveTimeOfDay === 'sunset') {
     ctx.fillStyle = 'rgba(217, 119, 6, 0.13)';
     ctx.fillRect(0, 0, viewportW, viewportH);
   } else if (effectiveTimeOfDay === 'dusk') {

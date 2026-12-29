@@ -9,6 +9,8 @@ import {
   HeartHandshake,
   ArrowRight,
   RefreshCw,
+  Clock,
+  CloudRain,
 } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
 import { sfx } from '../game/audio';
@@ -19,6 +21,9 @@ import {
   CLASSES_PER_SEMESTER,
   getRemedialQuestions,
   GOVT_SCHOOL_ACTIVITIES,
+  LATE_ENTRY_OPTIONS,
+  LateEntryOption,
+  MONSOON_VILLAGE_ACTIVITIES,
   OUTREACH_PROGRAMS,
 } from '../game/scheduleData';
 import { Language, QuestionDef, Semester } from '../game/types';
@@ -593,18 +598,148 @@ export function OutreachModal({
 }) {
   return (
     <ActivityHubModal
-      title={language === 'bn' ? 'কলেজ আউটরিচ ও সমাজসেবা কর্মসূচি' : 'College Outreach & Community Programs'}
-      subtitle={
-        language === 'bn'
-          ? 'কলেজে থাকাকালীন সাক্ষরতা, স্বাস্থ্য, বৃক্ষরোপণ ও ডিজিটাল ক্যাম্পে অংশ নাও'
-          : 'Participate in literacy, health, green campus, and digital outreach'
-      }
+      title="College Outreach Programs"
+      subtitle="কলেজে থাকাকালীন সাক্ষরতা, স্বাস্থ্য, বৃক্ষরোপণ ও ডিজিটাল ক্যাম্পে অংশ নাও"
       headerBg="bg-[#0F766E]"
       icon={<HeartHandshake className="w-5 h-5 text-[#CCFBF1] shrink-0" />}
       items={OUTREACH_PROGRAMS}
       doneIds={doneIds}
       language={language}
       onCompleteItem={onCompleteProgram}
+      onClose={onClose}
+    />
+  );
+}
+
+// ---------------- 5. LATE TO CLASS QUESTIONING MODAL ----------------
+export function LateEntryModal({
+  teacherId,
+  lateSeconds,
+  semester,
+  onResolve,
+}: {
+  teacherId: string;
+  lateSeconds: number;
+  semester: Semester;
+  onResolve: (opt: LateEntryOption) => void;
+}) {
+  const teacher = CLASS_FACULTY_POOL.find((f) => f.id === teacherId) || CLASS_FACULTY_POOL[0];
+  const [picked, setPicked] = useState<LateEntryOption | null>(null);
+  const lateMin = Math.floor(lateSeconds / 60);
+  const lateRemSec = lateSeconds % 60;
+  const lateLabelEn = lateMin > 0 ? `${lateMin}m ${lateRemSec}s` : `${lateRemSec}s`;
+  const lateLabelBn = lateMin > 0 ? `${lateMin} মিনিট ${lateRemSec} সেকেন্ড` : `${lateRemSec} সেকেন্ড`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B121B]/80 p-3 sm:p-5 backdrop-blur-[2px]">
+      <div className="w-full max-w-lg rounded-2xl bg-[#FAF7F0] text-[#1C242B] border-2 border-[#D97706] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 bg-[#92400E] text-[#FAF7F0]">
+          <div className="flex items-center gap-2.5">
+            <Clock className="w-5 h-5 text-[#FDE68A]" />
+            <div>
+              <div className="text-[11px] font-mono-num text-[#FDE68A]">
+                SEM {semester} · LATE ENTRY ({lateLabelEn} after bell)
+              </div>
+              <h3 className="font-display text-sm sm:text-base font-bold">
+                Why Are You Late?
+              </h3>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="flex items-center gap-3.5 rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+            {teacher.portrait ? (
+              <img
+                src={teacher.portrait}
+                alt={teacher.name.en}
+                referrerPolicy="no-referrer"
+                className="h-12 w-12 rounded-full object-cover object-top border-2 border-[#D9A441] shrink-0"
+              />
+            ) : (
+              <div className="h-12 w-12 rounded-full bg-[#1E3A5F] text-[#FDE68A] flex items-center justify-center font-display font-bold text-lg border-2 border-[#D9A441] shrink-0">
+                {teacher.name.en.split(' ').slice(-1)[0][0]}
+              </div>
+            )}
+            <div>
+              <div className="font-bold text-sm text-[#14202E]">{teacher.name.en}</div>
+              <div className="text-xs text-[#64748B]">{teacher.role.en}</div>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-3.5 text-sm leading-relaxed text-[#451A03]">
+            ক্লাসের ঘণ্টা বাজার {lateLabelBn} পর তুমি কক্ষে ঢুকেছ! {teacher.name.en} জিজ্ঞাসা করছেন: <strong>ক্লাসে আসতে দেরি হলো কেন?</strong>
+          </div>
+
+          {!picked ? (
+            <div className="space-y-2">
+              {LATE_ENTRY_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    if (opt.isHonestBest) sfx.correct();
+                    else sfx.lateWarning();
+                    setPicked(opt);
+                  }}
+                  className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-white border border-[#D6CEBC] hover:border-[#92400E] text-left text-xs sm:text-sm font-medium text-[#1C242B] cursor-pointer"
+                >
+                  {opt.label.en}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div
+                className={`rounded-xl border p-3.5 text-sm ${
+                  picked.isHonestBest
+                    ? 'bg-[#ECFDF5] border-[#059669] text-[#065F46]'
+                    : 'bg-[#FFF7ED] border-[#EA580C] text-[#9A3412]'
+                }`}
+              >
+                <div className="font-bold text-xs mb-1">
+                  {teacher.name.en} ({picked.confidenceDelta >= 0 ? `+${picked.confidenceDelta}` : picked.confidenceDelta} Confidence · +{picked.xpDelta} XP)
+                </div>
+                <p>{picked.teacherReply.bn}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onResolve(picked)}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold cursor-pointer"
+              >
+                Take Seat & Begin Class
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- 6. MONSOON VILLAGE DENGUE & MALARIA AWARENESS HUB ----------------
+export function MonsoonVillageModal({
+  language,
+  doneIds,
+  onCompleteMission,
+  onClose,
+}: {
+  language: Language;
+  doneIds: string[];
+  onCompleteMission: (item: ActivityScenarioDef) => void;
+  onClose: () => void;
+}) {
+  return (
+    <ActivityHubModal
+      title="Monsoon Village · Health Outreach"
+      subtitle="বর্ষাকালে পাশের গ্রামে গিয়ে জমে থাকা জল পরিষ্কার ও ডেঙ্গু-ম্যালেরিয়া সচেতনতা ছড়াও!"
+      headerBg="bg-[#0C4A6E]"
+      icon={<CloudRain className="w-5 h-5 text-[#7DD3FC] shrink-0" />}
+      items={MONSOON_VILLAGE_ACTIVITIES}
+      doneIds={doneIds}
+      language={language}
+      onCompleteItem={onCompleteMission}
       onClose={onClose}
     />
   );

@@ -227,10 +227,10 @@ export function SheetsExportModal({
             <FileSpreadsheet className="w-5 h-5 text-[#A7F3D0] shrink-0" />
             <div className="min-w-0">
               <h3 className="font-display text-base sm:text-lg font-bold truncate">
-                {lang === 'bn' ? 'Google Sheets-এ রেজাল্ট পাঠাও' : 'Export Results to Google Sheets'}
+                Google Sheets Result Export
               </h3>
               <p className="text-[11px] text-[#D1FAE5]">
-                {lang === 'bn' ? 'রোল নম্বর, সেমিস্টার অগ্রগতি ও গ্রেড সহ' : 'Includes Roll Number, Semester Progress & Grade'}
+                College Unique ID, Session, Semester ও Grade সহ রেজাল্ট পাঠাও
               </p>
             </div>
           </div>
@@ -244,12 +244,12 @@ export function SheetsExportModal({
         </div>
 
         <div className="flex-1 overflow-y-auto scroll-parchment p-4 sm:p-6 space-y-4">
-          {/* Student Roll Number & Transcript Preview */}
+          {/* Student College Unique ID & Transcript Preview */}
           <div className="rounded-xl bg-white border border-[#D6CEBC] p-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block">
                 <span className="block text-[11px] font-bold text-[#475569] mb-1">
-                  {lang === 'bn' ? 'রোল নম্বর' : 'Roll Number'}
+                  College Unique ID (e.g. 12527001)
                 </span>
                 <input
                   type="text"
@@ -305,8 +305,8 @@ export function SheetsExportModal({
             <div className="rounded-xl bg-[#F0FDF9] border border-[#99F6E4] p-4 sm:p-5 text-center space-y-3">
               <p className="text-sm font-semibold text-[#115E59]">
                 {lang === 'bn'
-                  ? 'Google Sheets-এ রোল নম্বরসহ রেজাল্ট পাঠাতে তোমার Google অ্যাকাউন্টে সাইন-ইন করো।'
-                  : 'Connect with Google to create a results spreadsheet or append your roll number row to an existing Google Sheet.'}
+                  ? 'Google Sheets-এ College Unique ID, Session ও Semester সহ রেজাল্ট পাঠাতে তোমার Google অ্যাকাউন্টে সাইন-ইন করো।'
+                  : 'Connect with Google to create a results spreadsheet or append your College Unique ID, Session, and Semester row to an existing Google Sheet.'}
               </p>
               <p className="text-xs text-[#0F766E]">
                 {lang === 'bn'

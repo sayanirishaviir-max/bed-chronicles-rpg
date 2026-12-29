@@ -1,7 +1,7 @@
 import { GAME_ASSETS } from './assets';
 import { NpcDef, RoomDef, WallRect } from './types';
 
-export const WORLD_WIDTH = 2560;
+export const WORLD_WIDTH = 3160;
 export const WORLD_HEIGHT = 1720;
 
 export const ROOMS: RoomDef[] = [
@@ -189,6 +189,8 @@ export const ROOMS: RoomDef[] = [
     isOutdoor: true,
     props: [
       { id: 'cy_saraswati', type: 'saraswati_statue', x: 755, y: 705, w: 140, h: 120, collidable: true },
+      { id: 'cy_flag', type: 'flagpole', x: 1465, y: 710, w: 48, h: 66, collidable: true },
+      { id: 'cy_bell', type: 'bell_tower', x: 1105, y: 690, w: 58, h: 52, collidable: true },
       { id: 'cy_palm', type: 'tree_palm', x: 1650, y: 715, w: 72, h: 72, collidable: true },
       { id: 'cy_fountain', type: 'fountain', x: 1190, y: 805, w: 120, h: 110, collidable: true },
       { id: 'cy_notice', type: 'noticeboard', x: 960, y: 690, w: 120, h: 36, collidable: true },
@@ -196,6 +198,8 @@ export const ROOMS: RoomDef[] = [
       { id: 'cy_bench2', type: 'bench', x: 1580, y: 970, w: 130, h: 34, collidable: true },
       { id: 'cy_pl1', type: 'planter', x: 1045, y: 1010, w: 46, h: 46, collidable: true },
       { id: 'cy_pl2', type: 'planter', x: 1410, y: 1010, w: 46, h: 46, collidable: true },
+      { id: 'cy_pl3', type: 'planter', x: 645, y: 720, w: 40, h: 40, collidable: true },
+      { id: 'cy_pl4', type: 'planter', x: 1795, y: 960, w: 40, h: 40, collidable: true },
     ],
   },
   {
@@ -315,16 +319,52 @@ export const ROOMS: RoomDef[] = [
       { id: 'ex_pl2', type: 'planter', x: 2405, y: 1580, w: 42, h: 42, collidable: true },
     ],
   },
+  // ================= EAST MONSOON OUTREACH VILLAGE =================
+  {
+    id: 'village',
+    code: 'VLG',
+    name: { bn: 'Outreach Village · Monsoon Health Camp', en: 'Outreach Village · Monsoon Health Camp' },
+    shortTag: { bn: 'Monsoon Village', en: 'Monsoon Village' },
+    semesterTag: 'RAIN',
+    x: 2500,
+    y: 440,
+    w: 580,
+    h: 860,
+    floor: 'village_earth',
+    accentColor: '#0F766E',
+    spawnX: 2630,
+    spawnY: 880,
+    isOutdoor: true,
+    props: [
+      { id: 'vl_banner', type: 'village_banner', x: 2545, y: 470, w: 220, h: 40, collidable: false },
+      { id: 'vl_hut1', type: 'hut', x: 2860, y: 515, w: 165, h: 120, collidable: true },
+      { id: 'vl_hut2', type: 'hut', x: 2860, y: 1040, w: 165, h: 120, collidable: true },
+      { id: 'vl_stall', type: 'mosquito_net_stall', x: 2610, y: 760, w: 145, h: 74, collidable: true },
+      { id: 'vl_pump', type: 'handpump', x: 2920, y: 790, w: 56, h: 56, collidable: true },
+      { id: 'vl_puddle1', type: 'puddle_stagnant', x: 2770, y: 650, w: 92, h: 54, collidable: false },
+      { id: 'vl_puddle2', type: 'puddle_stagnant', x: 2740, y: 950, w: 102, h: 58, collidable: false },
+      { id: 'vl_drain', type: 'drain_clean', x: 2540, y: 930, w: 118, h: 28, collidable: false },
+      { id: 'vl_tree1', type: 'tree_palm', x: 2975, y: 650, w: 72, h: 72, collidable: true },
+      { id: 'vl_tree2', type: 'tree_palm', x: 2530, y: 1150, w: 72, h: 72, collidable: true },
+    ],
+  },
 ];
 
 // Thick architectural walls with generous doorways (120-160px wide) so mobile movement is silky smooth
 const T = 18;
 export const WALLS: WallRect[] = [
-  // Outer Campus Perimeter
+  // Outer Campus Perimeter (East wall opens at corridors for Monsoon Village gate!)
   { x: 60, y: 52, w: 2440, h: T, kind: 'brick' },
   { x: 60, y: 1650, w: 2440, h: T, kind: 'brick' },
   { x: 60, y: 52, w: T, h: 1616, kind: 'brick' },
-  { x: 2480, y: 52, w: T, h: 1616, kind: 'brick' },
+  // East wall segments leaving open gates at y: 495..625 and y: 1135..1245
+  { x: 2480, y: 52, w: T, h: 443, kind: 'brick' },
+  { x: 2480, y: 625, w: T, h: 510, kind: 'brick' },
+  { x: 2480, y: 1245, w: T, h: 423, kind: 'brick' },
+  // Village soft bamboo/hedge boundary
+  { x: 2498, y: 426, w: 596, h: 16, kind: 'hedge' },
+  { x: 2498, y: 1296, w: 596, h: 16, kind: 'hedge' },
+  { x: 3078, y: 426, w: 18, h: 886, kind: 'hedge' },
 
   // Vertical Dividers — Top Wing (y: 70..480)
   { x: 540, y: 70, w: 20, h: 410, kind: 'interior' },
@@ -390,8 +430,8 @@ export const WALLS: WallRect[] = [
 export const NPCS: NpcDef[] = [
   {
     id: 'principal_sen',
-    name: { bn: 'অধ্যক্ষ ড. গৌতম দাস', en: 'Principal Dr. Goutam Das' },
-    role: { bn: 'অধ্যক্ষ', en: 'College Principal' },
+    name: { bn: 'Principal Dr. Goutam Das', en: 'Principal Dr. Goutam Das' },
+    role: { bn: 'College Principal', en: 'College Principal' },
     roomId: 'principal',
     x: 310,
     y: 162,
@@ -411,13 +451,13 @@ export const NPCS: NpcDef[] = [
     },
     idleLines: [
       { bn: 'শৃঙ্খলা ও সহানুভূতি—এই দুই গুণই একজন প্রকৃত শিক্ষকের অলংকার।', en: 'Discipline and empathy are the twin hallmarks of a true teacher.' },
-      { bn: 'সব কক্ষ ঘুরে পড়ো, প্রয়োজনে ক্যান্টিনে এক কাপ চা খেয়ে এসো!', en: 'Explore every room, and recharge with chai at the canteen when tired!' },
+      { bn: 'সব কক্ষ ঘুরে পড়ো, বর্ষাকালে পূর্ব দিকের গ্রামে গিয়ে ডেঙ্গু-ম্যালেরিয়া সচেতনতায় সাহায্য করো!', en: 'Explore every room, and during monsoon visit the East Village to help prevent dengue & malaria!' },
     ],
   },
   {
     id: 'prof_aparna',
-    name: { bn: 'ড. মৌমিতা মিত্র', en: 'Dr. Moumita Mitra' },
-    role: { bn: 'সহকারী অধ্যাপিকা (বাংলা)', en: 'Asst. Prof. (Bengali)' },
+    name: { bn: 'Dr. Moumita Mitra', en: 'Dr. Moumita Mitra' },
+    role: { bn: 'Asst. Prof. (Bengali)', en: 'Asst. Prof. (Bengali)' },
     roomId: 'room101',
     x: 810,
     y: 192,
@@ -440,8 +480,8 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'dr_bose',
-    name: { bn: 'মলয় কান্তি আচার্য', en: 'Mr. Malay Kanti Acharya' },
-    role: { bn: 'টিচার-ইন-চার্জ (ফাউন্ডেশন)', en: 'Teacher in Charge (Foundation)' },
+    name: { bn: 'Mr. Malay Kanti Acharya', en: 'Mr. Malay Kanti Acharya' },
+    role: { bn: 'Teacher in Charge (Foundation)', en: 'Teacher in Charge (Foundation)' },
     roomId: 'psych_lab',
     x: 420,
     y: 825,
@@ -463,8 +503,8 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'mrs_dutta',
-    name: { bn: 'গোবিন্দ সাঁতরা', en: 'Mr. Gobinda Santra' },
-    role: { bn: 'গ্রন্থাগারিক (Library Science)', en: 'Librarian (Library Science)' },
+    name: { bn: 'Mr. Gobinda Santra', en: 'Mr. Gobinda Santra' },
+    role: { bn: 'Librarian (Library Science)', en: 'Librarian (Library Science)' },
     roomId: 'library',
     x: 1340,
     y: 185,
@@ -487,8 +527,8 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'mr_roy',
-    name: { bn: 'দীপক কুমার মান্না', en: 'Mr. Dipak Kumar Manna' },
-    role: { bn: 'সহকারী অধ্যাপক (গণিত ও ICT)', en: 'Asst. Prof. (Mathematics & ICT)' },
+    name: { bn: 'Mr. Dipak Kumar Manna', en: 'Mr. Dipak Kumar Manna' },
+    role: { bn: 'Asst. Prof. (Mathematics & ICT)', en: 'Asst. Prof. (Mathematics & ICT)' },
     roomId: 'ict_lab',
     x: 2275,
     y: 150,
@@ -510,8 +550,8 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'ms_banerjee',
-    name: { bn: 'সোনালী পাল', en: 'Mrs. Sonali Paul' },
-    role: { bn: 'সহকারী অধ্যাপিকা (ফাউন্ডেশন)', en: 'Asst. Prof. (Foundation)' },
+    name: { bn: 'Mrs. Sonali Paul', en: 'Mrs. Sonali Paul' },
+    role: { bn: 'Asst. Prof. (Foundation)', en: 'Asst. Prof. (Foundation)' },
     roomId: 'inclusive_room',
     x: 1110,
     y: 1535,
@@ -532,8 +572,8 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'chai_dada',
-    name: { bn: 'ক্যান্টিন দা', en: 'Raju Da (Canteen)' },
-    role: { bn: 'ক্যান্টিন ও চা কর্নার', en: 'Chai & Refreshments' },
+    name: { bn: 'Raju Da (Canteen)', en: 'Raju Da (Canteen)' },
+    role: { bn: 'Chai & Refreshments', en: 'Chai & Refreshments' },
     roomId: 'canteen',
     x: 285,
     y: 1515,
@@ -555,8 +595,8 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'peer_sourav',
-    name: { bn: 'সৌরভ (সহপাঠী)', en: 'Sourav (Classmate)' },
-    role: { bn: 'বি.এড. সহপাঠী · রেজাল্ট ডেস্ক', en: 'Peer & Results Desk' },
+    name: { bn: 'Sourav (Classmate)', en: 'Sourav (Classmate)' },
+    role: { bn: 'Peer & Results Desk', en: 'Peer & Results Desk' },
     roomId: 'courtyard',
     x: 1030,
     y: 780,
@@ -575,13 +615,13 @@ export const NPCS: NpcDef[] = [
       propInHand: 'notebook',
     },
     idleLines: [
-      { bn: 'আমার সাথে কথা বলে তোমার রোল নম্বর ও ফলাফল Google Sheets-এ পাঠাতে পারো!', en: 'Talk to me anytime to sync your roll number & results to Google Sheets!' },
+      { bn: 'আমার সাথে কথা বলে তোমার College Unique ID ও ফলাফল Google Sheets-এ পাঠাতে পারো!', en: 'Talk to me anytime to sync your College Unique ID & results to Google Sheets!' },
     ],
   },
   {
     id: 'exam_controller',
-    name: { bn: 'দেবব্রত বৈষ্ণব', en: 'Mr. Debabrata Baishnab' },
-    role: { bn: 'সহকারী অধ্যাপক (ইতিহাস · পরীক্ষা হল)', en: 'Asst. Prof. (History · Exam Hall)' },
+    name: { bn: 'Mr. Debabrata Baishnab', en: 'Mr. Debabrata Baishnab' },
+    role: { bn: 'Asst. Prof. (History · Exam Hall)', en: 'Asst. Prof. (History · Exam Hall)' },
     roomId: 'exam_hall',
     x: 1990,
     y: 1495,
@@ -599,6 +639,79 @@ export const NPCS: NpcDef[] = [
     },
     idleLines: [
       { bn: 'মনোযোগ দিয়ে প্রতিটি প্রশ্ন পড়ো—তুমি অবশ্যই পারবে!', en: 'Read every question calmly—you are ready for this!' },
+    ],
+  },
+  // ========== MONSOON VILLAGE OUTREACH NPCs ==========
+  {
+    id: 'asha_didi',
+    name: { bn: 'Mrs. Kabita Das', en: 'Mrs. Kabita Das' },
+    role: { bn: 'ASHA Health Worker', en: 'ASHA Health Worker' },
+    roomId: 'village',
+    x: 2685,
+    y: 855,
+    facing: 'down',
+    stationAction: 'village_dengue_camp',
+    appearance: {
+      skin: '#CE956A',
+      hair: '#1C1917',
+      hairStyle: 'bun',
+      top: '#E0F2FE',
+      bottom: '#0284C7',
+      accent: '#0369A1',
+      outfit: 'saree',
+      hasLanyard: true,
+      propInHand: 'notebook',
+    },
+    idleLines: [
+      { bn: 'বর্ষায় জমে থাকা জলে এডিস মশা জন্মায়—এসো গ্রামবাসীদের ডেঙ্গু ও ম্যালেরিয়া প্রতিরোধ শেখাই!', en: 'Stagnant rain water breeds Aedes mosquitoes—let us teach villagers dengue & malaria prevention!' },
+    ],
+  },
+  {
+    id: 'village_head',
+    name: { bn: 'Mr. Haripada Mondal', en: 'Mr. Haripada Mondal' },
+    role: { bn: 'Village Elder', en: 'Village Elder' },
+    roomId: 'village',
+    x: 2890,
+    y: 660,
+    facing: 'down',
+    stationAction: 'village_dengue_camp',
+    appearance: {
+      skin: '#B97E56',
+      hair: '#D1D5DB',
+      hairStyle: 'silver',
+      top: '#FAF7F0',
+      bottom: '#78350F',
+      accent: '#D97706',
+      outfit: 'shirt_pants',
+      hasBeard: true,
+      propInHand: 'notebook',
+    },
+    idleLines: [
+      { bn: 'বৃষ্টিতে তোমরা ছাত্ররা আমাদের গ্রামে সাহায্য করতে এসেছ—এটা দেখে খুব ভালো লাগল!', en: 'Seeing you college students visit our village in the monsoon to help brings great hope!' },
+    ],
+  },
+  {
+    id: 'village_youth',
+    name: { bn: 'Subhajit Roy', en: 'Subhajit Roy' },
+    role: { bn: 'Village Volunteer', en: 'Village Volunteer' },
+    roomId: 'village',
+    x: 2895,
+    y: 950,
+    facing: 'up',
+    stationAction: 'village_dengue_camp',
+    appearance: {
+      skin: '#C89268',
+      hair: '#1E293B',
+      hairStyle: 'short',
+      top: '#15803D',
+      bottom: '#334155',
+      accent: '#86EFAC',
+      outfit: 'shirt_pants',
+      hasBackpack: true,
+      propInHand: 'tablet',
+    },
+    idleLines: [
+      { bn: 'নর্দমা পরিষ্কার ও মশারি বিতরণের কাজে হাত লাগালে ডেঙ্গু-ম্যালেরিয়া অনেকটাই কমবে!', en: 'Cleaning drains and distributing mosquito nets sharply reduces dengue and malaria!' },
     ],
   },
 ];

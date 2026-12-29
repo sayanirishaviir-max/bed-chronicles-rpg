@@ -19,7 +19,10 @@ export type FloorStyle =
   | 'ict_grid'
   | 'art_terracotta'
   | 'canteen_check'
-  | 'exam_parquet';
+  | 'exam_parquet'
+  | 'village_earth';
+
+export type WeatherSeason = 'sunny' | 'monsoon';
 
 export interface PropItem {
   id: string;
@@ -50,7 +53,15 @@ export interface PropItem {
     | 'trophy_case'
     | 'wheelchair_table'
     | 'server_rack'
-    | 'wall_chart';
+    | 'wall_chart'
+    | 'flagpole'
+    | 'bell_tower'
+    | 'hut'
+    | 'puddle_stagnant'
+    | 'mosquito_net_stall'
+    | 'handpump'
+    | 'village_banner'
+    | 'drain_clean';
   x: number;
   y: number;
   w: number;
@@ -113,7 +124,7 @@ export interface NpcDef {
   portrait?: string;
   appearance: CharacterAppearance;
   idleLines: BilingualText[];
-  stationAction?: 'canteen_chai' | 'library_practice' | 'notebook_review' | 'sheets_desk';
+  stationAction?: 'canteen_chai' | 'library_practice' | 'notebook_review' | 'sheets_desk' | 'village_dengue_camp';
 }
 
 export interface DialogueLine {
@@ -248,6 +259,14 @@ export interface PlayerSave {
   learningDesignsCount?: number;
   microSkillsDone?: string[];
   semExamScores?: Record<number, { score: number; total: number }>;
+  // Authorized Student Metadata, Monsoon Season & Village Dengue/Malaria Outreach
+  session?: string;
+  section?: string;
+  weatherSeason?: WeatherSeason;
+  onTimeCount?: number;
+  lateCount?: number;
+  missedClassesCount?: number;
+  villageMissionsDone?: string[];
 }
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
@@ -258,6 +277,8 @@ export type ActiveModal =
   | { type: 'quiz'; questId?: string; isSemesterCycleExam?: boolean; title: BilingualText; questionIds: string[]; isExam?: boolean; isPractice?: boolean; semester?: Semester }
   | { type: 'minigame'; gameType: MiniGameType; questId?: string }
   | { type: 'class_session'; semester: Semester; classNumber: number; teacherId: string; questionIds: string[] }
+  | { type: 'late_entry'; teacherId: string; lateSeconds: number; semester: Semester }
+  | { type: 'monsoon_village' }
   | { type: 'remedial'; semester: Semester; attemptIndex: number }
   | { type: 'govt_school' }
   | { type: 'outreach' }
@@ -272,7 +293,9 @@ export type ActiveModal =
   | { type: 'graduation' };
 
 export interface ExportResultPayload {
-  rollNumber: string;
+  rollNumber: string; // Stores College Unique ID (e.g., 12527001)
+  session?: string;
+  semester?: number;
   studentName: string;
   gender: Gender;
   level: number;

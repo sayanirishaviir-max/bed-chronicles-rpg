@@ -2,7 +2,9 @@ import { ExportResultPayload } from '../game/types';
 
 export const RESULT_HEADERS = [
   'Timestamp',
-  'Roll Number',
+  'College Unique ID',
+  'Session',
+  'Semester',
   'Student Name',
   'Gender',
   'Level',
@@ -172,8 +174,10 @@ export async function appendStudentResult(
   const row = [
     payload.timestamp,
     payload.rollNumber,
+    payload.session || '2025-2027',
+    payload.semester || 1,
     payload.studentName,
-    payload.gender === 'male' ? 'Male (ছাত্র)' : 'Female (ছাত্রী)',
+    payload.gender === 'male' ? 'Male' : 'Female',
     payload.level,
     payload.xp,
     payload.totalCorrect,
@@ -188,7 +192,7 @@ export async function appendStudentResult(
     payload.badgesCount,
     payload.bestStreak,
   ];
-  const range = `'${sheetTitle.replace(/'/g, "''")}'!A:Q`;
+  const range = `'${sheetTitle.replace(/'/g, "''")}'!A:S`;
   const res = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     {

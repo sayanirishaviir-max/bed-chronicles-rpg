@@ -515,10 +515,10 @@ export function SyllabusModal({
                       : 'TWO-YEAR B.ED. PROGRAMME (WBUTTEPA)'}
                   </p>
                   <h4 className="font-display text-lg sm:text-xl font-bold mt-0.5">
-                    {save.playerName} · <span className="font-mono-num text-[#93C5FD]">{save.rollNumber}</span>
+                    {save.playerName} · <span className="font-mono-num text-[#93C5FD]">ID: {save.rollNumber}</span>
                   </h4>
-                  <p className="text-xs text-[#CBD5E1] mt-1">
-                    {lang === 'bn' ? 'ঐচ্ছিক বিষয় (1.4.11):' : 'Optional (1.4.11):'} {selectedOpt.name[lang]}
+                  <p className="text-xs text-[#CBD5E1] mt-1 font-mono-num">
+                    Session {save.session || '2025-2027'} · Sem {save.currentSemester || 1} · Optional: {selectedOpt.name.en}
                   </p>
                 </div>
                 <div className="text-right tabular-nums">

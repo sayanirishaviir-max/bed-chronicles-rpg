@@ -19,9 +19,12 @@ import {
   ScrollText,
   Megaphone,
   X,
+  CloudRain,
+  Sun,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import { sfx, setAudioMuted } from './game/audio';
+import { AuthorizedStudentRecord, isAuthorizedStudentId } from './game/authorizedStudents';
 import {
   getRoomAt,
   getRoomById,
@@ -79,6 +82,8 @@ import {
 import {
   ClassSessionModal,
   GovtSchoolModal,
+  LateEntryModal,
+  MonsoonVillageModal,
   OutreachModal,
   RemedialClassModal,
 } from './components/CampusLifeModals';
@@ -104,6 +109,8 @@ import {
   BREAK_GAME_SECONDS,
   BREAK_REAL_SECONDS,
   CLASS_FACULTY_POOL,
+  CLASS_MISSED_WINDOW_SEC,
+  CLASS_ON_TIME_WINDOW_SEC,
   CLASSES_PER_SEMESTER,
   EXAM_PASS_RATIO,
   getClassQuestions,
@@ -112,7 +119,8 @@ import {
 } from './game/scheduleData';
 
 const PLAYER_SPEED = 240;
-const INTERACT_DIST = 92;
+const INTERACT_DIST = 98;
+const LEAVE_RESET_DIST = 128;
 
 interface PatrolPeer extends RoamingPeer {
   minX: number;
@@ -286,11 +294,24 @@ export default function App() {
 
   const [screen, setScreen] = useState<GameScreen>('TITLE');
   const [prefLang, setPrefLang] = useState<Language>('bn');
-  const [save, setSave] = useState<PlayerSave | null>(() => loadSave());
+  const [save, setSave] = useState<PlayerSave | null>(() => {
+    const existing = loadSave();
+    if (existing && !isAuthorizedStudentId(existing.rollNumber)) {
+      return null;
+    }
+    return existing;
+  });
   const [modal, setModal] = useState<ActiveModal>({ type: 'none' });
   const [toast, setToast] = useState<string | null>(null);
   const [nearestNpcId, setNearestNpcId] = useState<string | null>(null);
   const [breakGameSec, setBreakGameSec] = useState<number>(BREAK_GAME_SECONDS);
+  const [classElapsedSec, setClassElapsedSec] = useState<number>(0);
+  const [pendingVerifiedStudent, setPendingVerifiedStudent] = useState<AuthorizedStudentRecord | null>(null);
+  const autoTalkBlockedRef = useRef<Set<string>>(new Set());
+  const autoTalkCooldownUntilRef = useRef<number>(0);
+  const classBellStartedAtRef = useRef<number>(0);
+  const lateCheckedForPeriodRef = useRef<boolean>(false);
+  const onTimeAwardedForPeriodRef = useRef<boolean>(false);
 
   useEffect(() => {
     void testFirestoreConnection();
@@ -485,24 +506,74 @@ export default function App() {
 
   const handleContinue = () => {
     if (!save) return;
+    if (!isAuthorizedStudentId(save.rollNumber)) {
+      showToast('শুধুমাত্র অনুমোদিত কলেজের শিক্ষার্থীরা খেলতে পারবে। অনুগ্রহ করে লগ-ইন করো।');
+      setScreen('TITLE');
+      return;
+    }
     sfx.click();
     syncSimToSave(save);
+    if (save.bellPhase === 'class_active' && classBellStartedAtRef.current === 0) {
+      classBellStartedAtRef.current = Date.now();
+      setClassElapsedSec(0);
+    }
     setScreen('PLAYING');
   };
 
-  const handleStartNewConfirm = (name: string, rollNumber: string, gender: Gender, avatarId: string) => {
+  const handleFrontPageLogin = (student: AuthorizedStudentRecord) => {
+    if (save && save.rollNumber === student.id) {
+      sfx.click();
+      syncSimToSave(save);
+      if (save.bellPhase === 'class_active' && classBellStartedAtRef.current === 0) {
+        classBellStartedAtRef.current = Date.now();
+        setClassElapsedSec(0);
+      }
+      setPendingVerifiedStudent(null);
+      setScreen('PLAYING');
+      return;
+    }
+    sfx.click();
+    setPendingVerifiedStudent(student);
+    setScreen('CHARACTER_SELECT');
+  };
+
+  const handleStartNewConfirm = (
+    name: string,
+    collegeId: string,
+    gender: Gender,
+    avatarId: string,
+    session: string,
+    semester: Semester,
+    section: string
+  ) => {
     sfx.questComplete();
-    const fresh = createNewSave(name, rollNumber, gender, prefLang, avatarId);
+    const fresh = createNewSave(name, collegeId, gender, prefLang, avatarId, session, semester, section);
     persistSave(fresh);
     setSave(fresh);
     syncSimToSave(fresh);
+    setPendingVerifiedStudent(null);
+    setBreakGameSec(BREAK_GAME_SECONDS);
+    classBellStartedAtRef.current = 0;
+    setClassElapsedSec(0);
+    lateCheckedForPeriodRef.current = false;
+    onTimeAwardedForPeriodRef.current = false;
     setModal({ type: 'none' });
+    autoTalkBlockedRef.current.clear();
     setScreen('PLAYING');
-    showToast(
-      prefLang === 'bn'
-        ? 'প্রথম অধ্যায়: অধ্যক্ষের কক্ষে ড. গৌতম দাসের সাথে দেখা করো!'
-        : "Chapter 1: Visit Principal Dr. Goutam Das in his chamber!"
-    );
+    showToast(`স্বাগতম ${name}! প্রথম ১০ মিনিটের ক্লাসের কাউন্টডাউন শুরু হয়েছে।`);
+  };
+
+  const toggleWeatherSeason = () => {
+    const cur = saveRef.current;
+    if (!cur) return;
+    const nextSeason = (cur.weatherSeason || 'sunny') === 'monsoon' ? 'sunny' : 'monsoon';
+    sfx.monsoonToggle();
+    updateSave((p) => ({ ...p, weatherSeason: nextSeason }));
+    if (nextSeason === 'monsoon') {
+      showToast('বর্ষাকাল শুরু! পূর্ব দিকের গেট দিয়ে গ্রামে গিয়ে ডেঙ্গু ও ম্যালেরিয়া সচেতনতায় সাহায্য করো।');
+    } else {
+      showToast('রৌদ্রোজ্জ্বল আবহাওয়া ফিরে এসেছে! ক্যাম্পাসের ক্লাসে মনোযোগ দাও।');
+    }
   };
 
   const toggleLanguage = () => {
@@ -595,7 +666,7 @@ export default function App() {
         return;
       }
 
-      // Priority 3: Helpful Campus Station Actions
+      // Priority 3: Helpful Campus & Village Station Actions
       if (npc.stationAction === 'canteen_chai') {
         setModal({ type: 'canteen' });
         return;
@@ -606,6 +677,10 @@ export default function App() {
       }
       if (npc.stationAction === 'library_practice') {
         setModal({ type: 'notebook' });
+        return;
+      }
+      if (npc.stationAction === 'village_dengue_camp') {
+        setModal({ type: 'monsoon_village' });
         return;
       }
 
@@ -785,9 +860,10 @@ export default function App() {
         }
       }
 
-      // Detect room changes & track visited rooms for Daily Goals
+      // Detect room changes, track visited rooms & check Late-to-Class entry!
       const room = getRoomAt(sim.x, sim.y);
       if (room.id !== sim.roomId) {
+        const prevRoom = sim.roomId;
         sim.roomId = room.id;
         if (!room.id.includes('corridor')) {
           sfx.roomEnter();
@@ -805,6 +881,44 @@ export default function App() {
             dailyGoals: { ...dg, roomsVisited: visited },
           };
         });
+        // Entering Room 101 during an active 10-minute scheduled class -> On-Time bonus vs Late questioning!
+        if (
+          room.id === 'room101' &&
+          prevRoom !== 'room101' &&
+          curSave?.bellPhase === 'class_active' &&
+          modalRef.current.type === 'none'
+        ) {
+          const elapsedSec =
+            classBellStartedAtRef.current > 0
+              ? Math.floor((Date.now() - classBellStartedAtRef.current) / 1000)
+              : 0;
+          if (elapsedSec > CLASS_ON_TIME_WINDOW_SEC && !lateCheckedForPeriodRef.current) {
+            lateCheckedForPeriodRef.current = true;
+            sfx.lateWarning();
+            const sem = (curSave.currentSemester || 1) as Semester;
+            const teacherId = curSave.currentClassTeacherId || CLASS_FACULTY_POOL[0].id;
+            setModal({
+              type: 'late_entry',
+              teacherId,
+              lateSeconds: elapsedSec,
+              semester: sem,
+            });
+          } else if (elapsedSec <= CLASS_ON_TIME_WINDOW_SEC && !onTimeAwardedForPeriodRef.current) {
+            onTimeAwardedForPeriodRef.current = true;
+            sfx.correct();
+            updateSave((p) => {
+              const nextXp = p.xp + 15;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                onTimeCount: (p.onTimeCount || 0) + 1,
+              };
+            });
+            spawnFloatingText('+15 XP · On Time', '#86EFAC');
+            showToast('সময়মতো ক্লাসে এসেছ! (+15 Punctuality XP)');
+          }
+        }
       }
 
       // Smooth camera tracking clamped neatly to world bounds
@@ -875,11 +989,14 @@ export default function App() {
         if (tapMarkerRef.current.life <= 0) tapMarkerRef.current = null;
       }
 
-      // Check nearest NPC proximity
+      // Check nearest NPC proximity & AUTO-TALK near their table!
       let foundNpc: NpcDef | null = null;
       let bestDist = INTERACT_DIST;
       for (const npc of liveNpcsRef.current) {
         const d = Math.hypot(npc.x - sim.x, npc.y - sim.y);
+        if (d > LEAVE_RESET_DIST && autoTalkBlockedRef.current.has(npc.id)) {
+          autoTalkBlockedRef.current.delete(npc.id);
+        }
         if (d < bestDist) {
           bestDist = d;
           foundNpc = npc;
@@ -891,7 +1008,19 @@ export default function App() {
         setNearestNpcId(nextNearId);
       }
 
-      // Render Campus World with dynamic lighting, roaming peers, dust puffs & floating texts
+      // Automatic dialogue trigger when walking near an NPC's table (no E press needed!)
+      if (
+        foundNpc &&
+        !isPaused &&
+        Date.now() > autoTalkCooldownUntilRef.current &&
+        !autoTalkBlockedRef.current.has(foundNpc.id)
+      ) {
+        autoTalkBlockedRef.current.add(foundNpc.id);
+        autoTalkCooldownUntilRef.current = Date.now() + 900;
+        interactWithNpc(foundNpc);
+      }
+
+      // Render Campus World with dynamic lighting, roaming peers, dust puffs, floating texts & monsoon rain
       const effectiveTimeOfDay = resolveTimeOfDay(
         curSave?.timeOfDay,
         activeQuestRef.current?.semester ?? (curSave && curSave.semExamsPassed.length === 4 ? 4 : 1)
@@ -927,7 +1056,8 @@ export default function App() {
         effectiveTimeOfDay,
         roamingPeersRef.current,
         dustPuffsRef.current,
-        floatingTextsRef.current
+        floatingTextsRef.current,
+        curSave?.weatherSeason || 'sunny'
       );
 
       rafId = requestAnimationFrame(tick);
@@ -1144,6 +1274,10 @@ export default function App() {
     if (cur.bellPhase === 'exam_ready' || cur.bellPhase === 'remedial_required') return;
     if ((cur.classesDoneInSem || 0) >= activeClassesPerSem) return;
     sfx.bell();
+    classBellStartedAtRef.current = Date.now();
+    setClassElapsedSec(0);
+    lateCheckedForPeriodRef.current = false;
+    onTimeAwardedForPeriodRef.current = false;
     const used = cur.usedTeacherIdsInSem || [];
     const nextTeacher = pickNextClassTeacher(used, cur.classesDoneInSem || 0);
     updateSave((p) => ({
@@ -1152,32 +1286,70 @@ export default function App() {
       currentClassTeacherId: nextTeacher.id,
     }));
     showToast(
-      cur.language === 'bn'
-        ? `ক্লাসের ঘণ্টা বেজেছে! কক্ষ ১০১-এ ক্লাস নিচ্ছেন ${nextTeacher.name.bn}`
-        : `Class Bell! ${nextTeacher.name.en} is teaching in Room 101!`
+      `ক্লাসের ঘণ্টা বেজেছে! ৯০ সেকেন্ডের মধ্যে Room 101-এ যাও (${nextTeacher.name.en}), নাহলে Late হবে!`
     );
   }, [updateSave, showToast, activeClassesPerSem]);
 
-  // 10-minute college break countdown (configurable live from Admin Portal!)
+  // Real 10-minute session countdown between classes (from when the game opens!)
   useEffect(() => {
     if (portalMode !== 'student' || screen !== 'PLAYING' || !save) return;
-    if (modal.type !== 'none') return;
     if ((save.bellPhase || 'break') !== 'break') return;
     if ((save.classesDoneInSem || 0) >= activeClassesPerSem) return;
 
-    const gameSecPerTick = BREAK_GAME_SECONDS / activeBreakRealSec;
+    const effectiveIntervalSec = Math.max(
+      60,
+      liveSettings.breakRealSeconds && liveSettings.breakRealSeconds >= 60
+        ? liveSettings.breakRealSeconds
+        : BREAK_REAL_SECONDS
+    );
     const id = window.setInterval(() => {
       setBreakGameSec((prev) => {
-        const next = Math.max(0, prev - gameSecPerTick);
+        const next = Math.max(0, prev - 1);
         if (next === 0) {
           window.setTimeout(() => triggerClassBell(), 0);
-          return BREAK_GAME_SECONDS;
+          return effectiveIntervalSec;
         }
         return next;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [portalMode, screen, modal.type, save?.bellPhase, save?.classesDoneInSem, activeClassesPerSem, activeBreakRealSec, triggerClassBell]);
+  }, [portalMode, screen, save?.bellPhase, save?.classesDoneInSem, activeClassesPerSem, liveSettings.breakRealSeconds, triggerClassBell]);
+
+  // Track active class On-Time (0..90s), Late (90..240s), and Missed (>240s) windows!
+  useEffect(() => {
+    if (portalMode !== 'student' || screen !== 'PLAYING' || !save) return;
+    if (save.bellPhase !== 'class_active') return;
+    if (classBellStartedAtRef.current === 0) {
+      classBellStartedAtRef.current = Date.now();
+    }
+    const id = window.setInterval(() => {
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - classBellStartedAtRef.current) / 1000));
+      setClassElapsedSec(elapsedSec);
+
+      // If student is already in a class or late modal, pause auto-miss penalty
+      if (modalRef.current.type === 'class_session' || modalRef.current.type === 'late_entry') {
+        return;
+      }
+
+      if (elapsedSec >= CLASS_MISSED_WINDOW_SEC) {
+        sfx.lateWarning();
+        classBellStartedAtRef.current = 0;
+        setClassElapsedSec(0);
+        setBreakGameSec(BREAK_GAME_SECONDS);
+        updateSave((p) => ({
+          ...p,
+          bellPhase: 'break',
+          currentClassTeacherId: undefined,
+          missedClassesCount: (p.missedClassesCount || 0) + 1,
+          confidence: Math.max(20, p.confidence - 5),
+        }));
+        showToast(
+          'এই ১০ মিনিটের ক্লাসে সময়ে যোগ না দেওয়ায় এটি Missed হিসেবে নথিভুক্ত হয়েছে! (-5 Confidence) পরের ক্লাস ১০ মিনিট পর।'
+        );
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [portalMode, screen, save?.bellPhase, updateSave, showToast]);
 
   const handleOpenActiveClass = () => {
     if (!save) return;
@@ -1196,6 +1368,36 @@ export default function App() {
       y: r101?.spawnY ?? p.y,
       currentRoomId: 'room101',
     }));
+    const elapsedSec =
+      classBellStartedAtRef.current > 0
+        ? Math.floor((Date.now() - classBellStartedAtRef.current) / 1000)
+        : 0;
+    if (elapsedSec > CLASS_ON_TIME_WINDOW_SEC && !lateCheckedForPeriodRef.current) {
+      lateCheckedForPeriodRef.current = true;
+      sfx.lateWarning();
+      setModal({
+        type: 'late_entry',
+        teacherId,
+        lateSeconds: elapsedSec,
+        semester: sem,
+      });
+      return;
+    }
+    if (elapsedSec <= CLASS_ON_TIME_WINDOW_SEC && !onTimeAwardedForPeriodRef.current) {
+      onTimeAwardedForPeriodRef.current = true;
+      sfx.correct();
+      updateSave((p) => {
+        const nextXp = p.xp + 15;
+        return {
+          ...p,
+          xp: nextXp,
+          level: computeLevelFromXp(nextXp),
+          onTimeCount: (p.onTimeCount || 0) + 1,
+        };
+      });
+      spawnFloatingText('+15 XP · On Time', '#86EFAC');
+      showToast('সময়মতো ক্লাসে এসেছ! (+15 Punctuality XP)');
+    }
     setModal({
       type: 'class_session',
       semester: sem,
@@ -1228,6 +1430,10 @@ export default function App() {
         currentClassTeacherId: undefined,
       };
     });
+    classBellStartedAtRef.current = 0;
+    setClassElapsedSec(0);
+    lateCheckedForPeriodRef.current = false;
+    onTimeAwardedForPeriodRef.current = false;
     setBreakGameSec(BREAK_GAME_SECONDS);
     spawnFloatingText(`+${xpGain} XP`, '#FDE68A');
     setModal({ type: 'none' });
@@ -1404,8 +1610,6 @@ export default function App() {
   if (screen === 'TITLE') {
     return (
       <TitleScreen
-        language={activeLang}
-        onToggleLanguage={toggleLanguage}
         existingSave={save}
         collegeName={liveSettings.collegeName}
         collegeLogoUrl={collegeLogoUrl}
@@ -1414,10 +1618,7 @@ export default function App() {
           setPortalMode('admin');
         }}
         onContinue={handleContinue}
-        onNewGame={() => {
-          sfx.click();
-          setScreen('CHARACTER_SELECT');
-        }}
+        onLoginSuccess={handleFrontPageLogin}
       />
     );
   }
@@ -1426,7 +1627,11 @@ export default function App() {
     return (
       <CharacterSelect
         language={activeLang}
-        onBack={() => setScreen('TITLE')}
+        initialVerifiedStudent={pendingVerifiedStudent}
+        onBack={() => {
+          setPendingVerifiedStudent(null);
+          setScreen('TITLE');
+        }}
         onConfirm={handleStartNewConfirm}
       />
     );
@@ -1459,7 +1664,7 @@ export default function App() {
             />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold leading-tight truncate">
-                <span className="truncate">{currentRoom.shortTag[save.language]}</span>
+                <span className="truncate">{currentRoom.shortTag.en}</span>
               </div>
               <div className="flex items-center gap-2 text-[10px] sm:text-xs text-[#CBD5E1] font-mono-num">
                 <span>Lv.{save.level}</span>
@@ -1474,7 +1679,9 @@ export default function App() {
                   {save.hintTokens ?? 3}
                 </span>
                 <span className="hidden md:inline">·</span>
-                <span className="hidden md:inline text-[#FDE68A]">{save.rollNumber}</span>
+                <span className="hidden md:inline text-[#FDE68A]">
+                  ID: {save.rollNumber} · Sem {save.currentSemester || 1}
+                </span>
                 {save.streak >= 2 && (
                   <>
                     <span>·</span>
@@ -1488,8 +1695,40 @@ export default function App() {
             </div>
           </div>
 
-          {/* Right Functional Toolbar */}
+          {/* Right Functional Toolbar — All Tabs Strictly in English */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleWeatherSeason}
+              title="Toggle Monsoon / Rainy Season"
+              className={`inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                (save.weatherSeason || 'sunny') === 'monsoon'
+                  ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
+                  : 'bg-white/10 hover:bg-white/20 text-[#FDE68A]'
+              }`}
+            >
+              {(save.weatherSeason || 'sunny') === 'monsoon' ? (
+                <CloudRain className="w-4 h-4 text-[#E0F2FE]" />
+              ) : (
+                <Sun className="w-4 h-4 text-[#FDE047]" />
+              )}
+              <span className="hidden xl:inline">
+                {(save.weatherSeason || 'sunny') === 'monsoon' ? 'Monsoon' : 'Sunny'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'monsoon_village' })}
+              title="Village Dengue & Malaria Outreach Camp"
+              className={`inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                (save.weatherSeason || 'sunny') === 'monsoon'
+                  ? 'bg-[#0C4A6E] hover:bg-[#075985] text-[#BAE6FD]'
+                  : 'bg-white/10 hover:bg-white/20 text-[#7DD3FC]'
+              }`}
+            >
+              <HeartHandshake className="w-4 h-4" />
+              <span className="hidden lg:inline">Village</span>
+            </button>
             <button
               type="button"
               onClick={() => setModal({ type: 'map' })}
@@ -1497,7 +1736,7 @@ export default function App() {
               className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <MapIcon className="w-4 h-4 text-[#D9A441]" />
-              {save.language === 'bn' ? 'ম্যাপ' : 'Map'}
+              Map
             </button>
             <button
               type="button"
@@ -1506,7 +1745,7 @@ export default function App() {
               className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-4 h-4 text-[#93C5FD]" />
-              <span className="hidden lg:inline">{save.language === 'bn' ? 'নোট' : 'Notes'}</span>
+              <span className="hidden lg:inline">Notes</span>
             </button>
             <button
               type="button"
@@ -1515,7 +1754,7 @@ export default function App() {
               className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <ScrollText className="w-4 h-4 text-[#FDE68A]" />
-              <span className="hidden lg:inline">{save.language === 'bn' ? 'সিলেবাস' : 'Syllabus'}</span>
+              <span className="hidden lg:inline">Syllabus</span>
             </button>
             <button
               type="button"
@@ -1528,7 +1767,7 @@ export default function App() {
               }`}
             >
               <School className="w-4 h-4 text-[#86EFAC]" />
-              <span className="hidden lg:inline">{save.language === 'bn' ? 'স্কুল' : 'School'}</span>
+              <span className="hidden lg:inline">School</span>
             </button>
             <button
               type="button"
@@ -1536,8 +1775,8 @@ export default function App() {
               title="College Outreach Programs"
               className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
-              <HeartHandshake className="w-4 h-4 text-[#5EEAD4]" />
-              <span className="hidden lg:inline">{save.language === 'bn' ? 'আউটরিচ' : 'Outreach'}</span>
+              <Award className="w-4 h-4 text-[#5EEAD4]" />
+              <span className="hidden xl:inline">Outreach</span>
             </button>
             <button
               type="button"
@@ -1559,11 +1798,11 @@ export default function App() {
             <button
               type="button"
               onClick={toggleLanguage}
-              title="Toggle Language"
+              title="Toggle Instruction Language"
               className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] px-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 sm:mr-1" />
-              <span className="hidden sm:inline">{save.language === 'bn' ? 'EN' : 'বাং'}</span>
+              <span className="hidden sm:inline">{save.language === 'bn' ? 'EN' : 'BN'}</span>
             </button>
             <button
               type="button"
@@ -1632,16 +1871,31 @@ export default function App() {
           }
 
           if (phase === 'class_active') {
+            const isLate = classElapsedSec > CLASS_ON_TIME_WINDOW_SEC;
+            const remSec = Math.max(
+              0,
+              isLate
+                ? CLASS_MISSED_WINDOW_SEC - classElapsedSec
+                : CLASS_ON_TIME_WINDOW_SEC - classElapsedSec
+            );
+            const rmm = String(Math.floor(remSec / 60)).padStart(2, '0');
+            const rss = String(remSec % 60).padStart(2, '0');
             return (
               <button
                 type="button"
                 onClick={handleOpenActiveClass}
-                className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8]/95 border border-[#FDE68A] px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white cursor-pointer"
+                className={`pointer-events-auto self-start inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] sm:text-xs font-bold text-white cursor-pointer font-mono-num ${
+                  isLate
+                    ? 'bg-[#B45309]/95 border-[#FDE68A]'
+                    : 'bg-[#1D4ED8]/95 border-[#93C5FD]'
+                }`}
               >
                 <Bell className="w-3.5 h-3.5 text-[#FDE047] animate-bounce shrink-0" />
-                {save.language === 'bn'
-                  ? `ক্লাস চলছে · কক্ষ ১০১ (${activeTeacher?.name.bn || ''})`
-                  : `Class Bell! Join Room 101 (${activeTeacher?.name.en || ''})`}
+                <span>
+                  {isLate
+                    ? `Late! Join Room 101 · ${rmm}:${rss} left (${activeTeacher?.name.en || ''})`
+                    : `Class Live · On-Time ${rmm}:${rss} · Room 101 (${activeTeacher?.name.en || ''})`}
+                </span>
               </button>
             );
           }
@@ -1651,8 +1905,7 @@ export default function App() {
               <div className="inline-flex items-center gap-2 rounded-lg bg-[#1A2A3B]/90 border border-[#D9A441]/50 px-2.5 py-1.5 text-[11px] sm:text-xs text-[#FEF3C7] font-mono-num">
                 <Bell className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
                 <span>
-                  Sem {curSem} · {doneCls}/{activeClassesPerSem} ·{' '}
-                  {save.language === 'bn' ? `বিরতি ${mm}:${ss}` : `Break ${mm}:${ss}`}
+                  Sem {curSem} · {doneCls}/{activeClassesPerSem} · Next Class {mm}:{ss}
                 </span>
               </div>
               <button
@@ -1660,7 +1913,7 @@ export default function App() {
                 onClick={triggerClassBell}
                 className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] hover:bg-[#E8B857] px-2.5 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
               >
-                {save.language === 'bn' ? 'পরের ঘণ্টা' : 'Next Bell'}
+                Next Bell
               </button>
               {activeQuest && (
                 <button
@@ -1848,6 +2101,65 @@ export default function App() {
           questionIds={modal.questionIds}
           onAnswerQuestion={handleAnswerQuestion}
           onFinishClass={handleFinishClassPeriod}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'late_entry' && (
+        <LateEntryModal
+          teacherId={modal.teacherId}
+          lateSeconds={modal.lateSeconds}
+          semester={modal.semester}
+          onResolve={(opt) => {
+            updateSave((p) => {
+              const nextXp = p.xp + opt.xpDelta;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                confidence: Math.min(100, Math.max(20, p.confidence + opt.confidenceDelta)),
+                lateCount: (p.lateCount || 0) + 1,
+              };
+            });
+            const sem = modal.semester;
+            const nextClassNum = (save.classesDoneInSem || 0) + 1;
+            setModal({
+              type: 'class_session',
+              semester: sem,
+              classNumber: nextClassNum,
+              teacherId: modal.teacherId,
+              questionIds: getClassQuestions(sem, nextClassNum),
+            });
+          }}
+        />
+      )}
+
+      {modal.type === 'monsoon_village' && (
+        <MonsoonVillageModal
+          language={save.language}
+          doneIds={save.villageMissionsDone || []}
+          onCompleteMission={(item) => {
+            const firstTimeNow = !(save.villageMissionsDone || []).includes(item.id);
+            sfx.questComplete();
+            updateSave((p) => {
+              const existing = p.villageMissionsDone || [];
+              const firstTime = !existing.includes(item.id);
+              const xpGain = firstTime ? item.xpReward : Math.round(item.xpReward * 0.25);
+              const crGain = firstTime ? item.creditReward : 10;
+              const nextXp = p.xp + xpGain;
+              return {
+                ...p,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                credits: p.credits + crGain,
+                confidence: Math.min(100, p.confidence + 5),
+                hintTokens: (p.hintTokens ?? 3) + (firstTime ? item.hintReward : 0),
+                villageMissionsDone: firstTime ? [...existing, item.id] : existing,
+              };
+            });
+            spawnFloatingText(firstTimeNow ? `+${item.xpReward} XP · Safe Village` : '+XP', '#7DD3FC');
+            showToast(`দারুণ কাজ! ${item.title.en} সম্পন্ন হয়েছে—গ্রামবাসীরা এখন ডেঙ্গু-ম্যালেরিয়া বিষয়ে সচেতন।`);
+          }}
           onClose={() => setModal({ type: 'none' })}
         />
       )}

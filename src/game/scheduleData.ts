@@ -4,8 +4,10 @@ import { BilingualText, Semester } from './types';
 
 export const CLASSES_PER_SEMESTER = 5;
 export const EXAM_PASS_RATIO = 0.4; // 40% pass mark
-export const BREAK_GAME_SECONDS = 600; // 10 in-game minutes displayed (10:00 -> 00:00)
-export const BREAK_REAL_SECONDS = 40; // Fast 40s real-time countdown (plus instant skip button)
+export const BREAK_GAME_SECONDS = 600; // Real 10-minute interval between classes (10:00 -> 00:00)
+export const BREAK_REAL_SECONDS = 600; // 10 real minutes from when the game opens
+export const CLASS_ON_TIME_WINDOW_SEC = 90; // First 1m 30s after bell rings = On Time (+15 XP)
+export const CLASS_MISSED_WINDOW_SEC = 240; // After 4m without joining = Missed class
 
 export interface ClassFacultyDef {
   id: string;
@@ -24,9 +26,9 @@ export interface ClassFacultyDef {
 export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   {
     id: 'dr_moumita',
-    name: { bn: 'ড. মৌমিতা মিত্র', en: 'Dr. Moumita Mitra' },
-    role: { bn: 'সহকারী অধ্যাপিকা (বাংলা)', en: 'Asst. Prof. (Bengali)' },
-    subject: { bn: '1.1.1 / 1.1.4 · ভাষা ও বাংলা পেডাগজি', en: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy' },
+    name: { bn: 'Dr. Moumita Mitra', en: 'Dr. Moumita Mitra' },
+    role: { bn: 'Asst. Prof. (Bengali)', en: 'Asst. Prof. (Bengali)' },
+    subject: { bn: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy', en: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy' },
     portrait: GAME_ASSETS.portraitProfAparna,
     appearanceTop: '#F5EFE6',
     appearanceBottom: '#9A3412',
@@ -36,9 +38,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'malay_acharya',
-    name: { bn: 'মলয় কান্তি আচার্য', en: 'Mr. Malay Kanti Acharya' },
-    role: { bn: 'টিচার-ইন-চার্জ (ফাউন্ডেশন)', en: 'Teacher in Charge (Foundation)' },
-    subject: { bn: '1.1.2 / 1.2.3 · ফাউন্ডেশন ও শিখন', en: '1.1.2 / 1.2.3 · Foundations & Learning' },
+    name: { bn: 'Mr. Malay Kanti Acharya', en: 'Mr. Malay Kanti Acharya' },
+    role: { bn: 'Teacher in Charge (Foundation)', en: 'Teacher in Charge (Foundation)' },
+    subject: { bn: '1.1.2 / 1.2.3 · Foundations & Learning', en: '1.1.2 / 1.2.3 · Foundations & Learning' },
     appearanceTop: '#1E3A5F',
     appearanceBottom: '#334155',
     accent: '#CBD5E1',
@@ -47,9 +49,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'dipak_manna',
-    name: { bn: 'দীপক কুমার মান্না', en: 'Mr. Dipak Kumar Manna' },
-    role: { bn: 'সহকারী অধ্যাপক (গণিত)', en: 'Asst. Prof. (Mathematics)' },
-    subject: { bn: '1.2.7A / 1.4 EPC3 · গণিত ও ICT', en: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT' },
+    name: { bn: 'Mr. Dipak Kumar Manna', en: 'Mr. Dipak Kumar Manna' },
+    role: { bn: 'Asst. Prof. (Mathematics)', en: 'Asst. Prof. (Mathematics)' },
+    subject: { bn: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT', en: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT' },
     appearanceTop: '#0369A1',
     appearanceBottom: '#1E293B',
     accent: '#E0F2FE',
@@ -58,9 +60,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'sonali_paul',
-    name: { bn: 'সোনালী পাল', en: 'Mrs. Sonali Paul' },
-    role: { bn: 'সহকারী অধ্যাপিকা (ফাউন্ডেশন)', en: 'Asst. Prof. (Foundation)' },
-    subject: { bn: '1.4.6 / 1.4.10 · অন্তর্ভুক্তিমূলক শিক্ষা ও সমাজ', en: '1.4.6 / 1.4.10 · Inclusive Ed. & Society' },
+    name: { bn: 'Mrs. Sonali Paul', en: 'Mrs. Sonali Paul' },
+    role: { bn: 'Asst. Prof. (Foundation)', en: 'Asst. Prof. (Foundation)' },
+    subject: { bn: '1.4.6 / 1.4.10 · Inclusive Ed. & Society', en: '1.4.6 / 1.4.10 · Inclusive Ed. & Society' },
     appearanceTop: '#ECFDF5',
     appearanceBottom: '#065F46',
     accent: '#059669',
@@ -69,9 +71,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'debabrata_baishnab',
-    name: { bn: 'দেবব্রত বৈষ্ণব', en: 'Mr. Debabrata Baishnab' },
-    role: { bn: 'সহকারী অধ্যাপক (ইতিহাস)', en: 'Asst. Prof. (History)' },
-    subject: { bn: '1.2.9 / 1.3.7B · মূল্যায়ন ও ইতিহাস পাঠদান', en: '1.2.9 / 1.3.7B · Assessment & History' },
+    name: { bn: 'Mr. Debabrata Baishnab', en: 'Mr. Debabrata Baishnab' },
+    role: { bn: 'Asst. Prof. (History)', en: 'Asst. Prof. (History)' },
+    subject: { bn: '1.2.9 / 1.3.7B · Assessment & History', en: '1.2.9 / 1.3.7B · Assessment & History' },
     appearanceTop: '#F8FAFC',
     appearanceBottom: '#1E293B',
     accent: '#7C2D12',
@@ -80,9 +82,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'gobinda_santra',
-    name: { bn: 'গোবিন্দ সাঁতরা', en: 'Mr. Gobinda Santra' },
-    role: { bn: 'গ্রন্থাগারিক (Library Science)', en: 'Librarian (Library Science)' },
-    subject: { bn: '1.1 EPC1 / 1.1.5 · পঠন ও গ্রন্থাগার বিজ্ঞান', en: '1.1 EPC1 / 1.1.5 · Reading & Library Science' },
+    name: { bn: 'Mr. Gobinda Santra', en: 'Mr. Gobinda Santra' },
+    role: { bn: 'Librarian (Library Science)', en: 'Librarian (Library Science)' },
+    subject: { bn: '1.1 EPC1 / 1.1.5 · Reading & Library Science', en: '1.1 EPC1 / 1.1.5 · Reading & Library Science' },
     appearanceTop: '#0F766E',
     appearanceBottom: '#1E293B',
     accent: '#CCFBF1',
@@ -418,6 +420,210 @@ export const OUTREACH_PROGRAMS: ActivityScenarioDef[] = [
     ],
     xpReward: 115,
     creditReward: 55,
+    hintReward: 1,
+  },
+];
+
+// LATE TO CLASS — Interactive explanation options when entering Room 101 late after bell rings
+export interface LateEntryOption {
+  id: string;
+  label: BilingualText;
+  isHonestBest: boolean;
+  confidenceDelta: number;
+  xpDelta: number;
+  teacherReply: BilingualText;
+}
+
+export const LATE_ENTRY_OPTIONS: LateEntryOption[] = [
+  {
+    id: 'apologize_honestly',
+    label: {
+      bn: 'Sir/Madam, I am sorry for being late. I will manage time better and reach before the bell.',
+      en: 'Sir/Madam, I am sorry for being late. I will manage time better and reach before the bell.',
+    },
+    isHonestBest: true,
+    confidenceDelta: 4,
+    xpDelta: 20,
+    teacherReply: {
+      bn: 'সততা ও বিনয় একজন ভাবী শিক্ষকের বড় গুণ। ঠিক আছে, তাড়াতাড়ি নিজের বেঞ্চে বসে ক্লাসে মন দাও!',
+      en: 'Honesty and punctuality reflect a future teacher. Good, take your seat quickly and focus!',
+    },
+  },
+  {
+    id: 'rain_traffic',
+    label: {
+      bn: 'Heavy rain slowed down the bus on the road. I left late from home.',
+      en: 'Heavy rain slowed down the bus on the road. I left late from home.',
+    },
+    isHonestBest: false,
+    confidenceDelta: 0,
+    xpDelta: 10,
+    teacherReply: {
+      bn: 'বর্ষার দিনে হাতে একটু বাড়তি সময় নিয়ে বেরোবে। এবার বসে পড়ো, পরের দিন থেকে দেরি কোরো না।',
+      en: 'Leave a little earlier during monsoon weather. Take your seat now, and be on time next period.',
+    },
+  },
+  {
+    id: 'canteen_delay',
+    label: {
+      bn: 'I was talking in the canteen and did not notice the bell.',
+      en: 'I was talking in the canteen and did not notice the bell.',
+    },
+    isHonestBest: false,
+    confidenceDelta: -4,
+    xpDelta: 5,
+    teacherReply: {
+      bn: 'ক্যান্টিনের আড্ডার চেয়ে ক্লাসের ঘণ্টাকে গুরুত্ব দাও! ভবিষ্যতে শিক্ষক হলে সময়ানুবর্তিতা খুব জরুরি।',
+      en: 'Respect the class bell over canteen breaks! Punctuality is essential for a future teacher.',
+    },
+  },
+];
+
+// MONSOON VILLAGE OUTREACH — Dengue & Malaria Awareness Campaigns during Rainy Season
+export const MONSOON_VILLAGE_ACTIVITIES: ActivityScenarioDef[] = [
+  {
+    id: 'vl_stagnant_water',
+    category: 'outreach',
+    title: { bn: 'Stagnant Water Cleanup', en: 'Stagnant Water Cleanup' },
+    location: { bn: 'East Village · Rainwater Lanes', en: 'East Village · Rainwater Lanes' },
+    description: {
+      bn: 'বর্ষার পর বাড়ির পাশে টায়ার, ডাবের খোলা ও ফুলের টবে জল জমে আছে। এখান থেকেই এডিস মশা জন্মায়।',
+      en: 'After heavy rain, water collects in old tyres, coconut shells, and flowerpots—breeding spots for Aedes mosquitoes.',
+    },
+    prompt: {
+      bn: 'ডেঙ্গুর মশার বংশবিস্তার বন্ধ করতে গ্রামবাসীদের প্রথম কোন কাজটি শেখাবে?',
+      en: 'What is the first step to stop dengue mosquito breeding?',
+    },
+    options: [
+      {
+        text: { bn: 'সপ্তাহে অন্তত একদিন সব পাত্র খালি করে পরিষ্কার ও ঢেকে রাখতে বলব', en: 'Empty, scrub, and cover every water container once a week' },
+        isBest: true,
+        feedback: { bn: 'দারুণ! জমে থাকা পরিষ্কার জলই এডিস মশার প্রধান প্রজননস্থল।', en: 'Excellent! Clearing stagnant water breaks the Aedes breeding cycle.' },
+      },
+      {
+        text: { bn: 'বৃষ্টির জল বাড়ির সামনেই খোলা রেখে দেব', en: 'Leave rainwater containers uncovered outdoors' },
+        isBest: false,
+        feedback: { bn: 'খোলা জলে ৭ দিনের মধ্যে মশার লার্ভা তৈরি হয়ে যায়।', en: 'Mosquito larvae develop in uncovered water within a week.' },
+      },
+    ],
+    xpReward: 120,
+    creditReward: 55,
+    hintReward: 1,
+  },
+  {
+    id: 'vl_mosquito_nets',
+    category: 'outreach',
+    title: { bn: 'Mosquito Net & Safety Camp', en: 'Mosquito Net & Safety Camp' },
+    location: { bn: 'Village Health Stall · ASHA Desk', en: 'Village Health Stall · ASHA Desk' },
+    description: {
+      bn: 'অনেক পরিবার রাতে ও দিনে ঘুমানোর সময় মশারি ব্যবহার করে না, ফলে ম্যালেরিয়া ও ডেঙ্গুর ঝুঁকি বাড়ছে।',
+      en: 'Many families skip using mosquito nets day and night, increasing malaria and dengue risk.',
+    },
+    prompt: {
+      bn: 'মশার কামড় থেকে বাঁচতে কোন পরামর্শটি সবচেয়ে সঠিক?',
+      en: 'Which protection advice is most effective for villagers?',
+    },
+    options: [
+      {
+        text: { bn: 'দিন ও রাতে মশারি টাঙিয়ে ঘুমানো, পুরো হাতা জামা পরা ও জানালায় নেট লাগানো', en: 'Sleep under mosquito nets day & night, wear full sleeves & fit window screens' },
+        isBest: true,
+        feedback: { bn: 'একদম ঠিক! ডেঙ্গুর মশা দিনে কামড়ায় আর ম্যালেরিয়ার মশা রাতে—তাই সবসময় সতর্ক থাকতে হবে।', en: 'Spot on! Dengue mosquitoes bite by day and malaria mosquitoes by night.' },
+      },
+      {
+        text: { bn: 'শুধু ঠান্ডা লাগলে তবেই মশারি ব্যবহার করা', en: 'Only use a net during winter months' },
+        isBest: false,
+        feedback: { bn: 'বর্ষাতেই মশার উপদ্রব ও রোগের ঝুঁকি সবচেয়ে বেশি।', en: 'Mosquito-borne disease peaks right during the monsoon season.' },
+      },
+    ],
+    xpReward: 115,
+    creditReward: 50,
+    hintReward: 1,
+  },
+  {
+    id: 'vl_fever_awareness',
+    category: 'outreach',
+    title: { bn: 'Fever Signs & Clinic Referral', en: 'Fever Signs & Clinic Referral' },
+    location: { bn: 'East Village · Community Yard', en: 'East Village · Community Yard' },
+    description: {
+      bn: 'একজন গ্রামবাসীর তিন দিন ধরে প্রবল জ্বর, মাথাব্যথা ও চোখে ব্যথা হচ্ছে।',
+      en: 'A villager has had high fever, headache, and eye pain for three days.',
+    },
+    prompt: {
+      bn: 'শিক্ষার্থী স্বেচ্ছাসেবক হিসেবে তুমি তাকে কী পরামর্শ দেবে?',
+      en: 'As a student health volunteer, what should you advise?',
+    },
+    options: [
+      {
+        text: { bn: 'তাড়াতাড়ি স্বাস্থ্যকেন্দ্রে NS1/ম্যালেরিয়া টেস্ট করাতে বলব এবং প্রচুর জল ও ORS খেতে বলব', en: 'Visit the health clinic for NS1/Malaria tests promptly and hydrate with ORS' },
+        isBest: true,
+        feedback: { bn: 'চমৎকার! নিজে থেকে অ্যাসপিরিন/পেইনকিলার না খেয়ে দ্রুত রক্ত পরীক্ষা করানো জরুরি।', en: 'Great! Early blood testing and hydration save lives; avoid self-medicating painkillers.' },
+      },
+      {
+        text: { bn: 'দোকান থেকে নিজেই অ্যাসপিরিন বা ব্যথার ওষুধ খেয়ে বাড়িতে থাকতে বলব', en: 'Tell them to self-medicate aspirin at home' },
+        isBest: false,
+        feedback: { bn: 'ডেঙ্গু জ্বরে অ্যাসপিরিন রক্তক্ষরণের ঝুঁকি বাড়ায়—কখনোই দেওয়া উচিত নয়।', en: 'Aspirin increases bleeding risk in dengue and must be avoided.' },
+      },
+    ],
+    xpReward: 125,
+    creditReward: 60,
+    hintReward: 1,
+  },
+  {
+    id: 'vl_ors_hygiene',
+    category: 'outreach',
+    title: { bn: 'Safe Water & ORS Drive', en: 'Safe Water & ORS Drive' },
+    location: { bn: 'Village Handpump · Monsoon Point', en: 'Village Handpump · Monsoon Point' },
+    description: {
+      bn: 'অতিরিক্ত বৃষ্টিতে টিউবওয়েলের চারপাশ কাদা ও নোংরা হয়ে গেছে, পানীয় জল দূষিত হওয়ার ভয় রয়েছে।',
+      en: 'Heavy rains muddied the handpump surroundings, raising risks of contaminated drinking water.',
+    },
+    prompt: {
+      bn: 'বর্ষায় পানিবাহিত রোগ ঠেকাতে কোন পদ্ধতিটি শেখাবে?',
+      en: 'Which safe drinking water habit should you demonstrate?',
+    },
+    options: [
+      {
+        text: { bn: 'জল ফুটিয়ে বা ফিল্টার করে পান করা এবং ডায়রিয়া হলে ORS বানানো শেখানো', en: 'Boil/filter drinking water & demonstrate proper ORS preparation' },
+        isBest: true,
+        feedback: { bn: 'অসাধারণ! নিরাপদ জল ও সঠিক ORS তৈরি বর্ষাকালে জীবন রক্ষা করে।', en: 'Wonderful! Boiled water and ORS prevent severe monsoon dehydration.' },
+      },
+      {
+        text: { bn: 'জমে থাকা খোলা বৃষ্টির জল সরাসরি পান করতে বলা', en: 'Drink collected open puddle water directly' },
+        isBest: false,
+        feedback: { bn: 'অপরিশোধিত জল ডায়রিয়া, টাইফয়েড ও জন্ডিস ছড়াতে পারে।', en: 'Untreated water spreads cholera, typhoid, and jaundice.' },
+      },
+    ],
+    xpReward: 110,
+    creditReward: 50,
+    hintReward: 0,
+  },
+  {
+    id: 'vl_awareness_rally',
+    category: 'outreach',
+    title: { bn: 'Rainy-Day Awareness Rally', en: 'Rainy-Day Awareness Rally' },
+    location: { bn: 'Village Main Lane', en: 'Village Main Lane' },
+    description: {
+      bn: 'কলেজের সহপাঠীরা ছাতা মাথায় নিয়ে গ্রামে ডেঙ্গু-ম্যালেরিয়া সচেতনতামূলক পোস্টার ও পথনাটিকা করবে।',
+      en: 'Classmates carry umbrellas through the village lane with dengue & malaria posters and a street play.',
+    },
+    prompt: {
+      bn: 'গ্রামবাসীদের সহজে সচেতন করতে কোন বার্তাটি সবচেয়ে বেশি কাজ করবে?',
+      en: 'Which outreach message reaches villagers most clearly?',
+    },
+    options: [
+      {
+        text: { bn: 'সহজ বাংলা পোস্টার, মাইকিং ও “জল জমতে দেবেন না, মশারি ব্যবহার করুন” পথনাটিকা', en: 'Simple local-language posters, mic announcement & short street play' },
+        isBest: true,
+        feedback: { bn: 'দারুণ উদ্যোগ! এইভাবেই একজন বি.এড. শিক্ষার্থী সমাজে প্রকৃত পরিবর্তন আনে।', en: 'Inspiring teamwork! Practical community outreach is a hallmark of B.Ed. leadership.' },
+      },
+      {
+        text: { bn: 'শুধু কঠিন বৈজ্ঞানিক ইংরেজি শব্দ লিখে দেওয়ালে আটকে রাখা', en: 'Post dense scientific English notes only' },
+        isBest: false,
+        feedback: { bn: 'সহজ স্থানীয় ভাষায় ছবি ও নাটিকা অনেক বেশি কার্যকর।', en: 'Visual local-language demos communicate far better.' },
+      },
+    ],
+    xpReward: 130,
+    creditReward: 60,
     hintReward: 1,
   },
 ];

@@ -342,7 +342,7 @@ export function ProfileModal({
             <div>
               <h3 className="font-display text-base font-bold">{save.playerName}</h3>
               <p className="text-xs text-[#FDE68A] font-mono-num">
-                {save.rollNumber} · Level {save.level} · {save.credits} Cr
+                ID: {save.rollNumber} · {save.session || '2025-2027'} · Sem {save.currentSemester || 1} · Lv.{save.level}
               </p>
             </div>
           </div>
@@ -365,6 +365,29 @@ export function ProfileModal({
                 <div className="text-[11px] text-[#64748B] mt-0.5">{s.label}</div>
               </div>
             ))}
+          </div>
+
+          {/* 10-Minute Session Class Punctuality */}
+          <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5">
+            <div className="text-xs font-bold text-[#475569] mb-2">
+              {lang === 'bn'
+                ? 'সেশন ক্লাস সময়ানুবর্তিতা (প্রতি ১০ মিনিটের ক্লাস)'
+                : 'Session Class Punctuality (10-min schedule)'}
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center font-mono-num">
+              <div className="rounded-lg bg-[#ECFDF5] py-2">
+                <div className="text-base font-bold text-[#065F46]">{save.onTimeCount || 0}</div>
+                <div className="text-[11px] text-[#047857]">On Time</div>
+              </div>
+              <div className="rounded-lg bg-[#FFFBEB] py-2">
+                <div className="text-base font-bold text-[#92400E]">{save.lateCount || 0}</div>
+                <div className="text-[11px] text-[#B45309]">Late</div>
+              </div>
+              <div className="rounded-lg bg-[#FEF2F2] py-2">
+                <div className="text-base font-bold text-[#991B1B]">{save.missedClassesCount || 0}</div>
+                <div className="text-[11px] text-[#B91C1C]">Missed</div>
+              </div>
+            </div>
           </div>
 
           {/* Campus Time-of-Day Lighting Control */}
@@ -850,7 +873,7 @@ export function CertificateModal({
             <div className="font-bold text-[#14202E] mt-0.5">{save.playerName}</div>
           </div>
           <div>
-            <div className="text-[11px] text-[#64748B]">{lang === 'bn' ? 'রোল নম্বর' : 'Roll Number'}</div>
+            <div className="text-[11px] text-[#64748B]">College Unique ID</div>
             <div className="font-mono-num font-bold text-[#1E3A5F] mt-0.5">{save.rollNumber}</div>
           </div>
           <div>
