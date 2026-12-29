@@ -1355,16 +1355,39 @@ export const QUESTION_BANK: QuestionDef[] = [
   },
 ];
 
+let liveQuestionOverrides: Map<string, QuestionDef> = new Map();
+let hiddenQuestionIds: Set<string> = new Set();
+
+export function setLiveQuestionOverrides(
+  overrides: QuestionDef[],
+  hiddenIds: string[]
+): void {
+  liveQuestionOverrides = new Map(overrides.map((q) => [q.id, q]));
+  hiddenQuestionIds = new Set(hiddenIds);
+}
+
+export function getMergedQuestionBank(includeHidden = false): QuestionDef[] {
+  const merged = new Map<string, QuestionDef>();
+  for (const q of QUESTION_BANK) {
+    merged.set(q.id, q);
+  }
+  for (const [id, q] of liveQuestionOverrides.entries()) {
+    merged.set(id, q);
+  }
+  const list = Array.from(merged.values());
+  return includeHidden ? list : list.filter((q) => !hiddenQuestionIds.has(q.id));
+}
+
 export function getQuestionById(id: string): QuestionDef | undefined {
-  return QUESTION_BANK.find((q) => q.id === id);
+  return liveQuestionOverrides.get(id) ?? QUESTION_BANK.find((q) => q.id === id);
 }
 
 export function getQuestionsBySemester(sem: Semester): QuestionDef[] {
-  return QUESTION_BANK.filter((q) => q.semester === sem);
+  return getMergedQuestionBank(false).filter((q) => q.semester === sem);
 }
 
 export function getPracticeQuestionSet(semester?: Semester, count = 6): string[] {
-  const pool = semester ? getQuestionsBySemester(semester) : [...QUESTION_BANK];
+  const pool = semester ? getQuestionsBySemester(semester) : getMergedQuestionBank(false);
   const shuffled = [...pool].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count).map((q) => q.id);
 }

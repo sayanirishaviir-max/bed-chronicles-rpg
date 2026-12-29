@@ -1,0 +1,330 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Hardened Helpers ----------
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isPrimaryAdmin() {
+      return isVerified() && request.auth.token.email == 'sayanirishaviir@gmail.com';
+    }
+    function isAdmin() {
+      return isPrimaryAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+    function isBoundedStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+    function isFourOptionList(val) {
+      return val is list &&
+        val.size() == 4 &&
+        isBoundedStr(val[0], 1, 220) &&
+        isBoundedStr(val[1], 1, 220) &&
+        isBoundedStr(val[2], 1, 220) &&
+        isBoundedStr(val[3], 1, 220);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidAdminMember(data, uidPath) {
+      return data.keys().hasAll(['uid', 'label', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'label', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == uidPath &&
+        isBoundedStr(data.label, 1, 80) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGlobalSettings(data) {
+      return data.keys().hasAll([
+          'passRatioPct',
+          'classesPerSemester',
+          'breakRealSeconds',
+          'examQuestionCount',
+          'collegeName',
+          'principalName',
+          'maintenanceMode',
+          'maintenanceMessage',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'passRatioPct',
+          'classesPerSemester',
+          'breakRealSeconds',
+          'examQuestionCount',
+          'collegeName',
+          'principalName',
+          'maintenanceMode',
+          'maintenanceMessage',
+          'updatedAt'
+        ]) &&
+        data.passRatioPct is number && data.passRatioPct >= 20 && data.passRatioPct <= 90 &&
+        data.classesPerSemester is int && data.classesPerSemester >= 1 && data.classesPerSemester <= 10 &&
+        data.breakRealSeconds is int && data.breakRealSeconds >= 10 && data.breakRealSeconds <= 300 &&
+        data.examQuestionCount is int && data.examQuestionCount >= 3 && data.examQuestionCount <= 15 &&
+        isBoundedStr(data.collegeName, 1, 140) &&
+        isBoundedStr(data.principalName, 1, 100) &&
+        data.maintenanceMode is bool &&
+        isBoundedStr(data.maintenanceMessage, 0, 300) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidManagedQuestion(data, qId) {
+      return data.keys().hasAll([
+          'id',
+          'semester',
+          'subjectBn',
+          'subjectEn',
+          'questionBn',
+          'questionEn',
+          'optionsBn',
+          'optionsEn',
+          'correctIndex',
+          'explanationBn',
+          'explanationEn',
+          'difficulty',
+          'isHidden',
+          'isCustom',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'semester',
+          'subjectBn',
+          'subjectEn',
+          'questionBn',
+          'questionEn',
+          'optionsBn',
+          'optionsEn',
+          'correctIndex',
+          'explanationBn',
+          'explanationEn',
+          'difficulty',
+          'isHidden',
+          'isCustom',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == qId && data.id.size() <= 64 &&
+        data.semester is int && data.semester in [1, 2, 3, 4] &&
+        isBoundedStr(data.subjectBn, 1, 120) &&
+        isBoundedStr(data.subjectEn, 1, 120) &&
+        isBoundedStr(data.questionBn, 1, 500) &&
+        isBoundedStr(data.questionEn, 1, 500) &&
+        isFourOptionList(data.optionsBn) &&
+        isFourOptionList(data.optionsEn) &&
+        data.correctIndex is int && data.correctIndex in [0, 1, 2, 3] &&
+        isBoundedStr(data.explanationBn, 0, 500) &&
+        isBoundedStr(data.explanationEn, 0, 500) &&
+        data.difficulty is string && data.difficulty in ['core', 'applied', 'mastery'] &&
+        data.isHidden is bool &&
+        data.isCustom is bool &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidNotice(data, nId) {
+      return data.keys().hasAll([
+          'id',
+          'titleBn',
+          'titleEn',
+          'bodyBn',
+          'bodyEn',
+          'active',
+          'priority',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'titleBn',
+          'titleEn',
+          'bodyBn',
+          'bodyEn',
+          'active',
+          'priority',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == nId && data.id.size() <= 64 &&
+        isBoundedStr(data.titleBn, 1, 140) &&
+        isBoundedStr(data.titleEn, 1, 140) &&
+        isBoundedStr(data.bodyBn, 1, 600) &&
+        isBoundedStr(data.bodyEn, 1, 600) &&
+        data.active is bool &&
+        data.priority is string && data.priority in ['info', 'exam', 'urgent'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidStudentResult(data, uidPath) {
+      return data.keys().hasAll([
+          'uid',
+          'studentName',
+          'rollNumber',
+          'gender',
+          'currentSemester',
+          'classesDoneInSem',
+          'totalMarks',
+          'totalCredits',
+          'accuracyPct',
+          'learningDesignsCount',
+          'microSkillsCount',
+          'outreachCount',
+          'optionalCourseId',
+          'level',
+          'xp',
+          'examsPassedCount',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'studentName',
+          'rollNumber',
+          'gender',
+          'currentSemester',
+          'classesDoneInSem',
+          'totalMarks',
+          'totalCredits',
+          'accuracyPct',
+          'learningDesignsCount',
+          'microSkillsCount',
+          'outreachCount',
+          'optionalCourseId',
+          'level',
+          'xp',
+          'examsPassedCount',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) && data.uid == uidPath &&
+        isBoundedStr(data.studentName, 1, 80) &&
+        isBoundedStr(data.rollNumber, 1, 40) &&
+        data.gender is string && data.gender in ['male', 'female'] &&
+        data.currentSemester is int && data.currentSemester in [1, 2, 3, 4] &&
+        data.classesDoneInSem is int && data.classesDoneInSem >= 0 && data.classesDoneInSem <= 10 &&
+        data.totalMarks is int && data.totalMarks >= 0 && data.totalMarks <= 2000 &&
+        data.totalCredits is int && data.totalCredits >= 0 && data.totalCredits <= 80 &&
+        data.accuracyPct is int && data.accuracyPct >= 0 && data.accuracyPct <= 100 &&
+        data.learningDesignsCount is int && data.learningDesignsCount >= 0 && data.learningDesignsCount <= 60 &&
+        data.microSkillsCount is int && data.microSkillsCount >= 0 && data.microSkillsCount <= 5 &&
+        data.outreachCount is int && data.outreachCount >= 0 && data.outreachCount <= 4 &&
+        isBoundedStr(data.optionalCourseId, 1, 40) &&
+        data.level is int && data.level >= 1 && data.level <= 100 &&
+        data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+        data.examsPassedCount is int && data.examsPassedCount >= 0 && data.examsPassedCount <= 4 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // ---------- 1. Admins Collection ----------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdminMember(incoming(), uid) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isPrimaryAdmin();
+    }
+
+    // ---------- 2. Global College & Exam Settings (Public non-PII read, Admin write) ----------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'global';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'global' && isAdmin() && isValidGlobalSettings(incoming());
+      allow update: if isValidId(settingId) && settingId == 'global' && isAdmin() && isValidGlobalSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'passRatioPct',
+          'classesPerSemester',
+          'breakRealSeconds',
+          'examQuestionCount',
+          'collegeName',
+          'principalName',
+          'maintenanceMode',
+          'maintenanceMessage',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---------- 3. Managed Q&A Questions (Public curriculum read, Admin write) ----------
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId);
+      allow list: if true;
+      allow create: if isValidId(questionId) && isAdmin() && isValidManagedQuestion(incoming(), questionId);
+      allow update: if isValidId(questionId) && isAdmin() && isValidManagedQuestion(incoming(), questionId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'semester',
+          'subjectBn',
+          'subjectEn',
+          'questionBn',
+          'questionEn',
+          'optionsBn',
+          'optionsEn',
+          'correctIndex',
+          'explanationBn',
+          'explanationEn',
+          'difficulty',
+          'isHidden',
+          'isCustom',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    // ---------- 4. College Notices (Public read, Admin write) ----------
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId);
+      allow list: if true;
+      allow create: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming(), noticeId) && incoming().createdAt == request.time;
+      allow update: if isValidId(noticeId) && isAdmin() && isValidNotice(incoming(), noticeId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleBn',
+          'titleEn',
+          'bodyBn',
+          'bodyEn',
+          'active',
+          'priority',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    // ---------- 5. Student Progress Results (No PII; owner or Admin only) ----------
+    match /studentResults/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(uid) && isValidStudentResult(incoming(), uid) &&
+        (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow update: if isValidId(uid) && isValidStudentResult(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        (isAdmin() || (isVerified() && request.auth.uid == uid)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName',
+          'rollNumber',
+          'gender',
+          'currentSemester',
+          'classesDoneInSem',
+          'totalMarks',
+          'totalCredits',
+          'accuracyPct',
+          'learningDesignsCount',
+          'microSkillsCount',
+          'outreachCount',
+          'optionalCourseId',
+          'level',
+          'xp',
+          'examsPassedCount',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

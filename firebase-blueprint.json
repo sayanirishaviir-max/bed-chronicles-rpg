@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized administrator UID record for RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "label", "createdAt"]
+    },
+    "GlobalSettings": {
+      "title": "GlobalSettings",
+      "description": "Live college, class schedule, and exam configuration controlled by admins.",
+      "type": "object",
+      "properties": {
+        "passRatioPct": { "type": "number" },
+        "classesPerSemester": { "type": "number" },
+        "breakRealSeconds": { "type": "number" },
+        "examQuestionCount": { "type": "number" },
+        "collegeName": { "type": "string", "maxLength": 140 },
+        "principalName": { "type": "string", "maxLength": 100 },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "passRatioPct",
+        "classesPerSemester",
+        "breakRealSeconds",
+        "examQuestionCount",
+        "collegeName",
+        "principalName",
+        "maintenanceMode",
+        "maintenanceMessage",
+        "updatedAt"
+      ]
+    },
+    "ManagedQuestion": {
+      "title": "ManagedQuestion",
+      "description": "Admin-created or overridden bilingual B.Ed. multiple-choice question.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "semester": { "type": "number", "enum": [1, 2, 3, 4] },
+        "subjectBn": { "type": "string", "maxLength": 120 },
+        "subjectEn": { "type": "string", "maxLength": 120 },
+        "questionBn": { "type": "string", "maxLength": 500 },
+        "questionEn": { "type": "string", "maxLength": 500 },
+        "optionsBn": { "type": "array" },
+        "optionsEn": { "type": "array" },
+        "correctIndex": { "type": "number", "enum": [0, 1, 2, 3] },
+        "explanationBn": { "type": "string", "maxLength": 500 },
+        "explanationEn": { "type": "string", "maxLength": 500 },
+        "difficulty": { "type": "string", "enum": ["core", "applied", "mastery"] },
+        "isHidden": { "type": "boolean" },
+        "isCustom": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "semester",
+        "subjectBn",
+        "subjectEn",
+        "questionBn",
+        "questionEn",
+        "optionsBn",
+        "optionsEn",
+        "correctIndex",
+        "explanationBn",
+        "explanationEn",
+        "difficulty",
+        "isHidden",
+        "isCustom",
+        "updatedAt"
+      ]
+    },
+    "CollegeNotice": {
+      "title": "CollegeNotice",
+      "description": "Live bilingual college announcement displayed in the Student Portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleBn": { "type": "string", "maxLength": 140 },
+        "titleEn": { "type": "string", "maxLength": 140 },
+        "bodyBn": { "type": "string", "maxLength": 600 },
+        "bodyEn": { "type": "string", "maxLength": 600 },
+        "active": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["info", "exam", "urgent"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "titleBn",
+        "titleEn",
+        "bodyBn",
+        "bodyEn",
+        "active",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentResult": {
+      "title": "StudentResult",
+      "description": "Compact non-PII academic progress snapshot synced from the Student Portal.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 80 },
+        "rollNumber": { "type": "string", "maxLength": 40 },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "currentSemester": { "type": "number", "enum": [1, 2, 3, 4] },
+        "classesDoneInSem": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "totalCredits": { "type": "number" },
+        "accuracyPct": { "type": "number" },
+        "learningDesignsCount": { "type": "number" },
+        "microSkillsCount": { "type": "number" },
+        "outreachCount": { "type": "number" },
+        "optionalCourseId": { "type": "string", "maxLength": 40 },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "examsPassedCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "studentName",
+        "rollNumber",
+        "gender",
+        "currentSemester",
+        "classesDoneInSem",
+        "totalMarks",
+        "totalCredits",
+        "accuracyPct",
+        "learningDesignsCount",
+        "microSkillsCount",
+        "outreachCount",
+        "optionalCourseId",
+        "level",
+        "xp",
+        "examsPassedCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized admin UID documents for role-based access control."
+    },
+    "/settings/global": {
+      "schema": { "$ref": "#/entities/GlobalSettings" },
+      "description": "Global exam, class schedule, and college portal settings."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/ManagedQuestion" },
+      "description": "Custom and overridden bilingual B.Ed. multiple-choice questions."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/CollegeNotice" },
+      "description": "College-wide notices published by the Admin Portal."
+    },
+    "/studentResults/{uid}": {
+      "schema": { "$ref": "#/entities/StudentResult" },
+      "description": "Per-student academic progress snapshots visible to the owner and admins."
+    }
+  }
+}

@@ -17,6 +17,8 @@ import {
   HeartHandshake,
   GraduationCap,
   ScrollText,
+  Megaphone,
+  X,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import { sfx, setAudioMuted } from './game/audio';
@@ -29,7 +31,7 @@ import {
   WORLD_WIDTH,
 } from './game/campusData';
 import { BADGES, STUDY_NOTES } from './game/notesAndBadges';
-import { getPracticeQuestionSet } from './game/questions';
+import { getPracticeQuestionSet, setLiveQuestionOverrides } from './game/questions';
 import {
   DustPuff,
   FloatingText,
@@ -82,7 +84,20 @@ import {
 } from './components/CampusLifeModals';
 import { SheetsExportModal } from './components/SheetsExportModal';
 import { SyllabusModal } from './components/SyllabusModal';
+import { AdminPortal } from './components/AdminPortal';
 import { OPTIONAL_COURSES_1411 } from './game/syllabusData';
+import { testFirestoreConnection } from './services/firebaseClient';
+import {
+  CollegeNotice,
+  DEFAULT_PORTAL_SETTINGS,
+  GlobalPortalSettings,
+  ManagedQuestionDoc,
+  managedDocToQuestion,
+  subscribeManagedQuestions,
+  subscribeNotices,
+  subscribePortalSettings,
+  syncStudentResultToCloud,
+} from './services/portalService';
 import {
   ActivityScenarioDef,
   BREAK_GAME_SECONDS,
@@ -252,6 +267,21 @@ function ensureDailyGoals(save: PlayerSave) {
 }
 
 export default function App() {
+  const [portalMode, setPortalMode] = useState<'student' | 'admin'>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('portal') === 'admin' || window.location.hash === '#admin'
+        ? 'admin'
+        : 'student';
+    } catch {
+      return 'student';
+    }
+  });
+  const [liveSettings, setLiveSettings] = useState<GlobalPortalSettings>(DEFAULT_PORTAL_SETTINGS);
+  const [liveQuestionDocs, setLiveQuestionDocs] = useState<ManagedQuestionDoc[]>([]);
+  const [liveNotices, setLiveNotices] = useState<CollegeNotice[]>([]);
+  const [dismissedNoticeId, setDismissedNoticeId] = useState<string | null>(null);
+
   const [screen, setScreen] = useState<GameScreen>('TITLE');
   const [prefLang, setPrefLang] = useState<Language>('bn');
   const [save, setSave] = useState<PlayerSave | null>(() => loadSave());
@@ -259,6 +289,29 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [nearestNpcId, setNearestNpcId] = useState<string | null>(null);
   const [breakGameSec, setBreakGameSec] = useState<number>(BREAK_GAME_SECONDS);
+
+  useEffect(() => {
+    void testFirestoreConnection();
+    const unsubSettings = subscribePortalSettings((s) => setLiveSettings(s));
+    const unsubQuestions = subscribeManagedQuestions((rows) => {
+      setLiveQuestionDocs(rows);
+      const overrides = rows.filter((r) => !r.isHidden).map(managedDocToQuestion);
+      const hiddenIds = rows.filter((r) => r.isHidden).map((r) => r.id);
+      setLiveQuestionOverrides(overrides, hiddenIds);
+    });
+    const unsubNotices = subscribeNotices((rows) => setLiveNotices(rows));
+    return () => {
+      unsubSettings();
+      unsubQuestions();
+      unsubNotices();
+    };
+  }, []);
+
+  const activePassRatio = Math.max(0.2, Math.min(0.9, (liveSettings.passRatioPct || 40) / 100));
+  const activeClassesPerSem = Math.max(1, Math.min(10, liveSettings.classesPerSemester || CLASSES_PER_SEMESTER));
+  const activeBreakRealSec = Math.max(10, Math.min(300, liveSettings.breakRealSeconds || BREAK_REAL_SECONDS));
+  const activeExamQCount = Math.max(3, Math.min(15, liveSettings.examQuestionCount || 6));
+  const latestActiveNotice = liveNotices.find((n) => n.active) || null;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const keysRef = useRef<Set<string>>(new Set());
@@ -1085,7 +1138,7 @@ export default function App() {
     const cur = saveRef.current;
     if (!cur) return;
     if (cur.bellPhase === 'exam_ready' || cur.bellPhase === 'remedial_required') return;
-    if ((cur.classesDoneInSem || 0) >= CLASSES_PER_SEMESTER) return;
+    if ((cur.classesDoneInSem || 0) >= activeClassesPerSem) return;
     sfx.bell();
     const used = cur.usedTeacherIdsInSem || [];
     const nextTeacher = pickNextClassTeacher(used, cur.classesDoneInSem || 0);
@@ -1099,16 +1152,16 @@ export default function App() {
         ? `ক্লাসের ঘণ্টা বেজেছে! কক্ষ ১০১-এ ক্লাস নিচ্ছেন ${nextTeacher.name.bn}`
         : `Class Bell! ${nextTeacher.name.en} is teaching in Room 101!`
     );
-  }, [updateSave, showToast]);
+  }, [updateSave, showToast, activeClassesPerSem]);
 
-  // 10-minute college break countdown (fast playable clock: 10 in-game mins in 40 real seconds)
+  // 10-minute college break countdown (configurable live from Admin Portal!)
   useEffect(() => {
-    if (screen !== 'PLAYING' || !save) return;
+    if (portalMode !== 'student' || screen !== 'PLAYING' || !save) return;
     if (modal.type !== 'none') return;
     if ((save.bellPhase || 'break') !== 'break') return;
-    if ((save.classesDoneInSem || 0) >= CLASSES_PER_SEMESTER) return;
+    if ((save.classesDoneInSem || 0) >= activeClassesPerSem) return;
 
-    const gameSecPerTick = BREAK_GAME_SECONDS / BREAK_REAL_SECONDS;
+    const gameSecPerTick = BREAK_GAME_SECONDS / activeBreakRealSec;
     const id = window.setInterval(() => {
       setBreakGameSec((prev) => {
         const next = Math.max(0, prev - gameSecPerTick);
@@ -1120,7 +1173,7 @@ export default function App() {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [screen, modal.type, save?.bellPhase, save?.classesDoneInSem, triggerClassBell]);
+  }, [portalMode, screen, modal.type, save?.bellPhase, save?.classesDoneInSem, activeClassesPerSem, activeBreakRealSec, triggerClassBell]);
 
   const handleOpenActiveClass = () => {
     if (!save) return;
@@ -1154,7 +1207,7 @@ export default function App() {
     const sem = (save.currentSemester || 1) as Semester;
     const doneNow = (save.classesDoneInSem || 0) + 1;
     const teacherId = save.currentClassTeacherId || CLASS_FACULTY_POOL[0].id;
-    const unlockedExam = doneNow >= CLASSES_PER_SEMESTER;
+    const unlockedExam = doneNow >= activeClassesPerSem;
     const xpGain = 80 + correctCount * 20;
 
     updateSave((p) => {
@@ -1177,26 +1230,30 @@ export default function App() {
     showToast(
       unlockedExam
         ? save.language === 'bn'
-          ? `৫টি ক্লাস সম্পন্ন! পরীক্ষা হলে সেমিস্টার ${sem} পরীক্ষা শুরু হয়েছে (পাস নম্বর ৪০%)।`
-          : `5/5 classes done! Semester ${sem} Exam is ready in Exam Hall (40% pass mark)!`
+          ? `${activeClassesPerSem}টি ক্লাস সম্পন্ন! পরীক্ষা হলে সেমিস্টার ${sem} পরীক্ষা শুরু হয়েছে (পাস নম্বর ${liveSettings.passRatioPct}%)।`
+          : `${activeClassesPerSem}/${activeClassesPerSem} classes done! Semester ${sem} Exam is ready (${liveSettings.passRatioPct}% pass mark)!`
         : save.language === 'bn'
-          ? `ছুটির ঘণ্টা! ক্লাস ${doneNow}/${CLASSES_PER_SEMESTER} শেষ (${correctCount}/${totalCount})। ১০ মিনিটের বিরতি শুরু!`
-          : `Recess Bell! Period ${doneNow}/${CLASSES_PER_SEMESTER} done (${correctCount}/${totalCount}). 10-min break started!`
+          ? `ছুটির ঘণ্টা! ক্লাস ${doneNow}/${activeClassesPerSem} শেষ (${correctCount}/${totalCount})। ১০ মিনিটের বিরতি শুরু!`
+          : `Recess Bell! Period ${doneNow}/${activeClassesPerSem} done (${correctCount}/${totalCount}). Break started!`
     );
   };
 
   const handleFinishSemesterCycleExam = (score: number, total: number, sem: Semester) => {
     const ratio = score / Math.max(1, total);
-    const passed = ratio >= EXAM_PASS_RATIO; // 40% pass rule!
+    const passed = ratio >= activePassRatio;
     if (!passed) {
       sfx.wrong();
-      updateSave((p) => ({
-        ...p,
-        xp: p.xp + 30,
-        level: computeLevelFromXp(p.xp + 30),
-        bellPhase: 'remedial_required',
-        semExamScores: { ...(p.semExamScores || {}), [sem]: { score, total } },
-      }));
+      updateSave((p) => {
+        const next: PlayerSave = {
+          ...p,
+          xp: p.xp + 30,
+          level: computeLevelFromXp(p.xp + 30),
+          bellPhase: 'remedial_required',
+          semExamScores: { ...(p.semExamScores || {}), [sem]: { score, total } },
+        };
+        void syncStudentResultToCloud(next).catch(() => undefined);
+        return next;
+      });
       setModal({
         type: 'quest_complete',
         questTitle: {
@@ -1214,13 +1271,13 @@ export default function App() {
       return;
     }
 
-    // Passed >= 40%! Promote to next semester!
+    // Passed >= Admin passRatioPct! Promote to next semester!
     sfx.questComplete();
     const nextSem = (sem < 4 ? sem + 1 : 4) as Semester;
     const isGrad = sem === 4;
     updateSave((p) => {
       const nextXp = p.xp + (isGrad ? 500 : 320);
-      return {
+      const next: PlayerSave = {
         ...p,
         xp: nextXp,
         level: computeLevelFromXp(nextXp),
@@ -1228,11 +1285,13 @@ export default function App() {
         semExamsPassed: p.semExamsPassed.includes(sem) ? p.semExamsPassed : [...p.semExamsPassed, sem],
         semExamScores: { ...(p.semExamScores || {}), [sem]: { score, total } },
         currentSemester: nextSem,
-        classesDoneInSem: isGrad ? CLASSES_PER_SEMESTER : 0,
+        classesDoneInSem: isGrad ? activeClassesPerSem : 0,
         usedTeacherIdsInSem: [],
         bellPhase: 'break',
         currentClassTeacherId: undefined,
       };
+      void syncStudentResultToCloud(next).catch(() => undefined);
+      return next;
     });
     setBreakGameSec(BREAK_GAME_SECONDS);
     spawnFloatingText(isGrad ? 'GRADUATED!' : `SEM ${nextSem}!`, '#86EFAC');
@@ -1299,13 +1358,55 @@ export default function App() {
     );
   };
 
-  // ---------------- SCREENS ----------------
+  // ---------------- PORTAL SEPARATION ----------------
+  if (portalMode === 'admin') {
+    return (
+      <AdminPortal
+        language={activeLang}
+        onToggleLanguage={toggleLanguage}
+        liveSettings={liveSettings}
+        liveQuestionDocs={liveQuestionDocs}
+        liveNotices={liveNotices}
+        onBackToStudentPortal={() => {
+          sfx.click();
+          setPortalMode('student');
+        }}
+      />
+    );
+  }
+
+  // Maintenance gate controlled live from Admin Portal
+  if (liveSettings.maintenanceMode) {
+    return (
+      <div className="min-h-[100dvh] flex items-center justify-center bg-[#141C24] text-[#FAF7F0] p-5">
+        <div className="max-w-md w-full rounded-2xl bg-[#1D2A38] border border-[#D9A441]/60 p-6 space-y-4 text-center">
+          <Megaphone className="w-9 h-9 text-[#FDE68A] mx-auto" />
+          <h2 className="font-display text-xl font-bold">{liveSettings.collegeName}</h2>
+          <p className="text-sm text-[#CBD5E1]">{liveSettings.maintenanceMessage}</p>
+          <button
+            type="button"
+            onClick={() => setPortalMode('admin')}
+            className="min-h-[42px] px-5 rounded-xl bg-[#D9A441] text-[#141C24] text-xs font-bold cursor-pointer"
+          >
+            {activeLang === 'bn' ? 'অ্যাডমিন পোর্টালে যান' : 'Open Admin Portal'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------- STUDENT PORTAL SCREENS ----------------
   if (screen === 'TITLE') {
     return (
       <TitleScreen
         language={activeLang}
         onToggleLanguage={toggleLanguage}
         existingSave={save}
+        collegeName={liveSettings.collegeName}
+        onOpenAdmin={() => {
+          sfx.click();
+          setPortalMode('admin');
+        }}
         onContinue={handleContinue}
         onNewGame={() => {
           sfx.click();
@@ -1511,15 +1612,15 @@ export default function App() {
                       bn: `সেমিস্টার ${curSem} পরীক্ষা (সেট ${attempt + 1})`,
                       en: `Semester ${curSem} Exam (Set ${attempt + 1})`,
                     },
-                    questionIds: getRotatedExamQuestions(curSem, attempt, 6),
+                    questionIds: getRotatedExamQuestions(curSem, attempt, activeExamQCount),
                   });
                 }}
                 className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-lg bg-[#7C2D12]/95 border border-[#FDE047] px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#FEF9C3] cursor-pointer"
               >
                 <Award className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
                 {save.language === 'bn'
-                  ? `পরীক্ষা শুরু করো · Sem ${curSem} (পাস ৪০%)`
-                  : `Start Sem ${curSem} Exam (40% Pass)`}
+                  ? `পরীক্ষা শুরু করো · Sem ${curSem} (পাস ${liveSettings.passRatioPct}%)`
+                  : `Start Sem ${curSem} Exam (${liveSettings.passRatioPct}% Pass)`}
               </button>
             );
           }
@@ -1544,7 +1645,7 @@ export default function App() {
               <div className="inline-flex items-center gap-2 rounded-lg bg-[#1A2A3B]/90 border border-[#D9A441]/50 px-2.5 py-1.5 text-[11px] sm:text-xs text-[#FEF3C7] font-mono-num">
                 <Bell className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
                 <span>
-                  Sem {curSem} · {doneCls}/{CLASSES_PER_SEMESTER} ·{' '}
+                  Sem {curSem} · {doneCls}/{activeClassesPerSem} ·{' '}
                   {save.language === 'bn' ? `বিরতি ${mm}:${ss}` : `Break ${mm}:${ss}`}
                 </span>
               </div>
@@ -1586,6 +1687,37 @@ export default function App() {
             >
               <FileSpreadsheet className="w-4 h-4 text-[#CCFBF1]" />
               {save.language === 'bn' ? 'Sheets-এ পাঠাও' : 'Export to Sheets'}
+            </button>
+          </div>
+        )}
+
+        {/* Live Admin Notice Banner inside Student Portal */}
+        {modal.type === 'none' && latestActiveNotice && dismissedNoticeId !== latestActiveNotice.id && (
+          <div
+            className={`pointer-events-auto self-start max-w-md flex items-start gap-2 rounded-lg border px-3 py-1.5 text-[11px] sm:text-xs shadow-lg ${
+              latestActiveNotice.priority === 'urgent'
+                ? 'bg-[#7F1D1D]/95 border-[#FCA5A5] text-[#FEE2E2]'
+                : latestActiveNotice.priority === 'exam'
+                  ? 'bg-[#78350F]/95 border-[#FCD34D] text-[#FEF3C7]'
+                  : 'bg-[#13202D]/95 border-[#93C5FD]/60 text-[#E0F2FE]'
+            }`}
+          >
+            <Megaphone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <strong className="mr-1.5">
+                {save.language === 'bn' ? latestActiveNotice.titleBn : latestActiveNotice.titleEn}:
+              </strong>
+              <span>
+                {save.language === 'bn' ? latestActiveNotice.bodyBn : latestActiveNotice.bodyEn}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedNoticeId(latestActiveNotice.id)}
+              aria-label="Dismiss notice"
+              className="p-0.5 rounded hover:bg-white/15 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
@@ -2008,12 +2140,16 @@ export default function App() {
           save={save}
           quests={quests}
           onSaveSheetMeta={(sheetId, sheetUrl, syncedAt) => {
-            updateSave((p) => ({
-              ...p,
-              lastSheetId: sheetId,
-              lastSheetUrl: sheetUrl,
-              lastSyncedAt: syncedAt,
-            }));
+            updateSave((p) => {
+              const next: PlayerSave = {
+                ...p,
+                lastSheetId: sheetId,
+                lastSheetUrl: sheetUrl,
+                lastSyncedAt: syncedAt,
+              };
+              void syncStudentResultToCloud(next).catch(() => undefined);
+              return next;
+            });
           }}
           onUpdateRollNumber={(rollNumber, playerName) => {
             updateSave((p) => ({ ...p, rollNumber, playerName }));

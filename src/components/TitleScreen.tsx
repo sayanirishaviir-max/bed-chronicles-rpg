@@ -1,4 +1,4 @@
-import { Play, RotateCcw, Globe } from 'lucide-react';
+import { Play, RotateCcw, Globe, ShieldCheck } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
 import { Language, PlayerSave } from '../game/types';
 
@@ -8,6 +8,8 @@ interface TitleScreenProps {
   existingSave: PlayerSave | null;
   onContinue: () => void;
   onNewGame: () => void;
+  onOpenAdmin?: () => void;
+  collegeName?: string;
 }
 
 export function TitleScreen({
@@ -16,6 +18,8 @@ export function TitleScreen({
   existingSave,
   onContinue,
   onNewGame,
+  onOpenAdmin,
+  collegeName,
 }: TitleScreenProps) {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#141C24] text-[#FAF7F0]">
@@ -31,28 +35,43 @@ export function TitleScreen({
       <div className="absolute inset-0 bg-gradient-to-t from-[#0D141C]/95 via-[#0D141C]/55 to-[#0D141C]/35" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#0D141C]/80 via-[#0D141C]/25 to-transparent" />
 
-      {/* Top minimal language switch */}
-      <div className="relative z-10 flex items-center justify-between px-5 pt-4 sm:px-8 sm:pt-6">
-        <div className="flex items-center gap-3">
+      {/* Top bar: Brand + Portal Switch & Language */}
+      <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-4 sm:px-8 sm:pt-6">
+        <div className="flex items-center gap-2.5 min-w-0">
           <img
             src={GAME_ASSETS.badgeSeal}
             alt="College seal"
             referrerPolicy="no-referrer"
-            className="h-9 w-9 rounded-full object-cover border border-[#D9A441]/60"
+            className="h-9 w-9 rounded-full object-cover border border-[#D9A441]/60 shrink-0"
           />
-          <span className="font-display text-sm sm:text-base font-semibold tracking-tight text-[#FEF3C7] whitespace-nowrap">
-            B.Ed. Chronicles
+          <span className="font-display text-sm sm:text-base font-semibold tracking-tight text-[#FEF3C7] truncate">
+            {collegeName || 'B.Ed. Chronicles'}
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleLanguage}
-          className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-lg bg-[#14202E]/85 border border-[#FAF7F0]/20 text-xs sm:text-sm font-semibold text-[#FEF3C7] hover:bg-[#1E3145] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Globe className="w-4 h-4 text-[#D9A441]" />
-          {language === 'bn' ? 'বাংলা / EN' : 'EN / বাংলা'}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg bg-[#14202E]/85 border border-[#D9A441]/50 text-xs sm:text-sm font-semibold text-[#FDE68A] hover:bg-[#1E3145] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4 text-[#D9A441]" />
+              <span className="hidden sm:inline">
+                {language === 'bn' ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal'}
+              </span>
+              <span className="sm:hidden">Admin</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToggleLanguage}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg bg-[#14202E]/85 border border-[#FAF7F0]/20 text-xs sm:text-sm font-semibold text-[#FEF3C7] hover:bg-[#1E3145] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Globe className="w-4 h-4 text-[#D9A441]" />
+            {language === 'bn' ? 'EN' : 'বাং'}
+          </button>
+        </div>
       </div>
 
       {/* Main focal title block anchored lower-left for cinematic depth */}
