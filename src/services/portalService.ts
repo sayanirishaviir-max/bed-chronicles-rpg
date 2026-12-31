@@ -33,9 +33,9 @@ export interface GlobalPortalSettings {
 export const DEFAULT_PORTAL_SETTINGS: GlobalPortalSettings = {
   passRatioPct: 40,
   classesPerSemester: 5,
-  breakRealSeconds: 40,
+  breakRealSeconds: 120,
   examQuestionCount: 6,
-  collegeName: 'PMBEDC · B.Ed. Chronicles College',
+  collegeName: 'Purba Medinipur B.Ed. College · Chaitanyapur',
   principalName: 'Dr. Goutam Das',
   maintenanceMode: false,
   maintenanceMessage: 'কলেজ পোর্টালের রক্ষণাবেক্ষণ চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',

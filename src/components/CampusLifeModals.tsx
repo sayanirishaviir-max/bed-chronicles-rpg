@@ -66,6 +66,8 @@ export function ClassSessionModal({
 
   const [step, setStep] = useState<'intro' | number>('intro');
   const [introTab, setIntroTab] = useState<'lecture' | 'overview'>('lecture');
+  const [slideIdx, setSlideIdx] = useState<number>(0);
+  const [readAllMode, setReadAllMode] = useState<boolean>(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [speakingTag, setSpeakingTag] = useState('');
@@ -82,10 +84,17 @@ export function ClassSessionModal({
 
   const lectureTag = `class_lecture_${teacher.id}`;
   const lectureNarration = [
-    `${teacher.name.en}। ${teacher.subject.bn}।`,
+    `${teacher.name.bn} বলছেন। ${teacher.subject.bn}।`,
     teacher.lecture.unitSummary.bn,
+    ...(teacher.lecture.learningObjectives?.length
+      ? ['আজকের শিক্ষণের লক্ষ্য।', ...teacher.lecture.learningObjectives.map((o, i) => `${i + 1}। ${o.bn}`)]
+      : []),
+    'মূল ধারণাগুলো হলো।',
     ...teacher.lecture.keyPoints.map((pt, i) => `${i + 1}। ${pt.bn}`),
+    ...(teacher.lecture.realExample ? [`বাস্তব উদাহরণ। ${teacher.lecture.realExample.bn}`] : []),
+    ...(teacher.lecture.examFocus ? [`পরীক্ষা ও ভাইভা ফোকাস। ${teacher.lecture.examFocus.bn}`] : []),
     teacher.lecture.classroomTip.bn,
+    ...(teacher.lecture.summaryTakeaway ? [teacher.lecture.summaryTakeaway.bn] : []),
   ].join(' ');
 
   const handleToggleLectureAudio = () => {
@@ -132,14 +141,22 @@ export function ClassSessionModal({
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B121B]/75 p-2.5 sm:p-5 backdrop-blur-[2px]">
       <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/65 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 bg-[#1E3A5F] text-[#FAF7F0] shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="relative flex items-end justify-between gap-2 px-4 py-3 sm:px-6 h-28 sm:h-32 text-[#FAF7F0] shrink-0 overflow-hidden bg-[#1E3A5F]">
+          <img
+            src={GAME_ASSETS.classroomScene}
+            alt="Sunlit heritage B.Ed. classroom"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111C28]/92 via-[#111C28]/45 to-[#111C28]/25" />
+          <div className="relative flex items-center gap-2.5 min-w-0">
             <Bell className="w-5 h-5 text-[#FDE68A] shrink-0" />
             <div className="min-w-0">
               <div className="text-[11px] font-mono-num text-[#FDE68A]">
-                SEM {semester} · CLASS {classNumber}/{CLASSES_PER_SEMESTER}
+                {language === 'bn'
+                  ? `সেমিস্টার ${semester} · ক্লাস ${classNumber}/${CLASSES_PER_SEMESTER}`
+                  : `SEM ${semester} · CLASS ${classNumber}/${CLASSES_PER_SEMESTER}`}
               </div>
-              <h3 className="font-display text-sm sm:text-base font-bold truncate">
+              <h3 className="font-display text-sm sm:text-base font-bold truncate drop-shadow">
                 {teacher.subject[language]}
               </h3>
             </div>
@@ -147,9 +164,10 @@ export function ClassSessionModal({
           <button
             type="button"
             onClick={handleClose}
-            className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
+            aria-label="Close class"
+            className="relative h-9 w-9 rounded-full bg-black/45 flex items-center justify-center hover:bg-black/65 cursor-pointer shrink-0 self-start"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -171,8 +189,8 @@ export function ClassSessionModal({
                     </div>
                   )}
                   <div className="min-w-0">
-                    <div className="font-bold text-sm sm:text-base text-[#14202E] truncate">{teacher.name.en}</div>
-                    <div className="text-xs text-[#64748B] truncate">{teacher.role.en}</div>
+                    <div className="font-bold text-sm sm:text-base text-[#14202E] truncate">{teacher.name[language]}</div>
+                    <div className="text-xs text-[#64748B] truncate">{teacher.role[language]}</div>
                   </div>
                 </div>
                 <button
@@ -187,12 +205,12 @@ export function ClassSessionModal({
                   {speakingTag === lectureTag ? (
                     <>
                       <Square className="w-3 h-3 fill-current" />
-                      Stop Audio
+                      {language === 'bn' ? 'অডিও বন্ধ' : 'Stop Audio'}
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4" />
-                      Listen
+                      {language === 'bn' ? 'শোনো' : 'Listen'}
                     </>
                   )}
                 </button>
@@ -209,7 +227,7 @@ export function ClassSessionModal({
                       : 'text-[#475569] hover:text-[#14202E]'
                   }`}
                 >
-                  Today&apos;s Lecture
+                  {language === 'bn' ? 'আজকের বিস্তারিত লেকচার' : "Today's Lecture"}
                 </button>
                 <button
                   type="button"
@@ -220,59 +238,322 @@ export function ClassSessionModal({
                       : 'text-[#475569] hover:text-[#14202E]'
                   }`}
                 >
-                  Full B.Ed. Course
+                  {language === 'bn' ? 'সম্পূর্ণ বি.এড. কোর্স' : 'Full B.Ed. Course'}
                 </button>
               </div>
 
               {introTab === 'lecture' ? (
                 <div className="space-y-3">
-                  <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-3.5 space-y-1.5">
-                    <div className="text-[11px] font-mono-num font-bold text-[#92400E]">
+                  {/* Friendly Mode Switcher: Easy Step Cards vs Full Notes */}
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="font-mono-num font-bold text-[#92400E] truncate">
                       {teacher.lecture.courseCodes}
                     </div>
-                    <div className="text-[11px] font-mono-num text-[#B45309]">
-                      {teacher.lecture.creditsAndMarks}
-                    </div>
-                    <p className="text-xs sm:text-sm text-[#451A03] leading-relaxed pt-1">
-                      {teacher.lecture.unitSummary[language]}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setReadAllMode((v) => !v)}
+                      className="shrink-0 whitespace-nowrap rounded-lg border border-[#D6CEBC] bg-white px-2.5 py-1 font-bold text-[#1E3A5F] hover:bg-[#F5EFE6] cursor-pointer"
+                    >
+                      {readAllMode
+                        ? language === 'bn'
+                          ? 'ধাপে ধাপে পড়ো'
+                          : 'Step Cards'
+                        : language === 'bn'
+                          ? 'সব একসাথে পড়ো'
+                          : 'Read All'}
+                    </button>
                   </div>
 
-                  <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2">
-                    <div className="text-xs font-bold text-[#1E3A5F]">
-                      Key Concepts Taught Today
-                    </div>
-                    <ul className="space-y-2">
-                      {teacher.lecture.keyPoints.map((pt, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-2 text-xs sm:text-sm text-[#334155] leading-relaxed"
-                        >
-                          <span className="mt-0.5 text-[11px] font-mono-num font-bold text-[#1E3A5F] shrink-0">
-                            {idx + 1}.
-                          </span>
-                          <span>{pt[language]}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  {!readAllMode ? (
+                    <>
+                      {/* Crisp 4-Step Story Progress Bar */}
+                      <div className="flex items-center gap-1.5">
+                        {[
+                          language === 'bn' ? '১. পরিচিতি' : '1. Overview',
+                          language === 'bn' ? '২. মূল কথা' : '2. Core Ideas',
+                          language === 'bn' ? '৩. উদাহরণ' : '3. Example',
+                          language === 'bn' ? '৪. পরীক্ষা টিপস' : '4. Exam Tips',
+                        ].map((lbl, idx) => (
+                          <button
+                            key={lbl}
+                            type="button"
+                            onClick={() => setSlideIdx(idx)}
+                            className={`flex-1 min-w-0 rounded-lg py-1.5 px-1 text-[10px] sm:text-[11px] font-bold truncate cursor-pointer transition-colors ${
+                              slideIdx === idx
+                                ? 'bg-[#1E3A5F] text-[#FEF3C7]'
+                                : idx < slideIdx
+                                  ? 'bg-[#DCFCE7] text-[#166534]'
+                                  : 'bg-[#EAE4D3] text-[#475569]'
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-xs text-[#065F46] leading-relaxed">
-                      <div className="font-bold mb-0.5">Classroom Tip</div>
-                      {teacher.lecture.classroomTip[language]}
-                    </div>
-                    <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3 text-xs text-[#1E40AF] leading-relaxed">
-                      <div className="font-bold mb-0.5">Practicum Link</div>
-                      {teacher.lecture.practicumLink[language]}
-                    </div>
-                  </div>
+                      {/* Bite-Sized Easy Card View */}
+                      {slideIdx === 0 && (
+                        <div className="space-y-3 rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-4 sm:p-5">
+                          <div className="text-[11px] font-mono-num text-[#B45309]">
+                            {teacher.lecture.creditsAndMarks}
+                          </div>
+                          <p className="text-sm sm:text-[15px] text-[#451A03] leading-relaxed font-medium">
+                            {teacher.lecture.unitSummary[language]}
+                          </p>
+                          {teacher.lecture.learningObjectives && teacher.lecture.learningObjectives.length > 0 && (
+                            <div className="pt-2 border-t border-[#E5C97B]/60 space-y-1.5">
+                              <div className="text-xs font-bold text-[#166534]">
+                                {language === 'bn' ? 'এই ছোট্ট পাঠ শেষে তুমি যা পারবে:' : 'After this quick lesson you will know:'}
+                              </div>
+                              <ul className="space-y-1.5">
+                                {teacher.lecture.learningObjectives.map((obj, idx) => (
+                                  <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-[#14532D] leading-relaxed">
+                                    <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#15803D] shrink-0" />
+                                    <span>{obj[language]}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {slideIdx === 1 && (
+                        <div className="rounded-xl bg-white border border-[#D6CEBC] p-4 sm:p-5 space-y-3">
+                          <div className="text-xs sm:text-sm font-bold text-[#1E3A5F]">
+                            {language === 'bn' ? 'সহজ ভাষায় মূল ধারণাগুলো' : 'Key Ideas in Simple Points'}
+                          </div>
+                          <ul className="space-y-2.5">
+                            {teacher.lecture.keyPoints.map((pt, idx) => (
+                              <li
+                                key={idx}
+                                className="flex items-start gap-2.5 rounded-lg bg-[#FAF7F0] px-3 py-2.5 text-xs sm:text-sm text-[#334155] leading-relaxed"
+                              >
+                                <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1E3A5F] text-[10px] font-mono-num font-bold text-[#FEF3C7] shrink-0">
+                                  {idx + 1}
+                                </span>
+                                <span>{pt[language]}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {slideIdx === 2 && (
+                        <div className="space-y-3">
+                          {teacher.lecture.realExample && (
+                            <div className="rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] p-4 sm:p-5 space-y-1.5">
+                              <div className="text-xs sm:text-sm font-bold text-[#5B21B6]">
+                                {language === 'bn' ? 'স্কুলের আসল উদাহরণ (মনে রাখা একদম সহজ!)' : 'Real School Example (Easy to Remember!)'}
+                              </div>
+                              <p className="text-sm text-[#3B0764] leading-relaxed">
+                                {teacher.lecture.realExample[language]}
+                              </p>
+                            </div>
+                          )}
+                          {teacher.lecture.keyTerms && teacher.lecture.keyTerms.length > 0 && (
+                            <div className="rounded-xl bg-white border border-[#D6CEBC] p-4 space-y-2">
+                              <div className="text-xs font-bold text-[#1E3A5F]">
+                                {language === 'bn' ? 'মনে রাখার মতো সহজ শব্দার্থ' : 'Quick Key Terms'}
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {teacher.lecture.keyTerms.map((item) => (
+                                  <div
+                                    key={item.term}
+                                    className="rounded-lg bg-[#FAF7F0] border border-[#E6DEC9] px-3 py-2 text-xs leading-relaxed"
+                                  >
+                                    <div className="font-mono-num font-bold text-[#1E3A5F]">{item.term}</div>
+                                    <div className="text-[#475569]">{item.meaning[language]}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {slideIdx === 3 && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3.5 text-xs sm:text-sm text-[#065F46] leading-relaxed">
+                              <div className="font-bold mb-1">
+                                {language === 'bn' ? 'ক্লাসরুমের সেরা টিপস' : 'Classroom Tip'}
+                              </div>
+                              {teacher.lecture.classroomTip[language]}
+                            </div>
+                            <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3.5 text-xs sm:text-sm text-[#1E40AF] leading-relaxed">
+                              <div className="font-bold mb-1">
+                                {language === 'bn' ? 'প্র্যাকটিকামে কোথায় লাগবে' : 'Practicum Link'}
+                              </div>
+                              {teacher.lecture.practicumLink[language]}
+                            </div>
+                          </div>
+                          {teacher.lecture.examFocus && (
+                            <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] p-3.5 space-y-1">
+                              <div className="text-xs font-bold text-[#991B1B]">
+                                {language === 'bn' ? 'পরীক্ষা ও ভাইভায় যা আসে' : 'Exam & Viva Focus'}
+                              </div>
+                              <p className="text-xs sm:text-sm text-[#7F1D1D] leading-relaxed">
+                                {teacher.lecture.examFocus[language]}
+                              </p>
+                            </div>
+                          )}
+                          {teacher.lecture.summaryTakeaway && (
+                            <div className="rounded-xl bg-[#1E3A5F] text-[#FEF3C7] px-4 py-3 text-sm font-medium italic leading-relaxed text-center">
+                              “{teacher.lecture.summaryTakeaway[language]}”
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Simple Back / Next Slide Buttons */}
+                      <div className="flex items-center gap-2.5 pt-1">
+                        {slideIdx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSlideIdx((s) => Math.max(0, s - 1))}
+                            className="min-h-[46px] px-4 rounded-xl border border-[#D6CEBC] bg-white text-xs sm:text-sm font-bold text-[#334155] hover:bg-[#F5EFE6] cursor-pointer"
+                          >
+                            {language === 'bn' ? '← আগে' : '← Back'}
+                          </button>
+                        )}
+                        {slideIdx < 3 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfx.click();
+                              setSlideIdx((s) => Math.min(3, s + 1));
+                            }}
+                            className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold hover:bg-[#274B7A] cursor-pointer"
+                          >
+                            {language === 'bn'
+                              ? `পরের ধাপ (${slideIdx + 2}/4)`
+                              : `Next Step (${slideIdx + 2}/4)`}
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleNext}
+                            className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#15803D] text-white text-sm font-bold hover:bg-[#166534] cursor-pointer"
+                          >
+                            {language === 'bn'
+                              ? `মজার কুইজ শুরু করো (${questions.length}টি)`
+                              : `Start Quick Quiz (${questions.length} Qs)`}
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* Full One-Page Notes Mode (for exam revision!) */}
+                      <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-3.5 space-y-1.5">
+                        <div className="text-[11px] font-mono-num text-[#B45309]">
+                          {teacher.lecture.creditsAndMarks}
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#451A03] leading-relaxed pt-1">
+                          {teacher.lecture.unitSummary[language]}
+                        </p>
+                      </div>
+                      {teacher.lecture.learningObjectives && teacher.lecture.learningObjectives.length > 0 && (
+                        <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] p-3.5 space-y-1.5">
+                          <div className="text-xs font-bold text-[#166534]">
+                            {language === 'bn' ? 'আজকের শিক্ষণের লক্ষ্য' : 'Learning Objectives'}
+                          </div>
+                          <ul className="space-y-1">
+                            {teacher.lecture.learningObjectives.map((obj, idx) => (
+                              <li key={idx} className="flex items-start gap-2 text-xs text-[#14532D] leading-relaxed">
+                                <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 text-[#15803D] shrink-0" />
+                                <span>{obj[language]}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2">
+                        <div className="text-xs font-bold text-[#1E3A5F]">
+                          {language === 'bn' ? 'মূল ধারণা ও বিস্তারিত ব্যাখ্যা' : 'Key Concepts & Detailed Notes'}
+                        </div>
+                        <ul className="space-y-2.5">
+                          {teacher.lecture.keyPoints.map((pt, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-[#334155] leading-relaxed">
+                              <span className="mt-0.5 text-[11px] font-mono-num font-bold text-[#1E3A5F] shrink-0">
+                                {idx + 1}.
+                              </span>
+                              <span>{pt[language]}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      {teacher.lecture.realExample && (
+                        <div className="rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] p-3.5 space-y-1">
+                          <div className="text-xs font-bold text-[#5B21B6]">
+                            {language === 'bn' ? 'বাস্তব শ্রেণিকক্ষের উদাহরণ' : 'Real Classroom Example'}
+                          </div>
+                          <p className="text-xs sm:text-sm text-[#3B0764] leading-relaxed">
+                            {teacher.lecture.realExample[language]}
+                          </p>
+                        </div>
+                      )}
+                      {teacher.lecture.keyTerms && teacher.lecture.keyTerms.length > 0 && (
+                        <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2">
+                          <div className="text-xs font-bold text-[#1E3A5F]">
+                            {language === 'bn' ? 'গুরুত্বপূর্ণ পরিভাষা ও সংজ্ঞা' : 'Key Terms & Definitions'}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {teacher.lecture.keyTerms.map((item) => (
+                              <div key={item.term} className="rounded-lg bg-[#FAF7F0] border border-[#E6DEC9] px-3 py-2 text-xs leading-relaxed">
+                                <div className="font-mono-num font-bold text-[#1E3A5F]">{item.term}</div>
+                                <div className="text-[#475569]">{item.meaning[language]}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-xs text-[#065F46] leading-relaxed">
+                          <div className="font-bold mb-0.5">{language === 'bn' ? 'শ্রেণিকক্ষের টিপস' : 'Classroom Tip'}</div>
+                          {teacher.lecture.classroomTip[language]}
+                        </div>
+                        <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3 text-xs text-[#1E40AF] leading-relaxed">
+                          <div className="font-bold mb-0.5">{language === 'bn' ? 'প্র্যাকটিকাম ও ইন্টার্নশিপ লিংক' : 'Practicum Link'}</div>
+                          {teacher.lecture.practicumLink[language]}
+                        </div>
+                      </div>
+                      {teacher.lecture.examFocus && (
+                        <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] p-3.5 space-y-1">
+                          <div className="text-xs font-bold text-[#991B1B]">{language === 'bn' ? 'পরীক্ষা ও ভাইভা ফোকাস' : 'Exam & Viva Focus'}</div>
+                          <p className="text-xs text-[#7F1D1D] leading-relaxed">{teacher.lecture.examFocus[language]}</p>
+                        </div>
+                      )}
+                      {teacher.lecture.summaryTakeaway && (
+                        <div className="rounded-xl bg-[#1E3A5F] text-[#FEF3C7] px-4 py-3 text-xs sm:text-sm font-medium italic leading-relaxed text-center">
+                          “{teacher.lecture.summaryTakeaway[language]}”
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold hover:bg-[#274B7A] cursor-pointer"
+                      >
+                        {language === 'bn'
+                          ? `ক্লাস কুইজ শুরু করো (${questions.length}টি প্রশ্ন)`
+                          : `Start Class Quiz (${questions.length} Questions)`}
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   <div className="rounded-xl bg-[#1E3A5F] text-[#FEF3C7] p-3.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold">WBUTTEPA 2-Year B.Ed. Roadmap</span>
-                    <span className="font-mono-num text-[#FDE68A]">2000 Marks · 80 Credits · 4 Semesters</span>
+                    <span className="font-bold">
+                      {language === 'bn' ? 'WBUTTEPA ২-বছরের বি.এড. রোডম্যাপ' : 'WBUTTEPA 2-Year B.Ed. Roadmap'}
+                    </span>
+                    <span className="font-mono-num text-[#FDE68A]">
+                      {language === 'bn' ? '২০০০ নম্বর · ৮০ ক্রেডিট · ৪ সেমিস্টার' : '2000 Marks · 80 Credits · 4 Semesters'}
+                    </span>
                   </div>
                   {BED_COURSE_OVERVIEW.map((item) => (
                     <div key={item.sem} className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-1">
@@ -288,17 +569,18 @@ export function ClassSessionModal({
                       </p>
                     </div>
                   ))}
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold hover:bg-[#274B7A] cursor-pointer"
+                  >
+                    {language === 'bn'
+                      ? `ক্লাস কুইজ শুরু করো (${questions.length}টি প্রশ্ন)`
+                      : `Start Class Quiz (${questions.length} Questions)`}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={handleNext}
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E3A5F] text-white text-sm font-bold hover:bg-[#274B7A] cursor-pointer"
-              >
-                {`Start Class Quiz (${questions.length} Questions)`}
-                <ArrowRight className="w-4 h-4" />
-              </button>
             </>
           ) : q ? (
             <>
@@ -328,16 +610,16 @@ export function ClassSessionModal({
                   {speakingTag === `class_q_${q.id}` ? (
                     <>
                       <Square className="w-2.5 h-2.5 fill-current" />
-                      Stop
+                      {language === 'bn' ? 'বন্ধ' : 'Stop'}
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-3.5 h-3.5" />
-                      Read Q
+                      {language === 'bn' ? 'প্রশ্ন শোনো' : 'Read Q'}
                     </>
                   )}
                 </button>
-                <span>{teacher.name.en}</span>
+                <span>{teacher.name[language]}</span>
               </div>
 
               <p className="text-base sm:text-lg font-bold text-[#14202E] leading-snug">
@@ -944,13 +1226,13 @@ export function LateEntryModal({
               </div>
             )}
             <div>
-              <div className="font-bold text-sm text-[#14202E]">{teacher.name.en}</div>
-              <div className="text-xs text-[#64748B]">{teacher.role.en}</div>
+              <div className="font-bold text-sm text-[#14202E]">{teacher.name.bn}</div>
+              <div className="text-xs text-[#64748B]">{teacher.role.bn}</div>
             </div>
           </div>
 
           <div className="rounded-xl bg-[#FFFBEB] border border-[#E5C97B] p-3.5 text-sm leading-relaxed text-[#451A03]">
-            ক্লাসের ঘণ্টা বাজার {lateLabelBn} পর তুমি কক্ষে ঢুকেছ! {teacher.name.en} জিজ্ঞাসা করছেন: <strong>ক্লাসে আসতে দেরি হলো কেন?</strong>
+            ক্লাসের ঘণ্টা বাজার {lateLabelBn} পর তুমি কক্ষে ঢুকেছ! {teacher.name.bn} জিজ্ঞাসা করছেন: <strong>ক্লাসে আসতে দেরি হলো কেন?</strong>
           </div>
 
           {!picked ? (
@@ -967,7 +1249,7 @@ export function LateEntryModal({
                   }}
                   className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-white border border-[#D6CEBC] hover:border-[#92400E] text-left text-xs sm:text-sm font-medium text-[#1C242B] cursor-pointer"
                 >
-                  {opt.label.en}
+                  {opt.label.bn}
                 </button>
               ))}
             </div>
@@ -981,7 +1263,7 @@ export function LateEntryModal({
                 }`}
               >
                 <div className="font-bold text-xs mb-1">
-                  {teacher.name.en} ({picked.confidenceDelta >= 0 ? `+${picked.confidenceDelta}` : picked.confidenceDelta} Confidence · +{picked.xpDelta} XP)
+                  {teacher.name.bn} ({picked.confidenceDelta >= 0 ? `+${picked.confidenceDelta}` : picked.confidenceDelta} আত্মবিশ্বাস · +{picked.xpDelta} XP)
                 </div>
                 <p>{picked.teacherReply.bn}</p>
               </div>

@@ -194,6 +194,96 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["logoDataUrl", "updatedAt"]
+    },
+    "OnlinePresence": {
+      "title": "OnlinePresence",
+      "description": "Compact live presence document for a verified student in a session/semester room.",
+      "type": "object",
+      "properties": {
+        "roomKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 80 },
+        "rollNumber": { "type": "string", "maxLength": 40 },
+        "avatarId": { "type": "string", "maxLength": 40 },
+        "roomId": { "type": "string", "maxLength": 60 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "micActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomKey", "uid", "studentName", "rollNumber", "avatarId", "roomId", "x", "y", "micActive", "updatedAt"]
+    },
+    "OnlineMessage": {
+      "title": "OnlineMessage",
+      "description": "Immutable live chat message shared within a session/semester room.",
+      "type": "object",
+      "properties": {
+        "roomKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "senderRoll": { "type": "string", "maxLength": 40 },
+        "text": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomKey", "id", "senderUid", "senderName", "senderRoll", "text", "createdAt"]
+    },
+    "OnlineCreation": {
+      "title": "OnlineCreation",
+      "description": "Collaborative lesson plan, TLM, story, or idea co-created online by classmates.",
+      "type": "object",
+      "properties": {
+        "roomKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "authorRoll": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "enum": ["lesson_plan", "tlm", "story", "idea"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 1500 },
+        "collaborators": { "type": "array" },
+        "upvotes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomKey", "id", "authorUid", "authorName", "authorRoll", "category", "title", "body", "collaborators", "upvotes", "createdAt", "updatedAt"]
+    },
+    "OnlineCrisis": {
+      "title": "OnlineCrisis",
+      "description": "Sudden cooperative campus situation solved together online by the semester group.",
+      "type": "object",
+      "properties": {
+        "roomKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "scenario": { "type": "string", "maxLength": 500 },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "solved"] },
+        "progress": { "type": "number" },
+        "target": { "type": "number" },
+        "contributionsCount": { "type": "number" },
+        "lastActionText": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomKey", "id", "title", "scenario", "createdByUid", "createdByName", "status", "progress", "target", "contributionsCount", "lastActionText", "createdAt", "updatedAt"]
+    },
+    "VoiceSignal": {
+      "title": "VoiceSignal",
+      "description": "Ephemeral WebRTC peer-to-peer signaling message for same-semester voice chat.",
+      "type": "object",
+      "properties": {
+        "roomKey": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "maxLength": 80 },
+        "toUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["offer", "answer", "candidate", "bye"] },
+        "payload": { "type": "string", "maxLength": 6000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomKey", "id", "fromUid", "fromName", "toUid", "kind", "payload", "createdAt"]
     }
   },
   "firestore": {
@@ -224,6 +314,26 @@
     "/leaderboard/{uid}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },
       "description": "Non-PII batch leaderboard ranking readable publicly; writable only by verified owner or admin."
+    },
+    "/onlineRooms/{roomKey}/presence/{uid}": {
+      "schema": { "$ref": "#/entities/OnlinePresence" },
+      "description": "Active verified students present in a session/semester online room."
+    },
+    "/onlineRooms/{roomKey}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/OnlineMessage" },
+      "description": "Live chat messages for students in the same session/semester room."
+    },
+    "/onlineRooms/{roomKey}/creations/{itemId}": {
+      "schema": { "$ref": "#/entities/OnlineCreation" },
+      "description": "Shared collaborative creations (Lesson Plan, TLM, Story, Idea) for a session/semester room."
+    },
+    "/onlineRooms/{roomKey}/crises/{crisisId}": {
+      "schema": { "$ref": "#/entities/OnlineCrisis" },
+      "description": "Cooperative group crisis events solved together in a session/semester room."
+    },
+    "/onlineRooms/{roomKey}/voiceSignals/{signalId}": {
+      "schema": { "$ref": "#/entities/VoiceSignal" },
+      "description": "Direct WebRTC signaling queue between verified peers in the same semester room."
     }
   }
 }

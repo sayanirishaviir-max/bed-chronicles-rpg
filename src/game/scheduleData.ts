@@ -4,16 +4,26 @@ import { BilingualText, Semester } from './types';
 
 export const CLASSES_PER_SEMESTER = 5;
 export const EXAM_PASS_RATIO = 0.4; // 40% pass mark
-export const BREAK_GAME_SECONDS = 600; // Real 10-minute interval between classes (10:00 -> 00:00)
-export const BREAK_REAL_SECONDS = 600; // 10 real minutes from when the game opens
-export const CLASS_ON_TIME_WINDOW_SEC = 90; // First 1m 30s after bell rings = On Time (+15 XP)
-export const CLASS_MISSED_WINDOW_SEC = 240; // After 4m without joining = Missed class
+export const BREAK_GAME_SECONDS = 120; // Real 2-minute interval between classes (02:00 -> 00:00)
+export const BREAK_REAL_SECONDS = 120; // 2 real minutes between classes
+export const CLASS_ON_TIME_WINDOW_SEC = 60; // First 1m after bell rings = On Time (+15 XP)
+export const CLASS_MISSED_WINDOW_SEC = 120; // After 2m without joining = Missed class
+
+export interface LectureKeyTerm {
+  term: string;
+  meaning: BilingualText;
+}
 
 export interface TeacherLectureInfo {
   courseCodes: string;
   creditsAndMarks: string;
   unitSummary: BilingualText;
+  learningObjectives?: BilingualText[];
   keyPoints: BilingualText[];
+  realExample?: BilingualText;
+  keyTerms?: LectureKeyTerm[];
+  examFocus?: BilingualText;
+  summaryTakeaway?: BilingualText;
   classroomTip: BilingualText;
   practicumLink: BilingualText;
 }
@@ -87,9 +97,9 @@ export const BED_COURSE_OVERVIEW: Array<{
 export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   {
     id: 'dr_moumita',
-    name: { bn: 'Dr. Moumita Mitra', en: 'Dr. Moumita Mitra' },
-    role: { bn: 'Asst. Prof. (Bengali)', en: 'Asst. Prof. (Bengali)' },
-    subject: { bn: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy', en: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy' },
+    name: { bn: 'ড. মৌমিতা মিত্র', en: 'Dr. Moumita Mitra' },
+    role: { bn: 'সহকারী অধ্যাপিকা (বাংলা)', en: 'Asst. Prof. (Bengali)' },
+    subject: { bn: 'ভাষা, শিশু বিকাশ ও বাংলা পেডাগজি', en: '1.1.1 / 1.1.4 · Language & Bengali Pedagogy' },
     gender: 'female',
     portrait: GAME_ASSETS.portraitProfAparna,
     appearanceSkin: '#D69E73',
@@ -107,42 +117,82 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       courseCodes: '1.1.1 (Childhood & Growing Up) · 1.1.4 (Language Across Curriculum)',
       creditsAndMarks: '1.1.1: 4 Credits (100 Marks) · 1.1.4: 2 Credits (50 Marks)',
       unitSummary: {
-        bn: 'আজকের ক্লাসে আমরা জানব শিশু কীভাবে ধাপে ধাপে শেখে এবং প্রতিটি বিষয়ের পাঠদানে মাতৃভাষা ও স্পষ্ট যোগাযোগের ভূমিকা কতটা গভীর।',
-        en: 'Today we explore how children grow cognitively and why every subject teacher plays a direct role in language development.',
+        bn: 'আজকের ক্লাসে আমরা গভীরভাবে জানব শিশু জন্ম থেকে কৈশোর পর্যন্ত কীভাবে শারীরিক, মানসিক, সামাজিক ও ভাষাগতভাবে বিকশিত হয়। পাশাপাশি শিখব—বাংলা, ইংরেজি, বিজ্ঞান বা গণিত যাই পড়ানো হোক না কেন, প্রতিটি বিষয়ের পাঠদানেই মাতৃভাষা, প্রশ্নোত্তর ও অর্থপূর্ণ যোগাযোগের ভূমিকা অপরিসীম।',
+        en: 'Today we deeply examine how children develop cognitively, emotionally, socially, and linguistically from infancy through adolescence—and why every subject teacher directly shapes language fluency.',
       },
-      keyPoints: [
+      learningObjectives: [
         {
-          bn: 'পিয়াজেঁর ৪টি স্তর: Sensorimotor (0–2), Preoperational (2–7), Concrete (7–11) ও Formal Operational (11+)।',
-          en: 'Piaget’s 4 stages: Sensorimotor (0–2), Preoperational (2–7), Concrete (7–11), and Formal Operational (11+).',
+          bn: 'পিয়াজেঁ ও ভাইগটস্কির জ্ঞানীয় বিকাশ তত্ত্বের মূল পার্থক্য ব্যাখ্যা করতে পারবে।',
+          en: 'Compare Piaget’s individual constructivism with Vygotsky’s socio-cultural theory.',
         },
         {
-          bn: 'ভাইগটস্কির ZPD ও Scaffolding: শিক্ষকের সামান্য সহায়তায় শিক্ষার্থী নিজের সীমার চেয়ে বেশি শিখতে পারে।',
-          en: 'Vygotsky’s ZPD & Scaffolding: Guided support helps learners solve tasks beyond solo ability.',
+          bn: 'বয়স অনুযায়ী শিক্ষার্থীর ভাষাগত দক্ষতা ও কৈশোরের মানসিক চাহিদা শনাক্ত করতে পারবে।',
+          en: 'Match teaching strategies to age-appropriate language and adolescent identity needs.',
         },
         {
-          bn: 'LAC নীতি: বাংলা, ইংরেজি, বিজ্ঞান ও গণিত—প্রতিটি ক্লাসেই শোনা, বলা, পড়া ও লেখার চর্চা জরুরি।',
-          en: 'LAC Principle: Listening, speaking, reading, and writing belong in every school subject.',
-        },
-        {
-          bn: 'কৈশোরকাল (Identity vs. Role Confusion): এই বয়সে ছাত্রদের বকুনি নয়, সহমর্মিতা ও দিকনির্দেশনা দরকার।',
-          en: 'Adolescence (Identity vs. Role Confusion): Learners thrive on empathy and constructive mentorship.',
+          bn: 'নিজের বিষয়ের ক্লাসে LAC (Language Across the Curriculum) কৌশল প্রয়োগ করতে পারবে।',
+          en: 'Apply LAC strategies—speaking, reading, and writing—inside any school subject.',
         },
       ],
+      keyPoints: [
+        {
+          bn: 'পিয়াজেঁর ৪টি স্তর: Sensorimotor (0–2: ইন্দ্রিয় ও বস্তু-স্থায়িত্ব), Preoperational (2–7: প্রতীকী চিন্তা ও অহংকেন্দ্রিকতা), Concrete Operational (7–11: মূর্ত যুক্তি ও সংরক্ষণ ধারণা) ও Formal Operational (11+: বিমূর্ত ও বৈজ্ঞানিক চিন্তা)।',
+          en: 'Piaget’s 4 stages: Sensorimotor (0–2: object permanence), Preoperational (2–7: symbolic play & egocentrism), Concrete (7–11: conservation & logic) & Formal Operational (11+: abstract reasoning).',
+        },
+        {
+          bn: 'ভাইগটস্কির ZPD, MKO ও Scaffolding: শিক্ষার্থী নিজে যা পারে এবং শিক্ষক বা দক্ষ সহপাঠীর (More Knowledgeable Other) সহায়তায় যা পারে—তার মধ্যবর্তী পরিসরই হলো ZPD; এই সাময়িক সহায়তাই Scaffolding।',
+          en: 'Vygotsky’s ZPD, MKO & Scaffolding: The gap between solo mastery and guided mastery is the ZPD; temporary calibrated support from a teacher or peer is scaffolding.',
+        },
+        {
+          bn: 'এরিকসনের মনো-সামাজিক স্তর (বিশেষত কৈশোরকাল): Identity vs. Role Confusion—এই বয়সে কিশোর-কিশোরীরা নিজের পরিচয় খোঁজে; তাই ব্যঙ্গ বা কঠোর শাসন নয়, সহমর্মিতা ও সম্মানজনক দিকনির্দেশনা জরুরি।',
+          en: 'Erikson’s adolescence stage (Identity vs. Role Confusion): Teenagers explore identity and respond far better to empathy, choice, and mentorship than harsh criticism.',
+        },
+        {
+          bn: 'LAC নীতি (Language Across the Curriculum): ভাষা শুধু বাংলা বা ইংরেজি শিক্ষকের দায়িত্ব নয়; বিজ্ঞান, ইতিহাস বা গণিত ক্লাসেও শোনা, বলা, পড়া ও লেখার (LSRW) চর্চা থাকলে শিক্ষার্থীর ধারণা পাকা হয়।',
+          en: 'LAC Principle: Language growth belongs across all subjects—integrating Listening, Speaking, Reading, and Writing (LSRW) deepens conceptual understanding.',
+        },
+        {
+          bn: 'বহুভাষিক শ্রেণিকক্ষ (Multilingualism as a Resource): গ্রামের বা ভিন্ন মাতৃভাষার শিশুর ঘরের ভাষাকে বাধা না ভেবে সেতুবন্ধন (Bridging) হিসেবে ব্যবহার করলে শিশুরা দ্রুত ও আনন্দে শেখে।',
+          en: 'Multilingualism as a Resource: Treating a child’s home language as a bridge rather than a barrier builds confidence and accelerates comprehension.',
+        },
+        {
+          bn: 'বৃদ্ধি ও বিকাশের মূল নীতি: বৃদ্ধি (Growth) পরিমাপযোগ্য ও সীমিত, কিন্তু বিকাশ (Development) নিরবচ্ছিন্ন, বহুমাত্রিক এবং বংশগতি ও পরিবেশের (Heredity × Environment) মিথস্ক্রিয়ার ফল।',
+          en: 'Growth vs. Development: Growth is quantitative and finite, whereas development is continuous, holistic, and shaped by Heredity × Environment.',
+        },
+      ],
+      realExample: {
+        bn: 'সপ্তম শ্রেণিতে “সালোকসংশ্লেষ” পড়ানোর সময় সরাসরি জটিল ইংরেজি সংজ্ঞা না লিখে প্রথমে ছাত্রদের মাতৃভাষায় বলতে বলো—গাছ কীভাবে খাবার বানায়, তারপর পাতার ছবি দেখিয়ে ধাপে ধাপে “Photosynthesis” শব্দটি বোর্ডে লেখো এবং ২ লাইনের নিজস্ব বাক্য লিখতে দাও। এটাই ZPD + LAC-এর জীবন্ত প্রয়োগ।',
+        en: 'When teaching Photosynthesis in Class VII, first ask learners in their mother tongue how plants make food, sketch a leaf on the board, bridge to the scientific term, and have them write two sentences in their own words—ZPD and LAC in action.',
+      },
+      keyTerms: [
+        { term: 'Schema', meaning: { bn: 'মস্তিষ্কে সঞ্চিত পূর্বজ্ঞান ও অভিজ্ঞতার মানসিক কাঠামো।', en: 'Mental framework organizing prior knowledge and experience.' } },
+        { term: 'Scaffolding', meaning: { bn: 'কঠিন কাজ শেখানোর সময় শিক্ষক প্রদত্ত ধাপে ধাপে সাময়িক সহায়তা।', en: 'Temporary, fading teacher guidance during challenging tasks.' } },
+        { term: 'LAC', meaning: { bn: 'সকল বিষয়ের পাঠদানের মাধ্যমে ভাষা দক্ষতা বিকাশের দৃষ্টিভঙ্গি।', en: 'Language Across the Curriculum—building literacy in every subject.' } },
+        { term: 'Assimilation', meaning: { bn: 'নতুন অভিজ্ঞতাকে পুরনো স্কিমার ভেতরে যুক্ত করার প্রক্রিয়া।', en: 'Fitting new experiences into an existing cognitive schema.' } },
+      ],
+      examFocus: {
+        bn: 'WBUTTEPA পরীক্ষায় ৫ ও ১০ নম্বরের প্রশ্নে পিয়াজেঁ বনাম ভাইগটস্কির তুলনামূলক ছক, ZPD-এর চিত্র এবং কৈশোরকালের শিক্ষামূলক তাৎপর্য বারবার আসে—উত্তরপত্রে স্পষ্ট উদাহরণ ও পয়েন্ট আকারে লেখো।',
+        en: 'Exams frequently ask for a Piaget vs. Vygotsky comparison table, a ZPD diagram, and educational implications of adolescence—write structured points with school examples.',
+      },
+      summaryTakeaway: {
+        bn: 'একজন ভালো শিক্ষক শুধু পাঠ্যবই পড়ান না—তিনি শিশুর মনের বয়স, ভাষা ও অনুভূতিকে বুঝে শেখার সেতু তৈরি করেন।',
+        en: 'A great teacher does not merely cover a textbook—they bridge the learner’s developmental stage, language, and feelings.',
+      },
       classroomTip: {
-        bn: 'পাঠ শুরুর আগে সহজ মাতৃভাষার উদাহরণ ও গল্প দিয়ে শিক্ষার্থীদের পূর্বজ্ঞান (Previous Knowledge) যাচাই করো।',
+        bn: 'পাঠ শুরুর আগে সহজ মাতৃভাষার উদাহরণ, গল্প বা প্রশ্নোত্তরের মাধ্যমে শিক্ষার্থীদের পূর্বজ্ঞান (Previous Knowledge) যাচাই করো।',
         en: 'Always activate prior knowledge using familiar mother-tongue stories before introducing abstract terms.',
       },
       practicumLink: {
-        bn: 'এই তত্ত্বটি ১ম সেমিস্টারের Case Study এবং ৩য় সেমিস্টারের ৬০টি Learning Design-এ সরাসরি কাজে লাগবে।',
+        bn: 'এই তত্ত্বটি ১ম সেমিস্টারের Case Study, Child Observation এবং ৩য় সেমিস্টারের ৬০টি Learning Design-এ সরাসরি কাজে লাগবে।',
         en: 'Directly powers your Semester 1 Case Study practicum and Semester 3 Learning Designs (LDs).',
       },
     },
   },
   {
     id: 'malay_acharya',
-    name: { bn: 'Mr. Malay Kanti Acharya', en: 'Mr. Malay Kanti Acharya' },
-    role: { bn: 'Teacher in Charge (Foundation)', en: 'Teacher in Charge (Foundation)' },
-    subject: { bn: '1.1.2 / 1.2.3 · Foundations & Learning', en: '1.1.2 / 1.2.3 · Foundations & Learning' },
+    name: { bn: 'মলয় কান্তি আচার্য', en: 'Mr. Malay Kanti Acharya' },
+    role: { bn: 'ভারপ্রাপ্ত শিক্ষক (ভিত্তি কোর্স)', en: 'Teacher in Charge (Foundation)' },
+    subject: { bn: 'শিক্ষার ভিত্তি ও শিখন তত্ত্ব', en: '1.1.2 / 1.2.3 · Foundations & Learning' },
     gender: 'male',
     appearanceSkin: '#C9966E',
     appearanceHair: '#1E293B',
@@ -159,42 +209,82 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       courseCodes: '1.1.2 (Contemporary India & Ed.) · 1.2.3 (Learning & Teaching)',
       creditsAndMarks: 'Each Course: 4 Credits · 100 Marks (70 Written + 30 Internal)',
       unitSummary: {
-        bn: 'ভারতের সাংবিধানিক শিক্ষা-অধিকার, NEP 2020 এবং আধুনিক নির্মিতিবাদী (Constructivist) শিক্ষণ পদ্ধতির মূল ভিত্তি।',
-        en: 'Core pillars of India’s constitutional education rights, NEP 2020, and constructivist classroom teaching.',
+        bn: 'আজকের ক্লাসে আমরা ভারতের সংবিধানে শিক্ষার অধিকার, ঐতিহাসিক শিক্ষা কমিশন, NEP 2020 এবং আধুনিক নির্মিতিবাদী (Constructivist) শিখন তত্ত্বের গভীর সম্পর্ক বিশ্লেষণ করব—যাতে শ্রেণিকক্ষে শিক্ষার্থী নিষ্ক্রিয় শ্রোতা না হয়ে সক্রিয় নির্মাতা হয়ে ওঠে।',
+        en: 'Today we connect India’s constitutional education rights, landmark commissions, NEP 2020, and constructivist learning theory so students become active builders of knowledge.',
       },
-      keyPoints: [
+      learningObjectives: [
         {
-          bn: 'Article 21A ও RTE Act 2009: ৬–১৪ বছর বয়সি প্রতিটি শিশুর বিনামূল্যে ও বাধ্যতামূলক শিক্ষার অধিকার।',
-          en: 'Article 21A & RTE Act 2009: Free and compulsory elementary education for every child aged 6–14.',
+          bn: 'Article 21A, 45 ও RTE Act 2009-এর মূল বিধানগুলো স্পষ্টভাবে ব্যাখ্যা করতে পারবে।',
+          en: 'Explain core provisions of Articles 21A, 45, and the RTE Act 2009.',
         },
         {
-          bn: 'NEP 2020 কাঠামো (5+3+3+4): মুখস্থবিদ্যা বাদ দিয়ে অভিজ্ঞতাভিত্তিক ও আনন্দময় শিখনে গুরুত্ব।',
-          en: 'NEP 2020 (5+3+3+4): Shifts away from rote learning toward experiential, competency-based growth.',
+          bn: 'Behaviorism বনাম Constructivism-এর পার্থক্য ও 5E মডেল প্রয়োগ করতে পারবে।',
+          en: 'Distinguish behaviorism from constructivism and apply the 5E lesson model.',
         },
         {
-          bn: '5E শিখন মডেল: Engage → Explore → Explain → Elaborate → Evaluate—আদর্শ ক্লাস পরিচালনার ধাপ।',
-          en: '5E Constructivist Model: Engage → Explore → Explain → Elaborate → Evaluate for active classrooms.',
-        },
-        {
-          bn: 'Intrinsic Motivation: পুরস্কার বা ভয়ের বদলে কৌতূহল ও জানার আনন্দ জাগানোই সেরা শিক্ষকের কাজ।',
-          en: 'Intrinsic Motivation: Sparking genuine curiosity sustains learning far beyond grades or fear.',
+          bn: 'অন্তর্নিহিত প্রেষণা (Intrinsic Motivation) জাগানোর কার্যকর শ্রেণিকক্ষ কৌশল বেছে নিতে পারবে।',
+          en: 'Design strategies that spark intrinsic motivation rather than rote fear.',
         },
       ],
+      keyPoints: [
+        {
+          bn: 'Article 21A ও RTE Act 2009: ৬–১৪ বছর বয়সি প্রতিটি শিশুর বিনামূল্যে ও বাধ্যতামূলক শিক্ষার মৌলিক অধিকার; শারীরিক শাস্তি ও মানসিক হেনস্থা সম্পূর্ণ নিষিদ্ধ এবং প্রতিবেশী বিদ্যালয়ে ভর্তি নিশ্চিত।',
+          en: 'Article 21A & RTE Act 2009: Guarantees free, compulsory education for ages 6–14, bans corporal punishment, and enforces neighborhood school access.',
+        },
+        {
+          bn: 'NEP 2020 কাঠামো (5+3+3+4): Foundational (5), Preparatory (3), Middle (3) ও Secondary (4)—মুখস্থবিদ্যা বাদ দিয়ে মাতৃভাষায় ভিত্তি, ক্রিটিক্যাল থিঙ্কিং ও দক্ষতাভিত্তিক শিক্ষায় জোর।',
+          en: 'NEP 2020 (5+3+3+4): Foundational, Preparatory, Middle & Secondary—shifts focus from rote memorization to mother-tongue foundations and critical thinking.',
+        },
+        {
+          bn: 'গুরুত্বপূর্ণ কমিশনসমূহ: রাধাকৃষ্ণণ কমিশন (উচ্চশিক্ষা), মুদালিয়ার কমিশন (মাধ্যমিক), কোঠারি কমিশন (10+2+3 ও “শিক্ষার মাধ্যমে জাতীয় উন্নয়ন”) এবং NCF 2005 (বোঝাহীন শিখন)।',
+          en: 'Key Commissions: Radhakrishnan (Higher Ed.), Mudaliar (Secondary), Kothari (10+2+3 & Common School System), and NCF 2005 (learning without burden).',
+        },
+        {
+          bn: '5E নির্মিতিবাদী মডেল: Engage (কৌতূহল তৈরি) → Explore (হাতে-কলমে খোঁজ) → Explain (ব্যাখ্যা ও আলোচনা) → Elaborate (নতুন পরিস্থিতিতে প্রয়োগ) → Evaluate (ধারাবাহিক মূল্যায়ন)।',
+          en: '5E Constructivist Model: Engage → Explore → Explain → Elaborate → Evaluate keeps learners thinking and building meaning actively.',
+        },
+        {
+          bn: 'আচরণবাদ বনাম নির্মিতিবাদ: আচরণবাদে (Skinner/Pavlov) উদ্দীপক-প্রতিক্রিয়া ও পুরস্কারে জোর থাকে; নির্মিতিবাদে (Piaget/Bruner) শিক্ষার্থী পূর্ব অভিজ্ঞতা ও সামাজিক আলোচনার মাধ্যমে নিজে জ্ঞান তৈরি করে।',
+          en: 'Behaviorism vs. Constructivism: Behaviorism focuses on stimulus-response conditioning; constructivism treats learners as active meaning-makers.',
+        },
+        {
+          bn: 'Intrinsic বনাম Extrinsic Motivation: নম্বর বা শাস্তির ভয় সাময়িক; কিন্তু কৌতূহল, স্বীকৃতি ও আত্ম-সক্ষমতা (Self-Efficacy) দীর্ঘস্থায়ী শিখনের আসল চালিকাশক্তি।',
+          en: 'Intrinsic vs. Extrinsic Motivation: Fear and prizes work briefly; curiosity, relevance, and self-efficacy fuel lifelong learning.',
+        },
+      ],
+      realExample: {
+        bn: 'অষ্টম শ্রেণিতে “জল সংরক্ষণ” পড়ানোর সময় সরাসরি বই না খুলে বলো—গত গ্রীষ্মে আমাদের গ্রামে টিউবওয়েলে জল কমে গিয়েছিল কেন? (Engage) → দল করে ৩টি কারণ খুঁজতে দাও (Explore) → সবাই মিলে বোর্ডে লেখো (Explain) → স্কুল বা বাড়ির জন্য একটি জল-সঞ্চয় পোস্টার বানাও (Elaborate)।',
+        en: 'For Water Conservation in Class VIII, open with last summer’s dry tubewell (Engage), let groups list causes (Explore), co-create solutions on the board (Explain), and design a village saving poster (Elaborate).',
+      },
+      keyTerms: [
+        { term: 'RTE 2009', meaning: { bn: '৬–১৪ বছরের শিশুদের অবৈতনিক ও বাধ্যতামূলক শিক্ষার আইন।', en: 'Right of Children to Free and Compulsory Education Act.' } },
+        { term: 'NCF 2005', meaning: { bn: 'জ্ঞানকে বাইরের জীবনের সাথে যুক্ত করার জাতীয় পাঠ্যক্রম রূপরেখা।', en: 'National Curriculum Framework promoting learning without burden.' } },
+        { term: '5E Model', meaning: { bn: 'নির্মিতিবাদী পাঠ পরিকল্পনার ৫টি ধারাবাহিক ধাপ।', en: 'Five-phase inquiry-based constructivist instructional cycle.' } },
+        { term: 'Self-Efficacy', meaning: { bn: '“আমি এই কাজটি পারব”—ব্যান্ডুরার আত্মবিশ্বাস সংক্রান্ত ধারণা।', en: 'Bandura’s concept of a learner’s belief in their own capability.' } },
+      ],
+      examFocus: {
+        bn: '“কোঠারি কমিশনের সুপারিশ”, “NEP 2020-এর বৈশিষ্ট্য” এবং “মাসলোর চাহিদা সোপান ও প্রেষণা” থেকে প্রায় প্রতি বছরই দীর্ঘ প্রশ্ন আসে—তুলনামূলক উদাহরণ ও ধারাবাহিক নম্বর দিয়ে সাজিয়ে লেখো।',
+        en: 'Kothari Commission, NEP 2020 structure, and Maslow’s hierarchy are high-probability long questions—outline crisp numbered points with dates.',
+      },
+      summaryTakeaway: {
+        bn: 'শিক্ষা কোনো পাত্রে জল ঢালার মতো নয়—এটি শিশুর ভেতরের প্রদীপটিকে সযত্নে প্রজ্বলিত করার প্রক্রিয়া।',
+        en: 'Education is not filling a vessel; it is lighting the lamp of curiosity inside every student.',
+      },
       classroomTip: {
         bn: 'একটানা বক্তৃতা না দিয়ে প্রতি ১০–১২ মিনিটে দলগত আলোচনা (Think–Pair–Share) করাও।',
         en: 'Break lectures every 10–12 minutes with quick Think–Pair–Share peer discussions.',
       },
       practicumLink: {
-        bn: 'Semester 2-এর Lesson Observation এবং Seminar Presentation-এ এই নীতিগুলো যুক্ত করবে।',
+        bn: 'Semester 2-এর Lesson Observation, Policy Analysis এবং Seminar Presentation-এ এই নীতিগুলো যুক্ত করবে।',
         en: 'Use these frameworks inside Semester 2 Seminar Presentations and School Observation logs.',
       },
     },
   },
   {
     id: 'dipak_manna',
-    name: { bn: 'Mr. Dipak Kumar Manna', en: 'Mr. Dipak Kumar Manna' },
-    role: { bn: 'Asst. Prof. (Mathematics)', en: 'Asst. Prof. (Mathematics)' },
-    subject: { bn: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT', en: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT' },
+    name: { bn: 'দীপক কুমার মান্না', en: 'Mr. Dipak Kumar Manna' },
+    role: { bn: 'সহকারী অধ্যাপক (গণিত ও আইসিটি)', en: 'Asst. Prof. (Mathematics)' },
+    subject: { bn: 'গণিত পেডাগজি ও তথ্যপ্রযুক্তি', en: '1.2.7A / 1.4 EPC3 · Maths Pedagogy & ICT' },
     gender: 'male',
     appearanceSkin: '#C48E66',
     appearanceHair: '#18181B',
@@ -211,42 +301,82 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       courseCodes: '1.2.7A (Pedagogy Part I) · 1.4 EPC3 (Critical Understanding of ICT)',
       creditsAndMarks: '1.2.7A: 2 Credits (50 Marks) · EPC3: 2 Credits (50 Marks)',
       unitSummary: {
-        bn: 'মাইক্রো-টিচিং দক্ষতা, কম খরচের TLM তৈরি এবং শ্রেণিকক্ষে স্মার্ট/ব্লেন্ডেড আইসিটি ব্যবহারের কৌশল।',
-        en: 'Mastering micro-teaching skills, low-cost TLMs, and ethical blended ICT tools for real classrooms.',
+        bn: 'আজকের ক্লাসে আমরা গণিত ও অন্যান্য বিষয়ের আধুনিক পাঠদান কৌশল, TPACK ফ্রেমওয়ার্ক, OER (Open Educational Resources) এবং ডিজিটাল নৈতিকতা নিয়ে বিস্তারিত আলোচনা করব—যাতে প্রযুক্তি ক্লাসকে যান্ত্রিক না করে আরও প্রাণবন্ত করে তোলে।',
+        en: 'Today we explore subject pedagogy, the TPACK framework, Open Educational Resources (OER), blended learning, and digital ethics so technology amplifies great human teaching.',
       },
-      keyPoints: [
+      learningObjectives: [
         {
-          bn: 'মাইক্রো-টিচিং চক্র (৩৬ মিনিট): Teach (6m) → Feedback (6m) → Re-plan (12m) → Re-teach (6m) → Re-feedback (6m)।',
-          en: 'Micro-Teaching Cycle (36 min): Teach (6) → Feedback (6) → Re-plan (12) → Re-teach (6) → Re-feedback (6).',
+          bn: 'TPACK-এর তিনটি বৃত্ত—Content, Pedagogy ও Technology-এর সমন্বয় ব্যাখ্যা করতে পারবে।',
+          en: 'Explain how Content, Pedagogy, and Technology intersect inside TPACK.',
         },
         {
-          bn: '৫টি মূল দক্ষতা: Set Induction, Questioning, Blackboard Writing, Reinforcement ও Illustration with Examples।',
-          en: 'Core skills: Set Induction, Probing Questions, Blackboard Skill, Reinforcement & Illustrating Examples.',
+          bn: 'মাইক্রো-টিচিং চক্র ও গণিত/পাঠদানের ৫টি মূল দক্ষতা অনুশীলন করতে পারবে।',
+          en: 'Execute the 36-minute micro-teaching cycle and 5 core delivery skills.',
         },
         {
-          bn: 'Blended Learning: মুখোমুখি পাঠদানের সাথে অডিও-ভিজুয়াল স্লাইড, সিমুলেশন ও কুইজের সুসমন্বয়।',
-          en: 'Blended Learning: Combine in-person warmth with interactive slides, simulations, and formative quizzes.',
-        },
-        {
-          bn: 'ডিজিটাল নৈতিকতা: অন্যের লেখা কপি না করে (No Plagiarism) সর্বদা উৎস বা Creative Commons উল্লেখ করো।',
-          en: 'Digital Ethics: Avoid plagiarism—credit original sources and prefer Creative Commons materials.',
+          bn: 'নিরাপদ, বৈধ ও কপিরাইট-মুক্ত E-Content এবং কুইজ তৈরি করতে পারবে।',
+          en: 'Curate ethical, properly attributed Open Educational Resources (OER).',
         },
       ],
+      keyPoints: [
+        {
+          bn: 'মাইক্রো-টিচিং চক্র (৩৬ মিনিট): Teach (6m) → Feedback (6m) → Re-plan (12m) → Re-teach (6m) → Re-feedback (6m)—ভুল শুধরে দক্ষতা বাড়ানোর বৈজ্ঞানিক অনুশীলন।',
+          en: 'Micro-Teaching Cycle (36 min): Teach (6) → Feedback (6) → Re-plan (12) → Re-teach (6) → Re-feedback (6) refines specific teaching habits safely.',
+        },
+        {
+          bn: '৫টি মূল দক্ষতা: Set Induction (পূর্বজ্ঞান ও মনোযোগ), Probing Questioning (গভীর প্রশ্ন), Blackboard Writing (স্পষ্ট বোর্ড কাজ), Reinforcement (ইতিবাচক উৎসাহ) ও Illustration with Examples।',
+          en: '5 Core Skills: Set Induction, Probing Questions, Blackboard Writing, Positive Reinforcement, and Illustration with Examples.',
+        },
+        {
+          bn: 'TPACK ফ্রেমওয়ার্ক: শুধু পাওয়ারপয়েন্ট বানালেই স্মার্ট ক্লাস হয় না—সঠিক বিষয়জ্ঞান (CK), উপযুক্ত শিক্ষণপদ্ধতি (PK) ও প্রাসঙ্গিক প্রযুক্তির (TK) মিলনই TPACK।',
+          en: 'TPACK Framework: Effective digital teaching balances Content Knowledge, Pedagogical Knowledge, and Technological Knowledge.',
+        },
+        {
+          bn: 'মুক্ত শিক্ষা সম্পদ (OER): ভারতের সরকারি প্ল্যাটফর্ম—DIKSHA, SWAYAM, e-Pathshala ও NPTEL ব্যবহার করে বিনামূল্যে মানসম্মত ভিডিও, সিমুলেশন ও ই-বুক পাওয়া যায়।',
+          en: 'Indian OER Platforms: DIKSHA, SWAYAM, e-Pathshala, and NPTEL offer free vetted videos, simulations, and textbooks for classrooms.',
+        },
+        {
+          bn: 'Blended Learning ও Flipped Classroom: ছাত্ররা আগে সংক্ষিপ্ত পাঠ/ভিডিও দেখে আসবে, আর ক্লাসে হবে সমস্যা সমাধান, জ্যামিতিক মডেল ও হাতে-কলমে আলোচনা।',
+          en: 'Blended & Flipped Classroom: Learners preview short resources beforehand so class time goes to hands-on problem solving and dialogue.',
+        },
+        {
+          bn: 'ডিজিটাল নৈতিকতা ও সাইবার নিরাপত্তা: অন্যের লেখা কপি (Plagiarism) এড়িয়ে সর্বদা Creative Commons লাইসেন্স ও উৎস উল্লেখ করো এবং শিশুদের নিরাপদ ইন্টারনেট ব্যবহার শেখাও।',
+          en: 'Digital Ethics & Safety: Prevent plagiarism, cite Creative Commons sources, and model healthy cyber-citizenship.',
+        },
+      ],
+      realExample: {
+        bn: '“পিথাগোরাসের উপপাদ্য” শুধু সূত্র মুখস্থ না করিয়ে GeoGebra বা রঙিন কাগজের সমকোণী ত্রিভুজের বর্গক্ষেত্র কেটে দেখাও (3² + 4² = 5²)। তারপর DIKSHA থেকে একটি ২ মিনিটের কুইজ নিয়ে সবার ধারণা যাচাই করো।',
+        en: 'For Pythagoras’ theorem, pair cut-out paper squares (3² + 4² = 5²) with an interactive GeoGebra visual, then check mastery with a quick 2-minute digital quiz.',
+      },
+      keyTerms: [
+        { term: 'TPACK', meaning: { bn: 'প্রযুক্তি, বিষয়জ্ঞান ও পাঠদান পদ্ধতির সুসমন্বিত কাঠামো।', en: 'Technological Pedagogical Content Knowledge framework.' } },
+        { term: 'OER', meaning: { bn: 'বিনামূল্যে ব্যবহার ও পরিমার্জনযোগ্য মুক্ত শিক্ষা উপকরণ।', en: 'Open Educational Resources with free reuse permissions.' } },
+        { term: 'Plagiarism', meaning: { bn: 'উৎস উল্লেখ না করে অন্যের লেখা বা কাজ নিজের নামে চালানো।', en: 'Uncredited copying of someone else’s intellectual work.' } },
+        { term: 'Blended', meaning: { bn: 'সরাসরি শ্রেণিকক্ষ ও ডিজিটাল মাধ্যমের যৌথ পাঠদান।', en: 'Combining face-to-face warmth with digital interactivity.' } },
+      ],
+      examFocus: {
+        bn: 'EPC3 প্র্যাকটিক্যাল ও ভাইভায় “TPACK ডায়াগ্রাম”, “Web 2.0 টুলস” এবং “Creative Commons লাইসেন্স (CC BY, CC BY-NC)” সম্পর্কে স্পষ্ট প্রশ্ন করা হয়—উদাহরণসহ তৈরি রাখো।',
+        en: 'Viva examiners often ask to draw TPACK, name Web 2.0 tools, and explain Creative Commons licenses—prepare real examples from your slide deck.',
+      },
+      summaryTakeaway: {
+        bn: 'প্রযুক্তি কখনো শিক্ষককে প্রতিস্থাপন করে না—বরং সচেতন শিক্ষকের হাতে এটি শেখার আনন্দ বহুগুণ বাড়িয়ে দেয়।',
+        en: 'Technology never replaces a caring teacher—it multiplies clarity, reach, and curiosity.',
+      },
       classroomTip: {
-        bn: 'ব্ল্যাকবোর্ডে ৪৫° কোণে দাঁড়িয়ে বড় অক্ষরে লেখো যাতে ছাত্রদের দিকে দৃষ্টি-সংযোগ বজায় থাকে।',
+        bn: 'ব্ল্যাকবোর্ডে ৪৫° কোণে দাঁড়িয়ে বড় ও স্পষ্ট অক্ষরে লেখো যাতে ছাত্রদের দিকে দৃষ্টি-সংযোগ বজায় থাকে।',
         en: 'Stand at roughly 45° while writing neatly on the board to keep eye contact and discipline.',
       },
       practicumLink: {
-        bn: 'কলেজের ICT Lab ও Micro-Teaching Studio-তে ৫টি দক্ষতা চর্চা ও PPT/E-Content তৈরি জমা দিতে হবে।',
+        bn: 'কলেজের ICT Lab ও Micro-Teaching Studio-তে ৫টি দক্ষতা চর্চা, PPT/E-Content ও ব্লগ তৈরি জমা দিতে হবে।',
         en: 'Complete 5 simulated micro-lessons in the Studio and build an E-Content deck in the ICT Lab.',
       },
     },
   },
   {
     id: 'sonali_paul',
-    name: { bn: 'Mrs. Sonali Paul', en: 'Mrs. Sonali Paul' },
-    role: { bn: 'Asst. Prof. (Foundation)', en: 'Asst. Prof. (Foundation)' },
-    subject: { bn: '1.4.6 / 1.4.10 · Inclusive Ed. & Society', en: '1.4.6 / 1.4.10 · Inclusive Ed. & Society' },
+    name: { bn: 'সোনালী পাল', en: 'Mrs. Sonali Paul' },
+    role: { bn: 'সহকারী অধ্যাপিকা (ভিত্তি কোর্স)', en: 'Asst. Prof. (Foundation)' },
+    subject: { bn: 'অন্তর্ভুক্তিমূলক শিক্ষা ও সমাজ', en: '1.4.6 / 1.4.10 · Inclusive Ed. & Society' },
     gender: 'female',
     appearanceSkin: '#D7A47C',
     appearanceHair: '#1C1917',
@@ -263,27 +393,67 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       courseCodes: '1.4.6 (Gender, School & Society) · 1.4.10 (Creating an Inclusive School)',
       creditsAndMarks: 'Each Course: 2 Credits · 50 Marks (35 Written + 15 Internal)',
       unitSummary: {
-        bn: 'লিঙ্গ-সমতা, বিশেষ চাহিদাসম্পন্ন শিশুদের মূলধারায় শিক্ষা এবং বাধামুক্ত শ্রেণিকক্ষ (UDL) গঠনের উপায়।',
-        en: 'Building gender-equitable, barrier-free classrooms that welcome every learner through UDL.',
+        bn: 'আজকের ক্লাসে আমরা গভীরভাবে দেখব—একটি বিদ্যালয় কীভাবে সত্যিকারের অন্তর্ভুক্তিমূলক (Inclusive) ও লিঙ্গ-সংবেদনশীল (Gender-Equitable) হয়ে উঠতে পারে। কোনো শিশুই যেন তার শারীরিক ভিন্নতা, ভাষা, লিঙ্গ বা পারিবারিক অবস্থানের কারণে পিছিয়ে না পড়ে।',
+        en: 'Today we examine how schools become genuinely inclusive and gender-equitable so no learner is left behind due to disability, language, gender, or socio-economic background.',
       },
-      keyPoints: [
+      learningObjectives: [
         {
-          bn: 'RPwD Act 2016: ভারতে ২১ ধরনের প্রতিবন্ধকতা স্বীকৃত—সবার সমান শিক্ষার আইনি অধিকার নিশ্চিত।',
-          en: 'RPwD Act 2016: Recognizes 21 disability categories with guaranteed inclusive schooling rights.',
+          bn: 'Integration বনাম Inclusion এবং RPwD Act 2016-এর মূল অধিকারগুলো স্পষ্ট করতে পারবে।',
+          en: 'Contrast integration with true inclusion and explain RPwD Act 2016 rights.',
         },
         {
-          bn: 'UDL-এর ৩ স্তম্ভ: একাধিক মাধ্যমে উপস্থাপনা, সক্রিয় অংশগ্রহণ এবং প্রকাশের স্বাধীন সুযোগ।',
-          en: 'UDL’s 3 Pillars: Multiple means of Engagement, Representation, and Action/Expression.',
+          bn: 'UDL-এর ৩টি স্তম্ভ ব্যবহার করে প্রতিটি শিশুর উপযোগী পাঠ তৈরি করতে পারবে।',
+          en: 'Apply UDL’s 3 pillars to design barrier-free lessons for diverse learners.',
         },
         {
-          bn: 'Sex vs. Gender: Sex জৈবিক, আর Gender সমাজ-নির্মিত ভূমিকা—পাঠ্যবইয়ে বৈষম্য ভাঙা শিক্ষকের দায়িত্ব।',
-          en: 'Sex vs. Gender: Sex is biological, Gender is social—teachers actively break classroom stereotypes.',
-        },
-        {
-          bn: 'Hidden Curriculum: সহমর্মিতা, পারস্পরিক সম্মান ও সমানাধিকার বিদ্যালয়ের সংস্কৃতি থেকেই শিশুরা শেখে।',
-          en: 'Hidden Curriculum: Fairness, dignity, and respect are absorbed from everyday teacher conduct.',
+          bn: 'পাঠ্যবই ও শ্রেণিকক্ষের Hidden Curriculum-এ লুকানো লিঙ্গ-বৈষম্য শনাক্ত করতে পারবে।',
+          en: 'Spot gender stereotypes in textbooks and the hidden curriculum.',
         },
       ],
+      keyPoints: [
+        {
+          bn: 'RPwD Act 2016: ভারতে ২১ ধরনের প্রতিবন্ধকতা স্বীকৃত (যেমন Dyslexia, Autism, Hearing/Visual Impairment)—প্রতিটি শিশুর বাধামুক্ত পরিবেশে সমান শিক্ষার আইনি অধিকার নিশ্চিত।',
+          en: 'RPwD Act 2016: Recognizes 21 disability categories (including Dyslexia, Autism, Visual/Hearing Impairments) with legally protected inclusive education rights.',
+        },
+        {
+          bn: 'Exclusion → Segregation → Integration → Inclusion: অন্তর্ভুক্তিমূলক শিক্ষায় শিশুকে সিস্টেমের সাথে মানিয়ে নিতে বলা হয় না; বরং বিদ্যালয়ই শিশুর চাহিদা অনুযায়ী নিজেকে মানিয়ে নেয়।',
+          en: 'True Inclusion: Instead of forcing the child to adapt to rigid rules, the school adapts pedagogy, space, and assessment to welcome every child.',
+        },
+        {
+          bn: 'UDL-এর ৩ স্তম্ভ (Universal Design for Learning): (১) Multiple Means of Engagement (কৌতূহল), (২) Representation (ছবি, অডিও, স্পর্শে উপস্থাপনা), (৩) Action & Expression (লেখা, বলা বা মডেলে প্রকাশ)।',
+          en: 'UDL’s 3 Pillars: Multiple means of Engagement, Representation (visual/audio/tactile), and Action/Expression (writing, speaking, or creating).',
+        },
+        {
+          bn: 'IEP (Individualized Education Plan): বিশেষ চাহিদাসম্পন্ন প্রতিটি শিশুর বর্তমান সামর্থ্য, বাস্তবসম্মত লক্ষ্য, সহায়ক উপকরণ ও মূল্যায়ন ছাড় লিখিতভাবে নির্ধারণ করার পরিকল্পনা।',
+          en: 'IEP (Individualized Education Plan): Personalized roadmap recording strengths, realistic goals, assistive tools, and flexible assessment.',
+        },
+        {
+          bn: 'Sex vs. Gender ও Socialization: Sex জৈবিক, আর Gender সমাজ-নির্মিত প্রত্যাশা—পাঠ্যবইয়ে “মা রান্না করেন, বাবা অফিস যান” ধরনের একপেশে ছবি ভেঙে সমান অংশগ্রহণের উদাহরণ দিতে হবে।',
+          en: 'Sex vs. Gender: Sex is biological while gender roles are socially learned—teachers actively challenge textbook stereotypes in classroom stories.',
+        },
+        {
+          bn: 'Hidden Curriculum: আনুষ্ঠানিক বইয়ের বাইরেও শিক্ষকের সমান আচরণ, দলবদ্ধ কাজ, র‍্যাম্প-সহ শৌচাগার ও পারস্পরিক শ্রদ্ধা থেকেই শিশুরা প্রকৃত মানবিকতা শেখে।',
+          en: 'Hidden Curriculum: Everyday teacher fairness, accessible spaces, and respectful peer culture teach empathy deeper than any chapter.',
+        },
+      ],
+      realExample: {
+        bn: 'ক্লাসে যদি একজন মৃদু দৃষ্টিসমস্যাযুক্ত শিশু এবং একজন ডিসলেক্সিক শিক্ষার্থী থাকে, তবে বোর্ডের লেখা বড় ও স্পষ্ট রাখো, প্রশ্নোত্তর মৌখিকভাবেও বলো, এবং সহপাঠী সহায়তা (Buddy System) তৈরি করো যাতে সবাই একই আনন্দে অংশ নিতে পারে।',
+        en: 'When supporting a learner with low vision and one with dyslexia, use high-contrast large board text, read prompts aloud, and pair peers gently through a supportive buddy system.',
+      },
+      keyTerms: [
+        { term: 'UDL', meaning: { bn: 'সবার শেখার ধরন মাথায় রেখে বাধামুক্ত পাঠ পরিকল্পনা।', en: 'Universal Design for Learning—flexible, inclusive lesson design.' } },
+        { term: 'IEP', meaning: { bn: 'বিশেষ চাহিদাসম্পন্ন শিশুর ব্যক্তিগত শিক্ষা পরিকল্পনা।', en: 'Individualized Education Plan tailored to one learner’s goals.' } },
+        { term: 'SLD', meaning: { bn: 'নির্দিষ্ট শিখন অক্ষমতা (যেমন Dyslexia, Dyscalculia, Dysgraphia)।', en: 'Specific Learning Disabilities such as Dyslexia or Dyscalculia.' } },
+        { term: 'Gender Audit', meaning: { bn: 'পাঠ্যবই বা বিদ্যালয়ের পরিবেশে লিঙ্গ-সমতার পর্যালোচনা।', en: 'Structured review checking textbooks and practices for gender fairness.' } },
+      ],
+      examFocus: {
+        bn: 'সেমিস্টার ৪ পরীক্ষায় “RPwD Act 2016”, “Inclusion vs Integration” এবং “বিদ্যালয়ে লিঙ্গ-বৈষম্য দূরীকরণে শিক্ষকের ভূমিকা” অত্যন্ত গুরুত্বপূর্ণ প্রশ্ন।',
+        en: 'Expect exam questions on RPwD Act 2016, Inclusion vs. Integration, and the teacher’s role in dismantling gender bias.',
+      },
+      summaryTakeaway: {
+        bn: 'বৈচিত্র্য কোনো সমস্যা নয়—বৈচিত্র্যই শ্রেণিকক্ষের সবচেয়ে বড় সৌন্দর্য ও শক্তি।',
+        en: 'Diversity is never a problem to fix—it is the richest strength of any classroom.',
+      },
       classroomTip: {
         bn: 'দৃষ্টি বা শ্রবণ-সমস্যাযুক্ত শিশুদের সামনের বেঞ্চে বসাও এবং অডিও-ভিজুয়াল ও ব্রেইল/বড় ফন্টের সহায়তা দাও।',
         en: 'Seat learners with visual/hearing needs near the front and pair spoken cues with clear visuals.',
@@ -296,9 +466,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'debabrata_baishnab',
-    name: { bn: 'Mr. Debabrata Baishnab', en: 'Mr. Debabrata Baishnab' },
-    role: { bn: 'Asst. Prof. (History)', en: 'Asst. Prof. (History)' },
-    subject: { bn: '1.2.9 / 1.3.7B · Assessment & History', en: '1.2.9 / 1.3.7B · Assessment & History' },
+    name: { bn: 'দেবব্রত বৈষ্ণব', en: 'Mr. Debabrata Baishnab' },
+    role: { bn: 'সহকারী অধ্যাপক (ইতিহাস)', en: 'Asst. Prof. (History)' },
+    subject: { bn: 'মূল্যায়ন, ইতিহাস ও ইন্টার্নশিপ', en: '1.2.9 / 1.3.7B · Assessment & History' },
     gender: 'male',
     appearanceSkin: '#C48D65',
     appearanceHair: '#6B7280',
@@ -315,27 +485,67 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       courseCodes: '1.2.9 (Assessment for Learning) · 1.3.7B (Pedagogy II & Internship)',
       creditsAndMarks: '1.2.9: 4 Credits (100 Marks) · 1.3.7B: 16 Credits (400 Marks)',
       unitSummary: {
-        bn: 'ন্যায্য মূল্যায়ন, ব্লুম’স ট্যাক্সোনমি, ব্লু-প্রিন্ট, কর্মমূলক গবেষণা (Action Research) এবং ১৬ সপ্তাহের স্কুল ইন্টার্নশিপ।',
-        en: 'Fair evaluation, Bloom’s Taxonomy, Achievement Test blueprints, Action Research & the 16-week internship.',
+        bn: 'আজকের ক্লাসে আমরা শিখব—পরীক্ষা মানে কেবল নম্বর দেওয়া নয়, বরং শিশুর শেখার অগ্রগতি ও দুর্বলতা নির্ভুলভাবে বোঝা। পাশাপাশি ব্লুম’স ট্যাক্সোনমি, প্রশ্নপত্রের ব্লু-প্রিন্ট, নির্ভরযোগ্যতা-বৈধতা, কর্মমূলক গবেষণা ও ১৬ সপ্তাহের স্কুল ইন্টার্নশিপের কৌশল আয়ত্ত করব।',
+        en: 'Today we reframe assessment as a compass for growth—covering Bloom’s Taxonomy, Achievement Test blueprints, validity/reliability, Action Research, and the 16-week school internship.',
       },
-      keyPoints: [
+      learningObjectives: [
         {
-          bn: 'Revised Bloom’s Taxonomy: Remember → Understand → Apply → Analyze → Evaluate → Create।',
-          en: 'Revised Bloom’s Taxonomy: Remember → Understand → Apply → Analyze → Evaluate → Create.',
+          bn: 'Assessment FOR, OF এবং AS Learning-এর পার্থক্য স্পষ্ট করতে পারবে।',
+          en: 'Differentiate Assessment FOR, OF, and AS Learning with school examples.',
         },
         {
-          bn: 'Formative বনাম Diagnostic বনাম Summative: দুর্বলতা ধরতে Diagnostic, উন্নতিতে Formative এবং শেষে Summative।',
-          en: 'Diagnostic finds gaps, Formative guides daily growth, Summative measures overall mastery.',
+          bn: 'Revised Bloom’s Taxonomy মেনে সুষম Blue Print ও Rubric তৈরি করতে পারবে।',
+          en: 'Construct a balanced Blueprint and grading Rubric using Bloom’s Taxonomy.',
         },
         {
-          bn: 'Blue Print ও Rubric: প্রশ্নপত্রের বৈধতা ও প্রকল্পের নিরপেক্ষ নম্বর বণ্টনের বৈজ্ঞানিক পদ্ধতি।',
-          en: 'Blueprints ensure balanced tests; Rubrics keep oral and project grading transparent.',
-        },
-        {
-          bn: 'Action Research চক্র: Plan → Act → Observe → Reflect—শ্রেণিকক্ষের আসল সমস্যা সমাধানে।',
-          en: 'Action Research cycle (Plan → Act → Observe → Reflect) solves real classroom challenges.',
+          bn: 'Action Research চক্র ও ৬০টি Learning Design-এর বাস্তব প্রস্তুতি নিতে পারবে।',
+          en: 'Plan an Action Research cycle and organize the 60-LD internship portfolio.',
         },
       ],
+      keyPoints: [
+        {
+          bn: 'Revised Bloom’s Taxonomy (Anderson & Krathwohl): Remember → Understand → Apply → Analyze → Evaluate → Create—প্রশ্নপত্রে শুধু স্মরণ নয়, বিশ্লেষণ ও সৃজনশীল প্রশ্নও থাকা চাই।',
+          en: 'Revised Bloom’s Taxonomy: Remember → Understand → Apply → Analyze → Evaluate → Create—great tests assess higher-order thinking, not mere recall.',
+        },
+        {
+          bn: 'Assessment FOR vs. OF vs. AS Learning: চলাকালীন উন্নতির জন্য Formative (FOR), চূড়ান্ত ফলাফলের জন্য Summative (OF), আর শিক্ষার্থীর স্ব-মূল্যায়নের জন্য AS Learning।',
+          en: 'FOR / OF / AS Learning: Formative guides daily growth (FOR), Summative certifies mastery (OF), and self-reflection builds autonomy (AS).',
+        },
+        {
+          bn: 'সুন্দর অভীক্ষার বৈশিষ্ট্য (Test Qualities): Validity (যে উদ্দেশ্যে পরীক্ষা তা মাপছে কি না), Reliability (ধারাবাহিক ফল), Objectivity (নিরপেক্ষতা) ও Usability।',
+          en: 'Qualities of a Good Test: Validity (measures what it intends), Reliability (consistent results), Objectivity (bias-free scoring), and Usability.',
+        },
+        {
+          bn: 'Blue Print ও Rubric: ব্লু-প্রিন্ট নিশ্চিত করে সব অধ্যায় ও দক্ষতা থেকে সমানুপাতিক প্রশ্ন এসেছে; আর রুব্রিক প্রজেক্ট, মৌখিক বা চার্ট মূল্যায়নকে সম্পূর্ণ স্বচ্ছ রাখে।',
+          en: 'Blueprints & Rubrics: Blueprints balance topics and difficulty; Rubrics make project and oral grading clear and fair.',
+        },
+        {
+          bn: 'Diagnostic ও Remedial Teaching: নির্ণায়ক অভীক্ষার (Diagnostic Test) মাধ্যমে শিক্ষার্থীর নির্দিষ্ট দুর্বলতা খুঁজে বের করে অতিরিক্ত সহায়ক ক্লাস (Remedial) নেওয়া হয়।',
+          en: 'Diagnostic & Remedial Cycle: Pinpoint exact learning gaps first, then deliver targeted remedial support instead of repeating the whole chapter.',
+        },
+        {
+          bn: 'Action Research চক্র: Plan → Act → Observe → Reflect—শ্রেণিকক্ষের আসল সমস্যা (যেমন বানান ভুল বা অনুপস্থিতি) বৈজ্ঞানিকভাবে সমাধানের পদ্ধতি।',
+          en: 'Action Research Cycle (Plan → Act → Observe → Reflect) turns everyday classroom puzzles into evidence-based improvement.',
+        },
+      ],
+      realExample: {
+        bn: 'নবম শ্রেণির অর্ধবার্ষিক পরীক্ষার পর দেখা গেল ১৫ জন ছাত্র শতকরার অঙ্কে ভুল করছে। পুরো বই আবার না পড়িয়ে একটি ছোট Diagnostic Test নাও—যদি দেখা যায় ভগ্নাংশ-দশমিকের রূপান্তরে ঘাটতি আছে, তবে শুধু ওই ধাপেই ৩টি Remedial অনুশীলনী দাও।',
+        en: 'When 15 students miss percentage problems, run a quick Diagnostic Test—if fraction-to-decimal conversion is the real bottleneck, give targeted remedial practice on that exact step.',
+      },
+      keyTerms: [
+        { term: 'Validity', meaning: { bn: 'অভীক্ষাটি যা পরিমাপের জন্য তৈরি, ঠিক তাই মাপছে কি না।', en: 'Degree to which a test truly measures its intended construct.' } },
+        { term: 'Reliability', meaning: { bn: 'একই পরিস্থিতিতে বারবার সমান ও নির্ভরযোগ্য ফল দেওয়ার ক্ষমতা।', en: 'Consistency and stability of test scores across attempts.' } },
+        { term: 'Rubric', meaning: { bn: 'মানদণ্ড অনুযায়ী নম্বর বণ্টনের স্বচ্ছ মূল্যায়ন তালিকা।', en: 'Criteria-based scoring guide for fair project/oral grading.' } },
+        { term: 'Blue Print', meaning: { bn: 'বিষয়বস্তু ও উদ্দেশ্য অনুযায়ী প্রশ্নপত্রের ত্রিমাত্রিক নকশা।', en: 'Three-way table mapping topics, objectives, and question types.' } },
+      ],
+      examFocus: {
+        bn: 'Semester 3-এর ৬০টি LD ও Achievement Test ফাইলে একটি পূর্ণাঙ্গ ৩D Blue Print (Objective × Content × Question Form) এবং Mean, Median, SD-এর হিসাব অবশ্যই নির্ভুলভাবে করো।',
+        en: 'Double-check your 3D Blueprint weights and basic statistics (Mean, Median, SD) before your Semester 3 external viva.',
+      },
+      summaryTakeaway: {
+        bn: 'মূল্যায়নের লক্ষ্য ছাত্রকে ভয় দেখানো নয়—মূল্যায়ন হলো ছাত্র ও শিক্ষক উভয়ের উন্নতির আয়না।',
+        en: 'Assessment should never intimidate learners—it is a mirror that helps both student and teacher grow.',
+      },
       classroomTip: {
         bn: 'শুধু নম্বর নয়, ছাত্রের খাতায় ইতিবাচক ও গঠনমূলক মন্তব্য (Constructive Feedback) লিখে দাও।',
         en: 'Pair marks with concrete, encouraging feedback explaining how the learner can improve next time.',
@@ -348,9 +558,9 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
   },
   {
     id: 'gobinda_santra',
-    name: { bn: 'Mr. Gobinda Santra', en: 'Mr. Gobinda Santra' },
-    role: { bn: 'Librarian (Library Science)', en: 'Librarian (Library Science)' },
-    subject: { bn: '1.1 EPC1 / 1.1.5 · Reading & Library Science', en: '1.1 EPC1 / 1.1.5 · Reading & Library Science' },
+    name: { bn: 'গোবিন্দ সাঁতরা', en: 'Mr. Gobinda Santra' },
+    role: { bn: 'গ্রন্থাগারিক (লাইব্রেরি সায়েন্স)', en: 'Librarian (Library Science)' },
+    subject: { bn: 'পঠন-পাঠন, গবেষণা ও গ্রন্থাগার বিজ্ঞান', en: '1.1 EPC1 / 1.1.5 · Reading & Library Science' },
     gender: 'male',
     appearanceSkin: '#C89268',
     appearanceHair: '#1E293B',
@@ -367,27 +577,58 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       courseCodes: '1.1 EPC1 (Reading & Reflecting on Texts) · 1.1.5 (Disciplines & Subjects)',
       creditsAndMarks: 'Each Course: 2 Credits · 50 Marks',
       unitSummary: {
-        bn: 'গভীর পঠন কৌশল, সমালোচনামূলক প্রতিফলন (Reflective Journal), আন্তঃবিভাগীয় জ্ঞান ও স্কুল গ্রন্থাগার পরিচালনা।',
-        en: 'Active reading strategies, reflective journaling, interdisciplinary thinking, and library stewardship.',
+        bn: 'আজকের ক্লাসে আমরা গভীর ও সমালোচনামূলক পঠন কৌশল (SQ3R, Skimming, Scanning), প্রতিফলনমূলক ডায়েরি (Reflective Journal) এবং আন্তঃবিভাগীয় জ্ঞানের (Interdisciplinary Knowledge) গুরুত্ব বুঝব।',
+        en: 'Today we master active academic reading strategies (SQ3R, Skimming, Scanning), reflective journaling, and interdisciplinary connections across school subjects.',
       },
-      keyPoints: [
+      learningObjectives: [
         {
-          bn: 'Skimming vs. Scanning: দ্রুত মূল ভাব বুঝতে Skimming এবং নির্দিষ্ট তারিখ বা সূত্র খুঁজতে Scanning।',
-          en: 'Skimming grasps overall gist quickly; Scanning pinpoints specific facts, dates, or definitions.',
+          bn: 'উদ্দেশ্য অনুযায়ী Skimming, Scanning ও Intensive Reading বেছে নিতে পারবে।',
+          en: 'Select Skimming, Scanning, or Intensive Reading to match a reading goal.',
         },
         {
-          bn: 'আন্তঃবিভাগীয় দৃষ্টিভঙ্গি: বিজ্ঞান, ভূগোল ও সমাজকে বাস্তব জীবনের সমস্যার (যেমন জল ও স্বাস্থ্য) সাথে যুক্ত করা।',
-          en: 'Interdisciplinary Lens: Connect science, geography & society around real themes like health & water.',
-        },
-        {
-          bn: 'Reflective Journal: প্রতিটি বই বা ক্লাসের পর নিজের মতামত ও প্রশ্ন লিখে রাখলে বিশ্লেষণ ক্ষমতা বাড়ে।',
-          en: 'Reflective Journaling: Writing personal takeaways and open questions deepens critical thought.',
-        },
-        {
-          bn: 'EPC1–4 পরিচিতি: Reading, Drama/Art, ICT ও Yoga/Self—এই ৪টি প্র্যাকটিকাল একজন পূর্ণাঙ্গ শিক্ষক গড়ে তোলে।',
-          en: 'EPC 1–4 Overview: Reading, Drama/Art, ICT & Yoga/Self shape well-rounded reflective educators.',
+          bn: 'SQ3R পদ্ধতি ও Reflective Journal লিখে পাঠের গভীর বিশ্লেষণ করতে পারবে।',
+          en: 'Apply SQ3R and structured reflective journaling to academic texts.',
         },
       ],
+      keyPoints: [
+        {
+          bn: 'SQ3R পঠন কৌশল: Survey (একনজরে দেখা) → Question (প্রশ্ন তৈরি) → Read (মনোযোগ দিয়ে পড়া) → Recite (নিজের ভাষায় বলা) → Review (পুনরালোচনা)।',
+          en: 'SQ3R Method: Survey → Question → Read → Recite → Review turns passive reading into durable memory.',
+        },
+        {
+          bn: 'Skimming vs. Scanning: পুরো লেখার মূল ভাব দ্রুত বুঝতে Skimming, আর নির্দিষ্ট তারিখ, নাম বা সূত্র খুঁজে বের করতে Scanning।',
+          en: 'Skimming vs. Scanning: Skimming captures the overall gist quickly; Scanning locates exact dates, figures, or terms.',
+        },
+        {
+          bn: 'আন্তঃবিভাগীয় দৃষ্টিভঙ্গি: বিজ্ঞান, ভূগোল, ইতিহাস ও সাহিত্যের জ্ঞান আলাদা বাক্সে নয়—বাস্তব সমস্যা (যেমন জলবায়ু পরিবর্তন বা জনস্বাস্থ্য) বোঝাতে সব বিষয় একসাথে কাজ করে।',
+          en: 'Interdisciplinary Lens: Real themes like climate or health bridge science, geography, history, and literature together.',
+        },
+        {
+          bn: 'Reflective Journal: প্রতিটি বই বা ক্লাস শেষে (১) আমি কী শিখলাম, (২) কী প্রশ্ন জাগল, (৩) স্কুলে কীভাবে কাজে লাগাব—এই ৩টি অংশে নোট রাখো।',
+          en: 'Reflective Journaling: Record (1) Key takeaway, (2) Open question, and (3) Classroom application after every reading.',
+        },
+        {
+          bn: 'EPC 1–4 কাঠামো: Reading & Reflecting (EPC1), Drama & Art (EPC2), ICT (EPC3) ও Yoga/Self (EPC4)—এই চারটিই একজন পরিপূর্ণ শিক্ষক গড়ে তোলে।',
+          en: 'EPC 1–4 Pillars: Reading, Drama/Art, ICT, and Yoga/Self round out a reflective, creative educator.',
+        },
+      ],
+      realExample: {
+        bn: 'লাইব্রেরি থেকে একটি শিক্ষামূলক প্রবন্ধ নিয়ে প্রথমে ৫ মিনিটে শিরোনাম ও সারাংশ পড়ে মূল প্রশ্ন তৈরি করো (Skimming + Survey), তারপর গুরুত্বপূর্ণ উদ্ধৃতি দাগিয়ে নিজের ভাষায় ১ পাতার Book Review লেখো।',
+        en: 'Pick a library essay, spend 5 minutes surveying headings to draft questions, then read closely and write a one-page reflective book review in your own voice.',
+      },
+      keyTerms: [
+        { term: 'SQ3R', meaning: { bn: 'গভীর পঠনের ৫-ধাপ বৈজ্ঞানিক কৌশল।', en: 'Five-step active reading strategy for comprehension.' } },
+        { term: 'Skimming', meaning: { bn: 'দ্রুত মূল ভাব ধরার পঠন কৌশল।', en: 'Rapid reading to grasp the main idea of a text.' } },
+        { term: 'Scanning', meaning: { bn: 'নির্দিষ্ট তথ্য বা তারিখ খোঁজার পঠন কৌশল।', en: 'Targeted reading to locate specific facts or dates.' } },
+      ],
+      examFocus: {
+        bn: 'EPC1 প্র্যাকটিকাম ফাইলে কেবল সারাংশ কপি না করে নিজের সমালোচনামূলক মতামত ও শ্রেণিকক্ষ প্রয়োগ অবশ্যই যোগ করো।',
+        en: 'Avoid copying summaries in EPC1—examiners reward genuine personal reflection and classroom links.',
+      },
+      summaryTakeaway: {
+        bn: 'যে শিক্ষক নিয়মিত পড়েন ও ভাবেন, তাঁর ক্লাসে কখনো জ্ঞানের উৎস শুকিয়ে যায় না।',
+        en: 'A teacher who reads widely and reflects deeply keeps every classroom alive with fresh insight.',
+      },
       classroomTip: {
         bn: 'ক্লাসে পাঠ্যবইয়ের বাইরেও গল্প, সংবাদপত্র ও রেফারেন্স বই ব্যবহারে শিক্ষার্থীদের উৎসাহিত করো।',
         en: 'Encourage learners to explore storybooks, newspapers, and reference shelves beyond textbooks.',
@@ -398,32 +639,344 @@ export const CLASS_FACULTY_POOL: ClassFacultyDef[] = [
       },
     },
   },
+  {
+    id: 'prasanta_maiti',
+    name: { bn: 'প্রশান্ত মাইতি', en: 'Mr. Prasanta Maiti' },
+    role: { bn: 'সহকারী অধ্যাপক (বিজ্ঞান ও টিএলএম)', en: 'Asst. Prof. (Science & TLM)' },
+    subject: { bn: 'বিজ্ঞান ও শিক্ষা উপকরণ (টিএলএম)', en: '1.2.7A · Science Pedagogy & TLM' },
+    gender: 'male',
+    appearanceSkin: '#C9966E',
+    appearanceHair: '#1E293B',
+    appearanceTop: '#0284C7',
+    appearanceBottom: '#1E293B',
+    accent: '#BAE6FD',
+    outfit: 'shirt_pants',
+    hairStyle: 'short',
+    hasGlasses: true,
+    hasBeard: false,
+    hasLanyard: true,
+    propInHand: 'notebook',
+    lecture: {
+      courseCodes: '1.2.7A (Science Pedagogy) · Low-Cost TLM Lab',
+      creditsAndMarks: '2 Credits · 50 Marks',
+      unitSummary: {
+        bn: 'আজকের ক্লাসে আমরা অনুসন্ধানভিত্তিক বিজ্ঞান পাঠদান (Inquiry-Based Science), বৈজ্ঞানিক দৃষ্টিভঙ্গি গঠন এবং শূন্য বা কম খরচের স্থানীয় উপকরণ দিয়ে কার্যকর TLM (Teaching-Learning Material) তৈরির পদ্ধতি শিখব।',
+        en: 'Today we explore inquiry-based science teaching, fostering scientific temper, and crafting high-impact low-cost Teaching-Learning Materials from everyday local items.',
+      },
+      learningObjectives: [
+        { bn: 'বৈজ্ঞানিক পদ্ধতির ধাপগুলো (পর্যবেক্ষণ → অনুমান → পরীক্ষা → সিদ্ধান্ত) ক্লাসে প্রয়োগ করতে পারবে।', en: 'Apply the scientific method steps in live school demonstrations.' },
+        { bn: 'পুনর্ব্যবহৃত স্থানীয় উপকরণ থেকে কম খরচের কার্যকর TLM মডেল বানাতে পারবে।', en: 'Design affordable, durable TLM models from local recycled items.' },
+      ],
+      keyPoints: [
+        { bn: 'অনুসন্ধানভিত্তিক শিখন: উত্তর বলে না দিয়ে প্রশ্ন জাগাও—শিক্ষার্থী নিজেই পর্যবেক্ষণ ও পরীক্ষা করে সত্য আবিষ্কার করবে।', en: 'Inquiry-Based Learning: Spark questions first so learners discover principles through direct observation.' },
+        { bn: 'এডগার ডেলের অভিজ্ঞতার শঙ্কু (Cone of Experience): শুধু পড়া বা শোনার চেয়ে নিজে হাতে পরীক্ষা করলে শিখন অনেক দীর্ঘস্থায়ী হয়।', en: 'Edgar Dale’s Cone of Experience: Hands-on doing yields dramatically stronger retention than passive listening.' },
+        { bn: 'স্থানীয় ও কম খরচের উপকরণ: ফেলে দেওয়া প্লাস্টিক বোতল, কার্ডবোর্ড, চুম্বক ও গাছের পাতা দিয়ে ফুসফুসের মডেল বা পেরিস্কোপ বানানো যায়।', en: 'Low-Cost Local TLMs: Recycled bottles, cardboard, and leaves become vivid lung models, circuits, and periscopes.' },
+        { bn: 'নিরাপত্তা ও পর্যবেক্ষণ খাতা: ল্যাবরেটরিতে নিয়ম মেনে চলা, পরিমাপ নির্ভুলভাবে লেখা এবং ভুল ফলাফল থেকেও শেখার অভ্যাস গড়ো।', en: 'Lab Safety & Logging: Teach safety habits, accurate measurements, and honest recording of observations.' },
+      ],
+      realExample: {
+        bn: 'বায়ুর চাপ বোঝাতে দামী যন্ত্রের দরকার নেই—একটি গ্লাসে জল ভরে পোস্টকার্ড ঢেকে উল্টে ধরো! কার্ডটি না পড়ে আটকে থাকা দেখে পুরো ক্লাস কৌতূহলে প্রশ্ন করবে।',
+        en: 'To teach air pressure with zero cost, invert a water-filled glass covered with a postcard—the suspended card instantly captures every student’s curiosity.',
+      },
+      keyTerms: [
+        { term: 'TLM', meaning: { bn: 'শিখন-শিক্ষণ উপকরণ যা বিমূর্ত ধারণা সহজ করে।', en: 'Teaching-Learning Material making abstract ideas concrete.' } },
+        { term: 'Hypothesis', meaning: { bn: 'পরীক্ষার আগে তৈরি যুক্তিনির্ভর সম্ভাব্য অনুমান।', en: 'Testable educated guess formed before an experiment.' } },
+      ],
+      examFocus: {
+        bn: 'প্র্যাকটিক্যাল ভাইভায় প্রতিটি TLM-এর “শিখন উদ্দেশ্য, তৈরির খরচ এবং কোন শ্রেণির কোন অধ্যায়ে ব্যবহৃত হবে” তা পরিষ্কার করে বলতে হয়।',
+        en: 'During viva, clearly state each TLM’s learning objective, cost, and target class chapter.',
+      },
+      summaryTakeaway: {
+        bn: 'সেরা বিজ্ঞান ল্যাব কোনো দামী কাঁচঘর নয়—প্রকৃতি ও আমাদের চারপাশের জগৎই সবচেয়ে বড় পরীক্ষাগার।',
+        en: 'The finest science lab is not an expensive room—nature and everyday life are our best laboratory.',
+      },
+      classroomTip: {
+        bn: 'ক্লাসে সূত্র মুখস্থ না করিয়ে একটি ছোট পরীক্ষা করে দেখাও।',
+        en: 'Demonstrate a short experiment before stating a formula.',
+      },
+      practicumLink: {
+        bn: 'বিজ্ঞান ও টিএলএম প্র্যাকটিকাম ফাইলে ৫টি মডেলের ছবি ও বিবরণ দাও।',
+        en: 'Include 5 low-cost TLM models in your practicum file.',
+      },
+    },
+  },
+  {
+    id: 'partha_das',
+    name: { bn: 'পার্থ দাস', en: 'Mr. Partha Das' },
+    role: { bn: 'সহকারী অধ্যাপক (অণু-শিক্ষণ)', en: 'Asst. Prof. (Micro-Teaching)' },
+    subject: { bn: 'অণু-শিক্ষণ ও পাঠদান দক্ষতা', en: '1.2.7A · Micro-Teaching Skills' },
+    gender: 'male',
+    appearanceSkin: '#C69168',
+    appearanceHair: '#18181B',
+    appearanceTop: '#B45309',
+    appearanceBottom: '#1F2937',
+    accent: '#FDE68A',
+    outfit: 'sweater_shirt',
+    hairStyle: 'parted',
+    hasGlasses: false,
+    hasBeard: true,
+    hasLanyard: false,
+    propInHand: 'chalk',
+    lecture: {
+      courseCodes: '1.2.7A · Simulation & Micro-Teaching',
+      creditsAndMarks: '2 Credits · 50 Marks',
+      unitSummary: {
+        bn: 'আজকের ক্লাসে আমরা ৩৬ মিনিটের মাইক্রো-টিচিং চক্র, ৫টি মূল পাঠদান দক্ষতা (Teaching Skills) এবং আত্মবিশ্বাসী শ্রেণিকক্ষ উপস্থিতির সূক্ষ্ম কৌশল হাতে-কলমে চর্চা করব।',
+        en: 'Today we practice the structured 36-minute micro-teaching cycle, five foundational teaching skills, and composed classroom body language.',
+      },
+      learningObjectives: [
+        { bn: '৩৬ মিনিটের মাইক্রো-টিচিং চক্রের প্রতিটি ধাপ সঠিকভাবে মেনে চলতে পারবে।', en: 'Follow every phase and timing of the 36-minute micro-teaching cycle.' },
+        { bn: 'পাঠদানকালে Stimulus Variation, Reinforcement ও Board Skill-এর সমন্বয় করতে পারবে।', en: 'Blend stimulus variation, reinforcement, and neat board work seamlessly.' },
+      ],
+      keyPoints: [
+        { bn: 'পূর্ণাঙ্গ ৩৬ মিনিটের চক্র: পাঠদান ৬ মিনিট → ফিডব্যাক ৬ মিনিট → পুনঃপরিকল্পনা ১২ মিনিট → পুনঃপাঠদান ৬ মিনিট → পুনঃফিডব্যাক ৬ মিনিট।', en: 'Full 36m Cycle: Teach 6m → Feedback 6m → Re-plan 12m → Re-teach 6m → Re-feedback 6m.' },
+        { bn: 'মনোযোগ আকর্ষণ (Set Induction): গল্প, ছবি বা কৌতূহলী প্রশ্ন দিয়ে প্রথম ৬০ সেকেন্ডেই পুরো ক্লাসের মনোযোগ টেনে নাও।', en: 'Set Induction: Capture curiosity within the opening 60 seconds using a story, visual, or puzzle.' },
+        { bn: 'প্রশ্নোত্তর ও উৎসাহদান (Questioning & Reinforcement): “কেন” ও “কীভাবে” ধরনের প্রশ্ন করো এবং শিক্ষার্থীর সঠিক চেষ্টায় হাসিমুখে উৎসাহ দাও।', en: 'Questioning & Reinforcement: Ask open “why/how” questions and praise genuine student effort warmly.' },
+        { bn: 'বোর্ডে লেখা ও Stimulus Variation: ৪৫° কোণে দাঁড়িয়ে বড়, পরিষ্কার অক্ষরে লেখো এবং কণ্ঠের স্বর ও অবস্থান পরিবর্তন করে একঘেয়েমি কাটাও।', en: 'Board Skill & Stimulus Variation: Write neatly at 45° and vary tone, pacing, and position to keep attention alive.' },
+      ],
+      realExample: {
+        bn: 'শুধু “আজ আমরা নদী পড়ব” না বলে হাতে একটি গ্লাস জল নিয়ে জিজ্ঞেস করো—এই জল সাগর থেকে মেঘ হয়ে আবার মাঠে ফিরে আসে কীভাবে? এই ৩০ সেকেন্ডেই তোমার Set Induction সফল!',
+        en: 'Instead of saying “Today we study rivers,” hold a glass of water and ask how it traveled from the sea through clouds to our fields—instant Set Induction!',
+      },
+      keyTerms: [
+        { term: 'Set Induction', meaning: { bn: 'পাঠের শুরুতে পূর্বজ্ঞান ও মনোযোগ জাগানোর কৌশল।', en: 'Opening technique that sparks attention and connects prior knowledge.' } },
+        { term: 'Reinforcement', meaning: { bn: 'ইতিবাচক প্রশংসা বা ইঙ্গিতে শিক্ষার্থীর আত্মবিশ্বাস বাড়ানো।', en: 'Verbal or non-verbal encouragement strengthening student participation.' } },
+      ],
+      examFocus: {
+        bn: 'মাইক্রো-টিচিং ফাইলে প্রতিটি দক্ষতার “উপাদানসমূহ (Components)” ও পর্যবেক্ষণ ছক (Observation Schedule) সঠিকভাবে পূরণ করো।',
+        en: 'Ensure every skill sheet lists its exact components and tallied peer-observation schedule.',
+      },
+      summaryTakeaway: {
+        bn: 'ছোট ছোট দক্ষতা নিখুঁত করলেই একদিন তুমি বড় ক্লাসরুমে আত্মবিশ্বাসী ও প্রিয় শিক্ষক হয়ে উঠবে।',
+        en: 'Mastering small teaching habits in miniature builds effortless poise inside full classrooms.',
+      },
+      classroomTip: {
+        bn: 'শিক্ষার্থীর সঠিক উত্তরে হাসিমুখে উৎসাহ দাও ও ভুল উত্তরে পথ দেখাও।',
+        en: 'Reinforce correct answers warmly and guide misconceptions gently.',
+      },
+      practicumLink: {
+        bn: 'মাইক্রো-টিচিং স্টুডিওতে ৫টি স্কিল অনুশীলন সম্পন্ন করো।',
+        en: 'Complete all 5 micro-teaching skills in the studio.',
+      },
+    },
+  },
+  {
+    id: 'piyali_bag',
+    name: { bn: 'পিয়ালী বাগ', en: 'Ms. Piyali Bag' },
+    role: { bn: 'সহকারী অধ্যাপিকা (চারুকলা ও নাটক)', en: 'Asst. Prof. (Art, Drama & EPC 2)' },
+    subject: { bn: 'সংগীত, নাটক, চারুকলা ও পাঠ পরিকল্পনা', en: 'EPC 2 · Drama & Art in Education' },
+    gender: 'female',
+    appearanceSkin: '#DCAD87',
+    appearanceHair: '#1C1917',
+    appearanceTop: '#7E22CE',
+    appearanceBottom: '#FAF7F0',
+    accent: '#E9D5FF',
+    outfit: 'saree',
+    hairStyle: 'bun',
+    hasGlasses: false,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'notebook',
+    lecture: {
+      courseCodes: '1.2 EPC2 (Drama & Art in Education)',
+      creditsAndMarks: '2 Credits · 50 Marks',
+      unitSummary: {
+        bn: 'আজকের ক্লাসে আমরা জানব কীভাবে রবীন্দ্রসংগীত, আলপনা, পুতুলনাচ, ভূমিকা অভিনয় (Role Play) ও সৃজনশীল চারুকলা ব্যবহার করে কঠিন পাঠ্যবইকেও শিশুর কাছে আনন্দময় ও স্মরণীয় করে তোলা যায়।',
+        en: 'Today we discover how music, alpana, puppetry, role play, and visual arts transform dry lessons into joyful, memorable learning experiences.',
+      },
+      learningObjectives: [
+        { bn: 'ইতিহাস, বাংলা বা বিজ্ঞানের অধ্যায়ে নাট্য ও শিল্পকলা যুক্ত করতে পারবে।', en: 'Integrate drama and visual art meaningfully into core subjects.' },
+        { bn: 'শিশুদের জড়তা কাটাতে দলগত গান, ছড়া ও গল্প বলার কৌশল প্রয়োগ করতে পারবে।', en: 'Use rhymes, songs, and storytelling to dissolve classroom shyness.' },
+      ],
+      keyPoints: [
+        { bn: 'ভূমিকা অভিনয় (Role Play): ইতিহাস, সাহিত্য বা সামাজিক সচেতনতার বিষয় চরিত্রাভিনয়ের মাধ্যমে শেখালে সহমর্মিতা ও বোঝাপড়া গভীর হয়।', en: 'Role Play: Stepping into historical or literary characters builds lasting empathy and comprehension.' },
+        { bn: 'দৃশ্যকলা ও আলপনা: রঙিন আলপনা, কোলাজ ও নকশার মাধ্যমে প্রতিসাম্য, জ্যামিতি ও বাংলার লোকসংস্কৃতি সহজে শেখানো যায়।', en: 'Visual Art & Alpana: Patterns, collage, and sketching connect seamlessly with geometry and Bengal heritage.' },
+        { bn: 'দলগত সংগীত ও ছড়া: লাজুক শিশুরাও ছন্দে ও সুরে অংশ নিতে ভালোবাসে—এটি ক্লাসের ভয় ও জড়তা মুহূর্তেই কাটিয়ে দেয়।', en: 'Music & Rhymes: Group singing lowers anxiety and invites quiet learners to participate joyfully.' },
+        { bn: 'পুতুলনাচ ও গল্পকথন: প্রাথমিক স্তরে নৈতিক শিক্ষা, পরিবেশ সচেতনতা ও ভাষার উন্নয়নে পুতুলনাচ অসাধারণ কার্যকর মাধ্যম।', en: 'Puppetry & Storytelling: Captures young imaginations while teaching language, values, and environmental care.' },
+      ],
+      realExample: {
+        bn: 'বিদ্যাসাগর বা স্বাধীনতা সংগ্রামের অধ্যায় শুধু রিডিং না পড়িয়ে ৩ জন ছাত্রকে সংক্ষিপ্ত সংলাপ দিয়ে অভিনয় করতে বলো—দেখবে পুরো ক্লাস নিঃশ্বাস ধরে দেখছে এবং সব তথ্য মনে রেখেছে!',
+        en: 'Stage a 3-minute student dialogue when teaching Vidyasagar or Bengal’s freedom movement—the entire class remembers every key idea effortlessly.',
+      },
+      keyTerms: [
+        { term: 'Role Play', meaning: { bn: 'কোনো চরিত্রে অভিনয় করে অভিজ্ঞতামূলক শিখন।', en: 'Experiential acting out of a role or scenario.' } },
+        { term: 'Aesthetic', meaning: { bn: 'সৌন্দর্যবোধ ও সৃজনশীল উপলব্ধির বিকাশ।', en: 'Cultivating sensitivity to beauty, rhythm, and creative expression.' } },
+      ],
+      examFocus: {
+        bn: 'EPC2 পোর্টফোলিওতে নিজ হাতে আঁকা আলপনা, লোকশিল্পের নমুনা, একটি নাট্য-পাণ্ডুলিপি ও প্রতিটি কাজের সংক্ষিপ্ত শিক্ষামূলক প্রতিফলন যুক্ত রাখো।',
+        en: 'Include original artwork, a short drama script, and a reflection note explaining each piece’s learning value.',
+      },
+      summaryTakeaway: {
+        bn: 'শিল্পকলা কোনো বাড়তি সাজসজ্জা নয়—এটি শিশুর হৃদয় ও বুদ্ধিকে একসাথে জাগিয়ে তোলার ভাষা।',
+        en: 'Art is not classroom decoration—it is the language that awakens heart and intellect together.',
+      },
+      classroomTip: {
+        bn: 'প্রতিটি ক্লাসের শুরুতে দুই মিনিটের ছড়া বা গল্প বলো।',
+        en: 'Open lessons with a quick 2-minute story or rhyme.',
+      },
+      practicumLink: {
+        bn: 'সেমিস্টার ২-এর ইপিসি ২ পোর্টফোলিওতে আলপনা ও নাট্য-পাণ্ডুলিপি জমা দাও।',
+        en: 'Submit your drama script and art sheets for EPC 2.',
+      },
+    },
+  },
+  {
+    id: 'sankar_maiti',
+    name: { bn: 'শঙ্কর প্রসাদ মাইতি', en: 'Mr. Sankar Prasad Maiti' },
+    role: { bn: 'সহকারী অধ্যাপক (সেমিনার ও বিতর্ক)', en: 'Asst. Prof. (Seminar & Debates)' },
+    subject: { bn: 'মঞ্চ উপস্থিতি, বিতর্ক ও সেমিনার', en: 'Stage Presence, Debates & Seminars' },
+    gender: 'male',
+    appearanceSkin: '#C7926A',
+    appearanceHair: '#27272A',
+    appearanceTop: '#991B1B',
+    appearanceBottom: '#1E293B',
+    accent: '#FECACA',
+    outfit: 'blazer',
+    hairStyle: 'parted',
+    hasGlasses: true,
+    hasBeard: false,
+    hasLanyard: false,
+    propInHand: 'briefcase',
+    lecture: {
+      courseCodes: 'Seminar Presentation & Academic Communication',
+      creditsAndMarks: 'Internal Practicum',
+      unitSummary: {
+        bn: 'আজকের ক্লাসে আমরা আত্মবিশ্বাসী মঞ্চ উপস্থিতি, স্পষ্ট উচ্চারণ, যুক্তিপূর্ণ বিতর্ক এবং প্রভাবশালী সেমিনার উপস্থাপনার বাস্তব কৌশল আয়ত্ত করব।',
+        en: 'Today we build confident stage presence, clear voice projection, respectful structured debate, and impactful seminar slide presentation.',
+      },
+      learningObjectives: [
+        { bn: 'মঞ্চভীতি কাটিয়ে স্পষ্ট ও প্রাণবন্ত কণ্ঠস্বরে উপস্থাপনা করতে পারবে।', en: 'Overcome stage fright with calm pacing and expressive voice modulation.' },
+        { bn: 'সংক্ষিপ্ত, চিত্রবহুল স্লাইড ও যুক্তিনির্ভর বিতর্ক পরিচালনা করতে পারবে।', en: 'Craft uncluttered visual slides and argue positions with evidence.' },
+      ],
+      keyPoints: [
+        { bn: 'স্পষ্ট উচ্চারণ ও Voice Modulation: একটানা একসুরে না বলে গুরুত্বপূর্ণ শব্দে সামান্য থামো ও স্বর পরিবর্তন করো যাতে শ্রোতা মনোযোগী থাকে।', en: 'Voice Modulation: Pause deliberately around key terms and vary pitch so audiences stay engaged.' },
+        { bn: 'যুক্তিপূর্ণ ও শালীন বিতর্ক: বিপক্ষের বক্তব্য মনোযোগ দিয়ে শোনো, ব্যক্তিকে আক্রমণ না করে তথ্য ও যুক্তি দিয়ে মতামত দাও।', en: 'Constructive Debate: Listen closely to opposing views and counter ideas—never people—with solid evidence.' },
+        { bn: 'স্লাইড নকশার নিয়ম: প্রতিটি স্লাইডে অল্প কথা, বড় ফন্ট, মূল পয়েন্ট ও স্পষ্ট চিত্র রাখো; স্লাইড দেখে হুবহু পড়ো না।', en: 'Clean Slide Design: Use generous whitespace, large fonts, concise bullets, and speak conversationally instead of reading verbatim.' },
+        { bn: 'দৃষ্টি-সংযোগ ও ভঙ্গি: সোজা ও স্বচ্ছন্দ ভঙ্গিতে দাঁড়িয়ে পুরো অডিটোরিয়ামের দর্শকদের দিকে পর্যায়ক্রমে দৃষ্টি রাখো।', en: 'Eye Contact & Posture: Stand relaxed and sweep gentle eye contact across the whole room.' },
+      ],
+      realExample: {
+        bn: 'সেমিনার শুরুতে সরাসরি সংজ্ঞা না পড়ে একটি ৩০ সেকেন্ডের বাস্তব অভিজ্ঞতা বা প্রশ্ন দিয়ে শুরু করো—তারপর মূল ৩টি পয়েন্ট বলো এবং শেষে একটি স্মরণীয় উপসংহারে শেষ করো।',
+        en: 'Open your seminar with a 30-second relatable story or question, develop three crisp points, and close with one memorable takeaway.',
+      },
+      keyTerms: [
+        { term: 'Modulation', meaning: { bn: 'কণ্ঠস্বরের ওঠানামা, গতি ও বিরতির সুসমন্বয়।', en: 'Expressive variation of pitch, volume, and pacing.' } },
+        { term: 'Signposting', meaning: { bn: 'বক্তৃতার মাঝে শ্রোতাকে পরবর্তী অংশের ইঙ্গিত দেওয়া।', en: 'Clear transitions guiding listeners through your talk.' } },
+      ],
+      examFocus: {
+        bn: 'ভাইভা ও সেমিনারে প্রশ্ন না জানলে ঘাবড়ে না গিয়ে বিনীতভাবে যুক্তিসম্মত চিন্তা প্রকাশ করো—আত্মবিশ্বাস ও সততাই সবচেয়ে বড় নম্বর আনে।',
+        en: 'In viva exams, stay composed—reason aloud calmly or politely acknowledge gaps rather than guessing.',
+      },
+      summaryTakeaway: {
+        bn: 'একজন ভালো বক্তা শুধু কথা বলেন না—তিনি শ্রোতার মনে চিন্তার আলো জ্বালিয়ে দেন।',
+        en: 'A memorable speaker does not merely deliver words—they spark curiosity and clarity.',
+      },
+      classroomTip: {
+        bn: 'কথা বলার সময় সবার দিকে পর্যায়ক্রমে দৃষ্টি-সংযোগ রাখো।',
+        en: 'Maintain gentle eye contact across the whole audience.',
+      },
+      practicumLink: {
+        bn: 'অডিটোরিয়ামে সেমিনার ও বিতর্ক পর্বে অংশগ্রহণ করো।',
+        en: 'Join debates and seminar tasks in the Auditorium.',
+      },
+    },
+  },
+  {
+    id: 'ranjit_patra',
+    name: { bn: 'রণজিৎ কুমার পাত্র', en: 'Mr. Ranjit Kumar Patra' },
+    role: { bn: 'সহকারী অধ্যাপক (শারীরশিক্ষা ও যোগা)', en: 'Asst. Prof. (Sports & Yoga · EPC 4)' },
+    subject: { bn: 'শারীরশিক্ষা, খেলার মাঠ ও যোগব্যায়াম', en: '1.4 EPC4 · Health, Sports & Yoga' },
+    gender: 'male',
+    appearanceSkin: '#BF885F',
+    appearanceHair: '#0F172A',
+    appearanceTop: '#15803D',
+    appearanceBottom: '#1E293B',
+    accent: '#BBF7D0',
+    outfit: 'shirt_pants',
+    hairStyle: 'short',
+    hasGlasses: false,
+    hasBeard: false,
+    hasLanyard: true,
+    propInHand: 'notebook',
+    lecture: {
+      courseCodes: '1.4 EPC4 (Understanding the Self & Yoga)',
+      creditsAndMarks: '2 Credits · 50 Marks',
+      unitSummary: {
+        bn: 'আজকের ক্লাসে আমরা শিক্ষকের দৈহিক সুস্থতা, মানসিক প্রশান্তি, প্রাণায়াম, যোগাসন ও অন্তর্ভুক্তিমূলক দলগত খেলাধুলার গুরুত্ব নিয়ে বিস্তারিত আলোচনা করব—কারণ সুস্থ ও শান্ত শিক্ষকই একটি সুস্থ প্রজন্ম গড়ে তোলেন।',
+        en: 'Today we connect physical wellbeing, pranayama, yoga, emotional resilience, and inclusive sports—because a calm, healthy teacher shapes thriving learners.',
+      },
+      learningObjectives: [
+        { bn: 'সূর্যনমস্কার, অনুলোম-বিলোম ও ভ্রামরী প্রাণায়ামের উপকারিতা ব্যাখ্যা করতে পারবে।', en: 'Explain physical and cognitive benefits of Suryanamaskar and pranayama.' },
+        { bn: 'স্কুলে সব ধরনের শিশুর উপযোগী অন্তর্ভুক্তিমূলক ক্রীড়া পরিকল্পনা করতে পারবে।', en: 'Design inclusive playground games welcoming every child’s ability.' },
+      ],
+      keyPoints: [
+        { bn: 'যোগা ও প্রাণায়াম: প্রতিদিন সূর্যনমস্কার, অনুলোম-বিলোম ও ভ্রামরী শ্বাস-প্রশ্বাসের অনুশীলন মনোযোগ, স্মৃতিশক্তি ও মানসিক স্থিরতা বাড়ায়।', en: 'Yoga & Pranayama: Daily Suryanamaskar and mindful breathwork (Anulom-Vilom, Bhramari) sharpen focus and calm nerves.' },
+        { bn: 'অন্তর্ভুক্তিমূলক খেলাধুলা: প্রতিযোগিতার জয়-পরাজয়ের চেয়ে দলগত সহযোগিতা, নিয়ম মানা ও সব শিশুর সমান অংশগ্রহণকে বেশি গুরুত্ব দাও।', en: 'Inclusive Sports: Emphasize teamwork, fair play, and participation for every learner over trophy-only pressure.' },
+        { bn: 'মানসিক চাপ ও আত্ম-উপলব্ধি (Emotional Balance): নিজের শক্তি, দুর্বলতা ও আবেগ বুঝতে পারলে শ্রেণিকক্ষে ধৈর্য বজায় রাখা সহজ হয়।', en: 'Emotional Balance & Self-Understanding: Knowing your triggers and strengths builds patience and composure in class.' },
+        { bn: 'দৈনন্দিন স্বাস্থ্যবিধি: পর্যাপ্ত জলপান, সঠিক বসার ভঙ্গি (Posture), ঘুম ও নিয়মিত হাঁটাচলা শিক্ষক জীবনের ক্লান্তি দূর করে।', en: 'Daily Wellbeing Habits: Hydration, healthy posture, sleep, and daily movement protect long-term teacher vitality.' },
+      ],
+      realExample: {
+        bn: 'পরীক্ষার আগে ছাত্রদের মধ্যে ভয় দেখা দিলে মাত্র ৩ মিনিট চোখ বন্ধ করে ধীরে ধীরে শ্বাস নেওয়া-ছাড়ার অনুশীলন (Deep Breathing) করাও—দেখবে সবার মুখ শান্ত ও মনোযোগী হয়ে গেছে।',
+        en: 'Before a stressful exam, lead three quiet minutes of slow deep breathing—watch shoulders drop and concentration return immediately.',
+      },
+      keyTerms: [
+        { term: 'Pranayama', meaning: { bn: 'নিয়ন্ত্রিত শ্বাস-প্রশ্বাসের মাধ্যমে মন ও দেহের প্রশান্তি।', en: 'Mindful breath regulation fostering calm focus.' } },
+        { term: 'Self-Awareness', meaning: { bn: 'নিজের চিন্তা, অনুভূতি ও সামর্থ্য সম্পর্কে স্পষ্ট বোধ।', en: 'Honest awareness of one’s emotions, habits, and strengths.' } },
+      ],
+      examFocus: {
+        bn: 'EPC4 প্র্যাকটিক্যালে প্রতিটি আসনের সংস্কৃত ও বাংলা নাম, করার পদ্ধতি, উপকারিতা ও সতর্কতা (Contraindications) স্পষ্টভাবে নথিভুক্ত করো।',
+        en: 'Document each asana’s name, step-by-step posture, benefits, and safety contraindications in your EPC4 file.',
+      },
+      summaryTakeaway: {
+        bn: 'সুস্থ দেহ ও শান্ত মন ছাড়া কোনো শিক্ষণ পদ্ধতিই পূর্ণতা পায় না—নিজের যত্ন নেওয়াও শিক্ষকের দায়িত্ব।',
+        en: 'Caring for your own body and calm mind is not selfishness—it is part of being a great teacher.',
+      },
+      classroomTip: {
+        bn: 'একটানা পড়ার মাঝে দুই মিনিটের শ্বাস-প্রশ্বাসের বিরতি দাও।',
+        en: 'Pause long lessons for two minutes of calm breathing.',
+      },
+      practicumLink: {
+        bn: 'খেলার মাঠে যোগা ও দলগত শৃঙ্খলা অনুশীলন নথিভুক্ত করো।',
+        en: 'Log yoga and sports sessions for EPC 4.',
+      },
+    },
+  },
 ];
 
+// 10 DISTINCT real college faculty from Purba Medinipur B.Ed. College (zero duplicates across rooms!)
 const TEACHING_FACULTY_IDS = [
-  'dr_moumita',
-  'malay_acharya',
-  'dipak_manna',
-  'sonali_paul',
-  'debabrata_baishnab',
+  'dr_moumita',         // Slot 0
+  'malay_acharya',      // Slot 1
+  'dipak_manna',        // Slot 2
+  'sonali_paul',        // Slot 3
+  'debabrata_baishnab', // Slot 4
+  'prasanta_maiti',     // Slot 5
+  'sankar_maiti',       // Slot 6
+  'piyali_bag',         // Slot 7
+  'ranjit_patra',       // Slot 8
+  'partha_das',         // Slot 9
 ] as const;
 
 export function getFacultyById(id: string): ClassFacultyDef {
   return CLASS_FACULTY_POOL.find((f) => f.id === id) || CLASS_FACULTY_POOL[0];
 }
 
-// Each semester rotates teachers across campus rooms, while Librarian (Mr. Gobinda Santra) ALWAYS remains unchanged!
+// Each semester rotates ALL 10 distinct real teachers across the 9 teaching rooms — ZERO repeats!
+// Librarian (Mr. Gobinda Santra) ALWAYS remains fixed in the Central Library.
 export function getSemesterRoomFacultyMap(semester: Semester): Record<string, ClassFacultyDef> {
   const offset = Math.max(0, (semester - 1) % TEACHING_FACULTY_IDS.length);
   const pick = (slot: number) =>
     getFacultyById(TEACHING_FACULTY_IDS[(slot + offset) % TEACHING_FACULTY_IDS.length]);
 
   return {
-    prof_aparna: pick(0),     // Room 101
-    dr_bose: pick(1),         // Psychology Lab
-    mr_roy: pick(2),          // ICT Lab
-    ms_banerjee: pick(3),     // Inclusive Room
-    exam_controller: pick(4), // Exam Hall
+    prof_aparna: pick(0),     // Room 101 (1st Floor)
+    dr_bose: pick(1),         // Psychology Lab (1st Floor)
+    mr_roy: pick(2),          // ICT Lab (2nd Floor)
+    ms_banerjee: pick(3),     // Inclusive Room (Ground Floor)
+    exam_controller: pick(4), // Exam Hall (Ground Floor)
+    prof_partha: pick(5),     // Science Lab (Ground Floor) -> Prasanta Maiti (rotated)
+    dr_sampa: pick(6),        // Auditorium (Ground Floor) -> Sankar Prasad Maiti (rotated)
+    didi_madhumita: pick(7),  // Music & Art Studio (Ground Floor) -> Piyali Bag (rotated)
+    coach_biplab: pick(8),    // Sports & Yoga Ground -> Ranjit Kumar Patra (rotated)
+    micro_mentor: pick(9),    // Micro-Teaching Studio -> Partha Das (rotated)
     mrs_dutta: getFacultyById('gobinda_santra'), // Fixed Librarian across all 4 semesters
   };
 }
@@ -435,6 +988,10 @@ export function getSemesterRoomFacultyByRoomId(semester: Semester, roomId: strin
   if (roomId === 'ict_lab') return map.mr_roy;
   if (roomId === 'inclusive_room') return map.ms_banerjee;
   if (roomId === 'exam_hall') return map.exam_controller;
+  if (roomId === 'science_lab') return map.prof_partha;
+  if (roomId === 'auditorium') return map.dr_sampa;
+  if (roomId === 'music_studio') return map.didi_madhumita;
+  if (roomId === 'sports_ground') return map.coach_biplab;
   if (roomId === 'library') return map.mrs_dutta;
   return undefined;
 }

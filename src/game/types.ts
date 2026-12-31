@@ -24,7 +24,9 @@ export type FloorStyle =
   | 'science_lab'
   | 'stage_velvet'
   | 'music_marble'
-  | 'turf_sports';
+  | 'turf_sports'
+  | 'paved_road'
+  | 'hostel_wood';
 
 export type WeatherSeason = 'sunny' | 'monsoon';
 
@@ -65,7 +67,13 @@ export interface PropItem {
     | 'mosquito_net_stall'
     | 'handpump'
     | 'village_banner'
-    | 'drain_clean';
+    | 'drain_clean'
+    | 'bed_hostel'
+    | 'road_sign'
+    | 'stairs_sign'
+    | 'washroom_zone'
+    | 'restroom_zone'
+    | 'security_booth';
   x: number;
   y: number;
   w: number;
@@ -91,6 +99,7 @@ export interface RoomDef {
   isOutdoor?: boolean;
   wallColor?: string;
   trimColor?: string;
+  buildingFloor?: 'G' | '1' | '2' | 'EXT';
   props: PropItem[];
 }
 
@@ -114,6 +123,7 @@ export interface CharacterAppearance {
   hasBeard?: boolean;
   hasBackpack?: boolean;
   hasLanyard?: boolean;
+  isSecurity?: boolean;
   propInHand?: 'notebook' | 'chalk' | 'teacup' | 'tablet' | 'briefcase' | 'none';
 }
 
@@ -128,7 +138,7 @@ export interface NpcDef {
   portrait?: string;
   appearance: CharacterAppearance;
   idleLines: BilingualText[];
-  stationAction?: 'canteen_chai' | 'library_practice' | 'notebook_review' | 'sheets_desk' | 'village_dengue_camp';
+  stationAction?: 'canteen_chai' | 'library_practice' | 'notebook_review' | 'sheets_desk' | 'village_dengue_camp' | 'security_check';
 }
 
 export interface DialogueLine {
@@ -297,12 +307,33 @@ export interface PlayerSave {
   randomEventsDone?: string[];
   luckyBoxOpenedKey?: string;
   discoveredRooms?: string[];
+  // Realistic game settings, onboarding & custom avatar photo
+  introSeen?: boolean;
+  controlMode?: ControlMode;
+  moveSpeed?: number;
+  graphicsQuality?: GraphicsQuality;
+  sfxEnabled?: boolean;
+  voiceEnabled?: boolean;
+  customPhotoDataUrl?: string;
+  // 24-hour compressed clock, personal hostel & syllabus learning mastery
+  gameMinutes?: number;
+  hostelDiary?: Array<{ date: string; text: string }>;
+  hostelDoneIds?: string[];
+  masteredLessonIds?: string[];
 }
+
+export type ControlMode = 'joystick' | 'dpad' | 'tap' | 'keyboard';
+export type GraphicsQuality = 'low' | 'medium' | 'high';
 
 export type GameScreen = 'TITLE' | 'CHARACTER_SELECT' | 'PLAYING';
 
 export type ActiveModal =
   | { type: 'none' }
+  | { type: 'intro' }
+  | { type: 'settings' }
+  | { type: 'online_hub'; initialTab?: 'chat' | 'collab' | 'crisis' | 'voice' }
+  | { type: 'hostel' }
+  | { type: 'student_greet'; student: { rollNumber: string; name: string; session: string; semester: Semester; section: string } }
   | { type: 'dialogue'; questId?: string; npcId: string; lines: DialogueLine[]; onFinishAction?: 'start_quiz' | 'start_minigame' | 'canteen' | 'practice' | 'close' }
   | { type: 'quiz'; questId?: string; isSemesterCycleExam?: boolean; title: BilingualText; questionIds: string[]; isExam?: boolean; isPractice?: boolean; semester?: Semester }
   | { type: 'minigame'; gameType: MiniGameType; questId?: string }

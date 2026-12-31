@@ -421,5 +421,189 @@ service cloud.firestore {
         ]);
       allow delete: if isValidId(uid) && isAdmin();
     }
+
+    // ---------- 7. Online Multiplayer Rooms Validation Helpers ----------
+    function isValidOnlinePresence(data, roomKey, uidPath) {
+      return data.keys().hasAll([
+          'roomKey', 'uid', 'studentName', 'rollNumber', 'avatarId', 'roomId', 'x', 'y', 'micActive', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomKey', 'uid', 'studentName', 'rollNumber', 'avatarId', 'roomId', 'x', 'y', 'micActive', 'updatedAt'
+        ]) &&
+        isValidId(data.roomKey) && data.roomKey == roomKey && data.roomKey.size() <= 64 &&
+        isValidId(data.uid) && data.uid == uidPath &&
+        isBoundedStr(data.studentName, 1, 80) &&
+        isBoundedStr(data.rollNumber, 1, 40) &&
+        isBoundedStr(data.avatarId, 1, 40) &&
+        isBoundedStr(data.roomId, 1, 60) &&
+        data.x is number && data.x >= 0 && data.x <= 5000 &&
+        data.y is number && data.y >= 0 && data.y <= 5000 &&
+        data.micActive is bool &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidOnlineMessage(data, roomKey, msgId) {
+      return data.keys().hasAll([
+          'roomKey', 'id', 'senderUid', 'senderName', 'senderRoll', 'text', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomKey', 'id', 'senderUid', 'senderName', 'senderRoll', 'text', 'createdAt'
+        ]) &&
+        isValidId(data.roomKey) && data.roomKey == roomKey && data.roomKey.size() <= 64 &&
+        isValidId(data.id) && data.id == msgId && data.id.size() <= 64 &&
+        isValidId(data.senderUid) &&
+        isBoundedStr(data.senderName, 1, 80) &&
+        isBoundedStr(data.senderRoll, 1, 40) &&
+        isBoundedStr(data.text, 1, 400) &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidOnlineCreation(data, roomKey, itemId) {
+      return data.keys().hasAll([
+          'roomKey', 'id', 'authorUid', 'authorName', 'authorRoll', 'category', 'title', 'body', 'collaborators', 'upvotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomKey', 'id', 'authorUid', 'authorName', 'authorRoll', 'category', 'title', 'body', 'collaborators', 'upvotes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.roomKey) && data.roomKey == roomKey && data.roomKey.size() <= 64 &&
+        isValidId(data.id) && data.id == itemId && data.id.size() <= 64 &&
+        isValidId(data.authorUid) &&
+        isBoundedStr(data.authorName, 1, 80) &&
+        isBoundedStr(data.authorRoll, 1, 40) &&
+        data.category is string && data.category in ['lesson_plan', 'tlm', 'story', 'idea'] &&
+        isBoundedStr(data.title, 1, 120) &&
+        isBoundedStr(data.body, 1, 1500) &&
+        data.collaborators is list && data.collaborators.size() <= 10 &&
+        data.upvotes is int && data.upvotes >= 0 && data.upvotes <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidOnlineCrisis(data, roomKey, crisisId) {
+      return data.keys().hasAll([
+          'roomKey', 'id', 'title', 'scenario', 'createdByUid', 'createdByName', 'status', 'progress', 'target', 'contributionsCount', 'lastActionText', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomKey', 'id', 'title', 'scenario', 'createdByUid', 'createdByName', 'status', 'progress', 'target', 'contributionsCount', 'lastActionText', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.roomKey) && data.roomKey == roomKey && data.roomKey.size() <= 64 &&
+        isValidId(data.id) && data.id == crisisId && data.id.size() <= 64 &&
+        isBoundedStr(data.title, 1, 140) &&
+        isBoundedStr(data.scenario, 1, 500) &&
+        isValidId(data.createdByUid) &&
+        isBoundedStr(data.createdByName, 1, 80) &&
+        data.status is string && data.status in ['active', 'solved'] &&
+        data.progress is int && data.progress >= 0 && data.progress <= 1000 &&
+        data.target is int && data.target >= 1 && data.target <= 500 &&
+        data.contributionsCount is int && data.contributionsCount >= 0 && data.contributionsCount <= 1000 &&
+        isBoundedStr(data.lastActionText, 0, 240) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidVoiceSignal(data, roomKey, signalId) {
+      return data.keys().hasAll([
+          'roomKey', 'id', 'fromUid', 'fromName', 'toUid', 'kind', 'payload', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomKey', 'id', 'fromUid', 'fromName', 'toUid', 'kind', 'payload', 'createdAt'
+        ]) &&
+        isValidId(data.roomKey) && data.roomKey == roomKey && data.roomKey.size() <= 64 &&
+        isValidId(data.id) && data.id == signalId && data.id.size() <= 64 &&
+        isValidId(data.fromUid) &&
+        isBoundedStr(data.fromName, 1, 80) &&
+        isValidId(data.toUid) &&
+        data.kind is string && data.kind in ['offer', 'answer', 'candidate', 'bye'] &&
+        isBoundedStr(data.payload, 0, 6000) &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // ---------- 8. Online Session/Semester Rooms ----------
+    match /onlineRooms/{roomKey}/presence/{uid} {
+      allow get: if isValidId(roomKey) && isValidId(uid) && isVerified();
+      allow list: if isValidId(roomKey) && isVerified() && existing().roomKey == roomKey;
+      allow create: if isValidId(roomKey) && isValidId(uid) && isVerified() &&
+        request.auth.uid == uid && isValidOnlinePresence(incoming(), roomKey, uid);
+      allow update: if isValidId(roomKey) && isValidId(uid) && isVerified() &&
+        request.auth.uid == uid && isValidOnlinePresence(incoming(), roomKey, uid) &&
+        incoming().uid == existing().uid && incoming().roomKey == existing().roomKey &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'rollNumber', 'avatarId', 'roomId', 'x', 'y', 'micActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(roomKey) && isValidId(uid) &&
+        (isAdmin() || (isVerified() && request.auth.uid == uid));
+    }
+
+    match /onlineRooms/{roomKey}/messages/{msgId} {
+      allow get: if isValidId(roomKey) && isValidId(msgId) && isVerified();
+      allow list: if isValidId(roomKey) && isVerified() && existing().roomKey == roomKey;
+      allow create: if isValidId(roomKey) && isValidId(msgId) && isVerified() &&
+        incoming().senderUid == request.auth.uid && isValidOnlineMessage(incoming(), roomKey, msgId);
+      allow update: if false;
+      allow delete: if isValidId(roomKey) && isValidId(msgId) &&
+        (isAdmin() || (isVerified() && existing().senderUid == request.auth.uid));
+    }
+
+    match /onlineRooms/{roomKey}/creations/{itemId} {
+      allow get: if isValidId(roomKey) && isValidId(itemId) && isVerified();
+      allow list: if isValidId(roomKey) && isVerified() && existing().roomKey == roomKey;
+      allow create: if isValidId(roomKey) && isValidId(itemId) && isVerified() &&
+        incoming().authorUid == request.auth.uid &&
+        isValidOnlineCreation(incoming(), roomKey, itemId) &&
+        incoming().createdAt == request.time &&
+        incoming().upvotes == 0;
+      allow update: if isValidId(roomKey) && isValidId(itemId) && isVerified() &&
+        isValidOnlineCreation(incoming(), roomKey, itemId) &&
+        incoming().id == existing().id &&
+        incoming().roomKey == existing().roomKey &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'body', 'collaborators', 'upvotes', 'updatedAt'
+        ]) &&
+        (incoming().upvotes == existing().upvotes || incoming().upvotes == existing().upvotes + 1);
+      allow delete: if isValidId(roomKey) && isValidId(itemId) &&
+        (isAdmin() || (isVerified() && existing().authorUid == request.auth.uid));
+    }
+
+    match /onlineRooms/{roomKey}/crises/{crisisId} {
+      allow get: if isValidId(roomKey) && isValidId(crisisId) && isVerified();
+      allow list: if isValidId(roomKey) && isVerified() && existing().roomKey == roomKey;
+      allow create: if isValidId(roomKey) && isValidId(crisisId) && isVerified() &&
+        incoming().createdByUid == request.auth.uid &&
+        isValidOnlineCrisis(incoming(), roomKey, crisisId) &&
+        incoming().createdAt == request.time &&
+        incoming().status == 'active' &&
+        incoming().progress == 0 &&
+        incoming().contributionsCount == 0;
+      allow update: if isValidId(roomKey) && isValidId(crisisId) && isVerified() &&
+        isValidOnlineCrisis(incoming(), roomKey, crisisId) &&
+        incoming().id == existing().id &&
+        incoming().roomKey == existing().roomKey &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'progress', 'contributionsCount', 'lastActionText', 'updatedAt'
+        ]) &&
+        incoming().contributionsCount >= existing().contributionsCount &&
+        incoming().contributionsCount <= existing().contributionsCount + 1 &&
+        incoming().progress >= existing().progress;
+      allow delete: if isValidId(roomKey) && isValidId(crisisId) && isAdmin();
+    }
+
+    match /onlineRooms/{roomKey}/voiceSignals/{signalId} {
+      allow get: if isValidId(roomKey) && isValidId(signalId) && isVerified() &&
+        (existing().toUid == request.auth.uid || existing().fromUid == request.auth.uid);
+      allow list: if isValidId(roomKey) && isVerified() &&
+        existing().roomKey == roomKey && existing().toUid == request.auth.uid;
+      allow create: if isValidId(roomKey) && isValidId(signalId) && isVerified() &&
+        incoming().fromUid == request.auth.uid &&
+        incoming().toUid != request.auth.uid &&
+        isValidVoiceSignal(incoming(), roomKey, signalId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(roomKey) && isValidId(signalId) && isVerified() &&
+        (existing().toUid == request.auth.uid || existing().fromUid == request.auth.uid || isAdmin());
+    }
   }
 }

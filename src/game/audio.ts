@@ -4,16 +4,23 @@ export type VoiceGender = 'male' | 'female';
 
 let audioCtx: AudioContext | null = null;
 let isMuted = false;
+let isSfxEnabled = true;
+let isVoiceEnabled = true;
 
 // Rain ambience Web Audio nodes
 let rainGain: GainNode | null = null;
 let rainSource: AudioBufferSourceNode | null = null;
 let rainTargetGain = 0;
 
-// Speech synthesis tracking for strict room-only lecture audio
+// Speech playback tracking for strict room-only lecture audio
 let currentSpeechTag = '';
 let speechListeners: Array<(tag: string) => void> = [];
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let activeAudioEl: HTMLAudioElement | null = null;
+let activeTtsAbort: AbortController | null = null;
+let speechRequestId = 0;
+const clientTtsCache = new Map<string, string>();
+const MAX_CLIENT_TTS_CACHE = 40;
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   const refreshVoices = () => {
@@ -69,6 +76,15 @@ export function setAudioMuted(muted: boolean) {
   if (muted) {
     stopLectureSpeech();
     stopVandeMataram();
+  }
+}
+
+export function setAudioPreferences(prefs: { muted: boolean; sfxEnabled: boolean; voiceEnabled: boolean }) {
+  isSfxEnabled = prefs.sfxEnabled;
+  isVoiceEnabled = prefs.voiceEnabled;
+  setAudioMuted(prefs.muted);
+  if (!prefs.voiceEnabled) {
+    stopLectureSpeech();
   }
 }
 
@@ -136,9 +152,67 @@ export function setRainAmbience(level: 'off' | 'indoor' | 'outdoor') {
 // Replace abrupt punctuation so TTS breathes smoothly and sounds mellow ("molayem")
 function cleanTextForSoftSpeech(raw: string): string {
   return raw
+    .replace(/\bDr\.\s*/gi, 'ডক্টর ')
+    .replace(/\bMr\.\s*/gi, 'মিস্টার ')
+    .replace(/\bMrs\.\s*/gi, 'মিসেস ')
+    .replace(/\bMs\.\s*/gi, 'মিস ')
+    .replace(/\bProf\.\s*/gi, 'প্রফেসর ')
+    .replace(/\bWBUTTEPA\b/gi, 'ডব্লিউবিইউটিটিইপিএ')
+    .replace(/\bB\.Ed\.?\b/gi, 'বি এড')
+    .replace(/\bICT\b/gi, 'আইসিটি')
+    .replace(/\bTLM\b/gi, 'টিএলএম')
+    .replace(/\bUDL\b/gi, 'ইউডিএল')
+    .replace(/\bEPC\s*/gi, 'ইপিসি ')
+    .replace(/\bZPD\b/gi, 'জেডপিডি')
+    .replace(/\bMKO\b/gi, 'এমকেও')
+    .replace(/\bLAC\b/gi, 'এলএসি')
+    .replace(/\bLSRW\b/gi, 'এলএসআরডব্লিউ')
+    .replace(/\bNEP\b/gi, 'এনইপি')
+    .replace(/\bRTE\b/gi, 'আরটিই')
+    .replace(/\bRPwD\b/gi, 'আরপিডব্লিউডি')
+    .replace(/\bIEP\b/gi, 'আইইপি')
+    .replace(/\bTPACK\b/gi, 'টিপ্যাক')
+    .replace(/\bSQ3R\b/gi, 'এসকিউথ্রিআর')
+    .replace(/\bSensorimotor\b/gi, 'সংবেদন-সঞ্চালনমূলক')
+    .replace(/\bPreoperational\b/gi, 'প্রাক-সক্রিয়')
+    .replace(/\bConcrete Operational\b/gi, 'মূর্ত-সক্রিয়')
+    .replace(/\bFormal Operational\b/gi, 'যৌক্তিক-সক্রিয়')
+    .replace(/\bScaffolding\b/gi, 'স্ক্যাফোল্ডিং')
+    .replace(/\bSchema\b/gi, 'স্কিমা')
+    .replace(/\bAssimilation\b/gi, 'অ্যাসিমিলেশন')
+    .replace(/\bAccommodation\b/gi, 'অ্যাকোমোডেশন')
+    .replace(/\bIdentity vs\.?\s*Role Confusion\b/gi, 'আত্মপরিচয় বনাম ভূমিকা বিভ্রান্তি')
+    .replace(/\bLanguage Across the Curriculum\b/gi, 'পাঠ্যক্রমের সর্বত্র ভাষা')
+    .replace(/\bMultilingualism as a Resource\b/gi, 'সম্পদ হিসেবে বহুভাষিকতা')
+    .replace(/\bPhotosynthesis\b/gi, 'সালোকসংশ্লেষ')
+    .replace(/\bBridging\b/gi, 'ব্রিজিং')
+    .replace(/\bHeredity\s*[×x]\s*Environment\b/gi, 'বংশগতি ও পরিবেশ')
+    .replace(/\bGrowth\b/gi, 'বৃদ্ধি')
+    .replace(/\bDevelopment\b/gi, 'বিকাশ')
+    .replace(/\bMore Knowledgeable Other\b/gi, 'অধিকতর জ্ঞানী ব্যক্তি')
+    .replace(/\b5E\b/gi, 'ফাইভ ই')
+    .replace(/\bMicro-?Teaching\b/gi, 'অণু-শিক্ষণ')
+    .replace(/\bAction Research\b/gi, 'কর্মমূলক গবেষণা')
+    .replace(/\bLearning Design\b/gi, 'লার্নিং ডিজাইন')
+    .replace(/\bAssessment for Learning\b/gi, 'শিখনের জন্য মূল্যায়ন')
+    .replace(/\bSet Induction\b/gi, 'সেট ইনডাকশন')
+    .replace(/\bBloom['’]?s Taxonomy\b/gi, 'ব্লুমস ট্যাক্সোনমি')
+    .replace(/\bFlipped Classroom\b/gi, 'ফ্লিপড ক্লাসরুম')
+    .replace(/\bDIKSHA\b/gi, 'দীক্ষা')
+    .replace(/\bSWAYAM\b/gi, 'স্বয়ং')
+    .replace(/\bInclusive Education\b/gi, 'অন্তর্ভুক্তিমূলক শিক্ষা')
+    .replace(/\bMultiple Intelligences\b/gi, 'বহু বুদ্ধিমত্তা')
+    .replace(/\bConstructivism\b/gi, 'নির্মিতিবাদ')
+    .replace(/\bBehaviorism\b/gi, 'আচরণবাদ')
+    .replace(/\bPedagogy\b/gi, 'পেডাগজি')
+    .replace(/\bSemester\b/gi, 'সেমিস্টার')
+    .replace(/\b(\d+\.\d+(?:\.\d+[A-Z]?)?)\b/g, '')
+    .replace(/\([A-Za-z0-9\s,&/+.-]{2,}\)/g, '')
     .replace(/[·•|→]/g, ', ')
     .replace(/[—–]/g, ', ')
     .replace(/[:;]/g, ', ')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*,/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -219,12 +293,11 @@ function pickSoftVoice(
     const vName = v.name.toLowerCase();
     let score = 0;
 
-    // Language affinity (strongly prefer authentic Bengali voices)
+    // Strictly prefer authentic Bengali voices when speaking Bengali (never force an English voice object)
     if (lang === 'bn') {
-      if (vLang === 'bn-in' || vLang === 'bn-bd' || vLang.startsWith('bn')) score += 120;
-      else if (vLang.startsWith('hi-in')) score += 28;
-      else if (vLang.startsWith('en-in')) score += 24;
-      else if (vLang.startsWith('en')) score += 8;
+      if (vLang === 'bn-in') score += 140;
+      else if (vLang === 'bn-bd') score += 130;
+      else if (vLang.startsWith('bn')) score += 120;
       else continue;
     } else {
       if (vLang.startsWith('en-in')) score += 55;
@@ -257,6 +330,7 @@ export function getNpcVoiceGender(npcIdOrName: string): VoiceGender {
   if (
     key.includes('moumita') ||
     key.includes('sonali') ||
+    key.includes('piyali') ||
     key.includes('bandana') ||
     key.includes('chai_dada') ||
     key.includes('kabita') ||
@@ -276,6 +350,131 @@ export function getNpcVoiceGender(npcIdOrName: string): VoiceGender {
   return 'male';
 }
 
+function truncateAtSentenceBoundary(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const slice = text.slice(0, maxChars);
+  const lastStop = Math.max(slice.lastIndexOf('।'), slice.lastIndexOf('.'), slice.lastIndexOf('?'), slice.lastIndexOf('!'));
+  return lastStop > maxChars * 0.5 ? slice.slice(0, lastStop + 1).trim() : slice.trim();
+}
+
+function getCachedAudioUrl(key: string): string | undefined {
+  const hit = clientTtsCache.get(key);
+  if (!hit) return undefined;
+  clientTtsCache.delete(key);
+  clientTtsCache.set(key, hit);
+  return hit;
+}
+
+function setCachedAudioUrl(key: string, url: string) {
+  if (clientTtsCache.has(key)) clientTtsCache.delete(key);
+  clientTtsCache.set(key, url);
+  if (clientTtsCache.size > MAX_CLIENT_TTS_CACHE) {
+    const oldestKey = clientTtsCache.keys().next().value;
+    if (oldestKey) {
+      const oldestUrl = clientTtsCache.get(oldestKey);
+      clientTtsCache.delete(oldestKey);
+      if (oldestUrl) {
+        try {
+          URL.revokeObjectURL(oldestUrl);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
+function speakWithBrowserFallback(
+  cleaned: string,
+  tag: string,
+  gender: VoiceGender,
+  reqId: number,
+  onEnd?: () => void
+) {
+  if (reqId !== speechRequestId || isMuted || !isVoiceEnabled) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (currentSpeechTag === tag) {
+      currentSpeechTag = '';
+      notifySpeechListeners();
+    }
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(cleaned);
+    const liveVoices = window.speechSynthesis.getVoices();
+    const voices = liveVoices.length > 0 ? liveVoices : cachedVoices;
+    if (liveVoices.length > 0) cachedVoices = liveVoices;
+
+    const { voice, matchedGender } = pickSoftVoice(voices, 'bn', gender);
+    if (voice && voice.lang.toLowerCase().startsWith('bn')) {
+      utter.voice = voice;
+      utter.lang = voice.lang;
+    } else {
+      utter.lang = 'bn-IN';
+    }
+
+    utter.rate = 0.88;
+    utter.volume = 0.82;
+    utter.pitch = gender === 'male' ? (matchedGender ? 0.94 : 0.85) : (matchedGender ? 1.02 : 1.08);
+
+    utter.onend = () => {
+      if (reqId === speechRequestId && currentSpeechTag === tag) {
+        currentSpeechTag = '';
+        notifySpeechListeners();
+      }
+      if (reqId === speechRequestId && onEnd) onEnd();
+    };
+    utter.onerror = () => {
+      if (reqId === speechRequestId && currentSpeechTag === tag) {
+        currentSpeechTag = '';
+        notifySpeechListeners();
+      }
+    };
+    window.speechSynthesis.speak(utter);
+  } catch {
+    if (reqId === speechRequestId && currentSpeechTag === tag) {
+      currentSpeechTag = '';
+      notifySpeechListeners();
+    }
+  }
+}
+
+function playWavObjectUrl(
+  url: string,
+  tag: string,
+  reqId: number,
+  onEnd?: () => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (reqId !== speechRequestId || isMuted || !isVoiceEnabled) {
+      resolve();
+      return;
+    }
+    const audio = new Audio(url);
+    audio.volume = 0.92;
+    activeAudioEl = audio;
+
+    audio.onended = () => {
+      if (activeAudioEl === audio) activeAudioEl = null;
+      if (reqId === speechRequestId && currentSpeechTag === tag) {
+        currentSpeechTag = '';
+        notifySpeechListeners();
+      }
+      if (reqId === speechRequestId && onEnd) onEnd();
+      resolve();
+    };
+    audio.onerror = () => {
+      if (activeAudioEl === audio) activeAudioEl = null;
+      reject(new Error('Audio element playback failed'));
+    };
+    audio.play().catch((err) => {
+      if (activeAudioEl === audio) activeAudioEl = null;
+      reject(err);
+    });
+  });
+}
+
 export function speakLecture(
   text: string,
   tag = 'lecture',
@@ -283,61 +482,87 @@ export function speakLecture(
   gender: VoiceGender = 'female',
   onEnd?: () => void
 ): boolean {
-  if (isMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  try {
-    window.speechSynthesis.cancel();
-    const cleaned = cleanTextForSoftSpeech(text);
-    const utter = new SpeechSynthesisUtterance(cleaned);
-    const liveVoices = window.speechSynthesis.getVoices();
-    const voices = liveVoices.length > 0 ? liveVoices : cachedVoices;
-    if (liveVoices.length > 0) cachedVoices = liveVoices;
+  if (isMuted || !isVoiceEnabled || typeof window === 'undefined') return false;
+  stopLectureSpeech();
 
-    // Force Bengali voice across the entire game as requested
-    const { voice, matchedGender } = pickSoftVoice(voices, 'bn', gender);
+  const cleaned = truncateAtSentenceBoundary(cleanTextForSoftSpeech(text), 1850);
+  if (!cleaned) return false;
 
-    if (voice) {
-      utter.voice = voice;
-      utter.lang = voice.lang;
-    } else {
-      utter.lang = 'bn-IN';
-    }
+  const reqId = ++speechRequestId;
+  currentSpeechTag = tag;
+  notifySpeechListeners();
 
-    // Gentle, mellow ("molayem") Bengali pacing, pitch & volume
-    utter.rate = 0.85;
-    utter.volume = 0.74;
-    if (gender === 'male') {
-      utter.pitch = matchedGender ? 0.93 : 0.83;
-    } else {
-      utter.pitch = matchedGender ? 1.03 : 1.12;
-    }
-
-    currentSpeechTag = tag;
-    notifySpeechListeners();
-
-    utter.onend = () => {
-      if (currentSpeechTag === tag) {
+  const cacheKey = `${gender}:${cleaned}`;
+  const cachedUrl = getCachedAudioUrl(cacheKey);
+  if (cachedUrl) {
+    playWavObjectUrl(cachedUrl, tag, reqId, onEnd).catch(() => {
+      if (reqId === speechRequestId && currentSpeechTag === tag) {
         currentSpeechTag = '';
         notifySpeechListeners();
       }
-      if (onEnd) onEnd();
-    };
-    utter.onerror = () => {
-      if (currentSpeechTag === tag) {
-        currentSpeechTag = '';
-        notifySpeechListeners();
-      }
-    };
-
-    window.speechSynthesis.speak(utter);
+    });
     return true;
-  } catch {
-    currentSpeechTag = '';
-    notifySpeechListeners();
-    return false;
   }
+
+  const controller = new AbortController();
+  activeTtsAbort = controller;
+
+  fetch('/api/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: cleaned, gender }),
+    signal: controller.signal,
+  })
+    .then(async (resp) => {
+      if (!resp.ok) {
+        throw new Error(`TTS HTTP ${resp.status}`);
+      }
+      const blob = await resp.blob();
+      if (!blob || blob.size === 0) throw new Error('Empty audio blob');
+      const url = URL.createObjectURL(blob);
+      setCachedAudioUrl(cacheKey, url);
+      if (activeTtsAbort === controller) activeTtsAbort = null;
+      if (reqId !== speechRequestId || isMuted || !isVoiceEnabled) return;
+      await playWavObjectUrl(url, tag, reqId, onEnd);
+    })
+    .catch((err) => {
+      if (activeTtsAbort === controller) activeTtsAbort = null;
+      if (reqId !== speechRequestId) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      // Autoplay block on silent room entry should simply clear speaking state cleanly
+      if (err instanceof DOMException && err.name === 'NotAllowedError') {
+        if (currentSpeechTag === tag) {
+          currentSpeechTag = '';
+          notifySpeechListeners();
+        }
+        return;
+      }
+      console.warn('[Audio] Falling back to browser Bengali TTS:', err);
+      speakWithBrowserFallback(cleaned, tag, gender, reqId, onEnd);
+    });
+
+  return true;
 }
 
 export function stopLectureSpeech() {
+  speechRequestId += 1;
+  if (activeTtsAbort) {
+    try {
+      activeTtsAbort.abort();
+    } catch {
+      // ignore
+    }
+    activeTtsAbort = null;
+  }
+  if (activeAudioEl) {
+    try {
+      activeAudioEl.pause();
+      activeAudioEl.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeAudioEl = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -500,7 +725,7 @@ function playTone(
   endFreq?: number
 ) {
   const ctx = getCtx();
-  if (!ctx) return;
+  if (!ctx || !isSfxEnabled) return;
   const now = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const filter = ctx.createBiquadFilter();
@@ -595,4 +820,250 @@ export const sfx = {
     playTone(260, 0.34, 'sine', 0.05, 0, 195);
     playTone(523.25, 0.24, 'sine', 0.045, 0.11, 659.25);
   },
+  templeBell() {
+    const ctx = getCtx();
+    if (!ctx || !isSfxEnabled) return;
+    const now = ctx.currentTime;
+    // Resonant brass bell harmonics
+    [520, 1044, 1568, 2240].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.09 / (i + 1), now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4 / (i * 0.5 + 1));
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 2.5);
+    });
+  },
+  carHorn() {
+    const ctx = getCtx();
+    if (!ctx || !isSfxEnabled) return;
+    const now = ctx.currentTime;
+    [392, 494].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(1400, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.022, now + 0.03);
+      g.gain.setValueAtTime(0.02, now + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.36);
+    });
+  },
+  policeSirenBurst(distanceFactor = 0.5) {
+    const ctx = getCtx();
+    if (!ctx || !isSfxEnabled) return;
+    const vol = Math.max(0.004, Math.min(0.032, 0.032 * distanceFactor));
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.linearRampToValueAtTime(980, now + 0.36);
+    osc.frequency.linearRampToValueAtTime(640, now + 0.72);
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(920, now);
+    flt.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+    osc.connect(flt);
+    flt.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.8);
+  },
+  footstepSurface(surface: 'grass' | 'tile' | 'road') {
+    const ctx = getCtx();
+    if (!ctx || !isSfxEnabled) return;
+    const now = ctx.currentTime;
+    // Short filtered noise burst mimics real shoes on grass/paver/asphalt!
+    const len = Math.floor(ctx.sampleRate * (surface === 'grass' ? 0.09 : 0.055));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = surface === 'grass' ? 'bandpass' : 'lowpass';
+    flt.frequency.value = surface === 'tile' ? 620 : surface === 'road' ? 460 : 1200 + Math.random() * 260;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(surface === 'grass' ? 0.025 : 0.036, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (surface === 'grass' ? 0.085 : 0.052));
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(ctx.destination);
+    src.start(now);
+  },
+  jump() {
+    playTone(220, 0.13, 'sine', 0.045, 0, 440);
+  },
+  land() {
+    playTone(135, 0.09, 'triangle', 0.04, 0, 68);
+  },
+  pickupStar() {
+    playTone(698.46, 0.11, 'sine', 0.065, 0);
+    playTone(1046.5, 0.14, 'sine', 0.07, 0.06);
+    playTone(1396.91, 0.22, 'sine', 0.065, 0.12);
+  },
+  missionComplete() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, i) => playTone(n, 0.28, 'sine', 0.075, i * 0.085));
+  },
+  mountToggle() {
+    playTone(290, 0.08, 'triangle', 0.045, 0, 390);
+    playTone(440, 0.12, 'sine', 0.045, 0.06, 520);
+  },
+  scooterHorn() {
+    playTone(580, 0.1, 'triangle', 0.04, 0, 600);
+    playTone(725, 0.12, 'triangle', 0.036, 0.11, 740);
+  },
 };
+
+// ===== LIVING REAL-WORLD OPEN-WORLD AMBIENT SOUNDSCAPE =====
+let ambRunning = false;
+let ambWindGain: GainNode | null = null;
+let ambRoadGain: GainNode | null = null;
+let ambBioTimer: number | null = null;
+let ambIsNight = false;
+
+function scheduleBirdOrCricket() {
+  if (!ambRunning) return;
+  if (!isMuted && isSfxEnabled && audioCtx && audioCtx.state === 'running') {
+    const now = audioCtx.currentTime;
+    if (ambIsNight) {
+      // Gentle Bengal evening cricket chirp burst
+      for (let k = 0; k < 3; k++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(3850 + Math.random() * 260, now + k * 0.085);
+        g.gain.setValueAtTime(0.0001, now + k * 0.085);
+        g.gain.linearRampToValueAtTime(0.007, now + k * 0.085 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + k * 0.085 + 0.065);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now + k * 0.085);
+        osc.stop(now + k * 0.085 + 0.075);
+      }
+    } else {
+      // Soft melodious daytime bird call (bulbul / koel style 2-note chirp)
+      const base = 1850 + Math.random() * 750;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.24, now + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.94, now + 0.22);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.014, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+  }
+  const nextMs = ambIsNight ? 1400 + Math.random() * 2100 : 2600 + Math.random() * 4400;
+  ambBioTimer = window.setTimeout(scheduleBirdOrCricket, nextMs);
+}
+
+export function startWorldAmbience() {
+  if (ambRunning || typeof window === 'undefined') return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  ambRunning = true;
+
+  // Filtered pink-ish noise buffer for realistic wind & distant highway hum
+  const len = ctx.sampleRate * 3;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.975 * b0 + w * 0.09;
+    d[i] = b0 * 2.2;
+  }
+
+  // Breeze bed
+  const windSrc = ctx.createBufferSource();
+  windSrc.buffer = buf;
+  windSrc.loop = true;
+  const windFlt = ctx.createBiquadFilter();
+  windFlt.type = 'bandpass';
+  windFlt.frequency.value = 340;
+  windFlt.Q.value = 0.6;
+  const windG = ctx.createGain();
+  windG.gain.value = 0.0001;
+  windSrc.connect(windFlt);
+  windFlt.connect(windG);
+  windG.connect(ctx.destination);
+  windSrc.start();
+  ambWindGain = windG;
+
+  // Distant Balughata Road traffic rumble bed
+  const roadSrc = ctx.createBufferSource();
+  roadSrc.buffer = buf;
+  roadSrc.loop = true;
+  const roadFlt = ctx.createBiquadFilter();
+  roadFlt.type = 'lowpass';
+  roadFlt.frequency.value = 155;
+  const roadG = ctx.createGain();
+  roadG.gain.value = 0.0001;
+  roadSrc.connect(roadFlt);
+  roadFlt.connect(roadG);
+  roadG.connect(ctx.destination);
+  roadSrc.start();
+  ambRoadGain = roadG;
+
+  scheduleBirdOrCricket();
+}
+
+export function updateWorldAmbience(opts: {
+  isNight: boolean;
+  insideBuilding: boolean;
+  roadProximity: number; // 0 (far) .. 1 (on Balughata Road)
+}) {
+  ambIsNight = opts.isNight;
+  if (!audioCtx || !ambRunning) return;
+  const now = audioCtx.currentTime;
+  const active = !isMuted && isSfxEnabled;
+  const windLevel = active ? (opts.insideBuilding ? 0.008 : 0.028) : 0.0001;
+  const roadLevel = active ? (opts.insideBuilding ? 0.006 : 0.012 + opts.roadProximity * 0.068) : 0.0001;
+  ambWindGain?.gain.setTargetAtTime(windLevel, now, 0.35);
+  ambRoadGain?.gain.setTargetAtTime(roadLevel, now, 0.25);
+}
+
+export function stopWorldAmbience() {
+  ambRunning = false;
+  if (ambBioTimer !== null) {
+    window.clearTimeout(ambBioTimer);
+    ambBioTimer = null;
+  }
+  if (audioCtx) {
+    const now = audioCtx.currentTime;
+    ambWindGain?.gain.setTargetAtTime(0.0001, now, 0.15);
+    ambRoadGain?.gain.setTargetAtTime(0.0001, now, 0.15);
+  }
+}
+
+export function unlockAudioOnGesture() {
+  if (isMuted) return;
+  getCtx();
+}
+

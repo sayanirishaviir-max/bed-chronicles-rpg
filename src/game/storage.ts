@@ -92,6 +92,15 @@ export function createNewSave(
     unlockedRewards: ['frame_classic'],
     equippedFrame: 'frame_classic',
     groupQuizCount: 0,
+    introSeen: false,
+    controlMode: 'joystick',
+    graphicsQuality: 'high',
+    sfxEnabled: true,
+    voiceEnabled: true,
+    gameMinutes: 9 * 60 + 45,
+    hostelDiary: [],
+    hostelDoneIds: [],
+    masteredLessonIds: [],
   };
 }
 
@@ -143,6 +152,16 @@ export function loadSave(): PlayerSave | null {
       equippedFrame: parsed.equippedFrame || 'frame_classic',
       weeklyChallengeClaimedKey: parsed.weeklyChallengeClaimedKey,
       groupQuizCount: typeof parsed.groupQuizCount === 'number' ? parsed.groupQuizCount : 0,
+      introSeen: Boolean(parsed.introSeen),
+      controlMode: parsed.controlMode || 'joystick',
+      graphicsQuality: parsed.graphicsQuality || 'high',
+      sfxEnabled: typeof parsed.sfxEnabled === 'boolean' ? parsed.sfxEnabled : true,
+      voiceEnabled: typeof parsed.voiceEnabled === 'boolean' ? parsed.voiceEnabled : true,
+      customPhotoDataUrl: parsed.customPhotoDataUrl || '',
+      gameMinutes: typeof parsed.gameMinutes === 'number' ? parsed.gameMinutes : 9 * 60 + 45,
+      hostelDiary: parsed.hostelDiary || [],
+      hostelDoneIds: parsed.hostelDoneIds || [],
+      masteredLessonIds: parsed.masteredLessonIds || [],
     };
   } catch {
     return null;

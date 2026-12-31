@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   Printer,
   BookOpen,
+  GraduationCap,
 } from 'lucide-react';
 import { sfx } from '../game/audio';
 import {
@@ -17,6 +18,8 @@ import {
   OPTIONAL_COURSES_1411,
   SEMESTER_SYLLABUS,
 } from '../game/syllabusData';
+import { SYLLABUS_LESSONS } from '../game/syllabusLessons';
+import { getSemesterRoomFacultyMap } from '../game/scheduleData';
 import { PlayerSave, Semester } from '../game/types';
 
 export function SyllabusModal({
@@ -25,6 +28,7 @@ export function SyllabusModal({
   onToggleMicroSkill,
   onOpenCertificate,
   onOpenSheets,
+  onMasterLesson,
   onClose,
 }: {
   save: PlayerSave;
@@ -32,11 +36,14 @@ export function SyllabusModal({
   onToggleMicroSkill: (skillId: string) => void;
   onOpenCertificate: () => void;
   onOpenSheets: () => void;
+  onMasterLesson?: (lessonId: string, xp: number) => void;
   onClose: () => void;
 }) {
   const lang = save.language;
-  const [tab, setTab] = useState<'syllabus' | 'micro' | 'marksheet'>('syllabus');
+  const [tab, setTab] = useState<'syllabus' | 'learn' | 'micro' | 'marksheet'>('learn');
   const [activeSem, setActiveSem] = useState<Semester>((save.currentSemester || 1) as Semester);
+  const [quizChoice, setQuizChoice] = useState<Record<string, number>>({});
+  const masteredIds = save.masteredLessonIds || [];
 
   const semDef = SEMESTER_SYLLABUS[activeSem];
   const marks = computeOfficialMarks(save);
@@ -79,6 +86,11 @@ export function SyllabusModal({
           {(
             [
               {
+                id: 'learn',
+                icon: GraduationCap,
+                label: lang === 'bn' ? `শিখো (${masteredIds.length}/${SYLLABUS_LESSONS.length})` : `Learn (${masteredIds.length}/${SYLLABUS_LESSONS.length})`,
+              },
+              {
                 id: 'syllabus',
                 icon: BookOpen,
                 label: lang === 'bn' ? 'সিলেবাস (সেম ১–৪)' : 'Syllabus (Sem I–IV)',
@@ -119,6 +131,132 @@ export function SyllabusModal({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto scroll-parchment p-3.5 sm:p-6 space-y-5">
+          {/* ==================== TAB 0: INTERACTIVE B.Ed. LESSONS ==================== */}
+          {tab === 'learn' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {([1, 2, 3, 4] as Semester[]).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        sfx.click();
+                        setActiveSem(s);
+                      }}
+                      className={`min-h-[38px] px-3.5 rounded-lg text-xs font-bold cursor-pointer border transition-colors ${
+                        activeSem === s
+                          ? 'bg-[#C5902E] border-[#B45309] text-[#141C24]'
+                          : 'bg-white border-[#D6CEBC] text-[#334155] hover:bg-[#F5EFE6]'
+                      }`}
+                    >
+                      Sem {s}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs font-bold text-[#0F766E]">
+                  Mastered: {masteredIds.length}/{SYLLABUS_LESSONS.length} (+20 XP each)
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {SYLLABUS_LESSONS.filter((l) => l.semester === activeSem).map((lesson) => {
+                  const isMastered = masteredIds.includes(lesson.id);
+                  const chosen = quizChoice[lesson.id];
+                  const answeredRight = chosen === lesson.correctIndex;
+                  return (
+                    <article
+                      key={lesson.id}
+                      className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${
+                        isMastered
+                          ? 'bg-[#ECFDF5] border-[#6EE7B7]'
+                          : 'bg-white border-[#D6CEBC]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <span className="inline-block text-[10px] font-mono-num font-bold px-2 py-0.5 rounded bg-[#1E3A5F] text-[#FDE68A]">
+                            {lesson.courseCode}
+                          </span>
+                          <h4 className="font-display text-base font-bold text-[#14202E] mt-1">
+                            {lesson.titleBn}
+                          </h4>
+                          <p className="text-[11px] font-semibold text-[#64748B]">{lesson.titleEn}</p>
+                        </div>
+                        {isMastered && (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#047857] bg-white border border-[#6EE7B7] px-2.5 py-1 rounded-full">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Mastered
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-[#1E293B] leading-relaxed">
+                        {lesson.summaryBn}
+                      </p>
+
+                      <ul className="space-y-1.5 text-xs text-[#334155] list-disc pl-5">
+                        {lesson.keyPointsBn.map((pt, i) => (
+                          <li key={i} className="leading-relaxed">
+                            {pt}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-xs text-[#92400E]">
+                        <span className="font-bold">শ্রেণিকক্ষে প্রয়োগ: </span>
+                        {lesson.classroomExampleBn}
+                      </div>
+
+                      <div className="pt-2 border-t border-[#E5DEC9] space-y-2">
+                        <p className="text-xs font-bold text-[#1E3A5F]">
+                          কুইক চেক: {lesson.checkQuestionBn}
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {lesson.optionsBn.map((opt, idx) => {
+                            const isPicked = chosen === idx;
+                            const isRightOpt = idx === lesson.correctIndex;
+                            const showState = typeof chosen === 'number' || isMastered;
+                            let cls = 'bg-[#FAF7F0] border-[#D6CEBC] text-[#1C242B] hover:border-[#C5902E]';
+                            if (showState && isRightOpt) {
+                              cls = 'bg-[#D1FAE5] border-[#059669] text-[#064E3B] font-bold';
+                            } else if (isPicked && !isRightOpt) {
+                              cls = 'bg-[#FEE2E2] border-[#DC2626] text-[#991B1B]';
+                            }
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => {
+                                  setQuizChoice((prev) => ({ ...prev, [lesson.id]: idx }));
+                                  if (idx === lesson.correctIndex) {
+                                    sfx.correct();
+                                    if (!isMastered && onMasterLesson) {
+                                      onMasterLesson(lesson.id, 20);
+                                    }
+                                  } else {
+                                    sfx.wrong();
+                                  }
+                                }}
+                                className={`min-h-[38px] px-3 py-2 rounded-xl border text-left text-xs cursor-pointer transition-colors ${cls}`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {typeof chosen === 'number' && !answeredRight && (
+                          <p className="text-[11px] font-semibold text-[#B91C1C]">
+                            আবার চেষ্টা করো! উপরের পয়েন্টগুলো আরেকবার দেখে নাও।
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* ==================== TAB 1: SYLLABUS ==================== */}
           {tab === 'syllabus' && (
             <>
@@ -153,6 +291,42 @@ export function SyllabusModal({
                   {lang === 'bn'
                     ? `পূর্ণমান ৫০০ · ক্রেডিট ২০`
                     : `Full Marks 500 · Credit 20`}
+                </div>
+              </div>
+
+              {/* Semester Summary Strip */}
+              <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#1E3A5F]">
+                    {lang === 'bn'
+                      ? `সেমিস্টার ${activeSem}-এর শিক্ষকমণ্ডলী (প্রতি সেমিস্টারে পরিবর্তিত)`
+                      : `Semester ${activeSem} Faculty Roster (Rotates Every Semester)`}
+                  </span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    Librarian Fixed
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-[11px]">
+                  {[
+                    { room: 'Room 101', fac: getSemesterRoomFacultyMap(activeSem).prof_aparna },
+                    { room: 'Psych Lab', fac: getSemesterRoomFacultyMap(activeSem).dr_bose },
+                    { room: 'ICT Lab', fac: getSemesterRoomFacultyMap(activeSem).mr_roy },
+                    { room: 'Inclusive Rm', fac: getSemesterRoomFacultyMap(activeSem).ms_banerjee },
+                    { room: 'Exam Hall', fac: getSemesterRoomFacultyMap(activeSem).exam_controller },
+                    { room: 'Science Lab', fac: getSemesterRoomFacultyMap(activeSem).prof_partha },
+                    { room: 'Auditorium', fac: getSemesterRoomFacultyMap(activeSem).dr_sampa },
+                    { room: 'Music Studio', fac: getSemesterRoomFacultyMap(activeSem).didi_madhumita },
+                    { room: 'Sports Ground', fac: getSemesterRoomFacultyMap(activeSem).coach_biplab },
+                    { room: 'Library (Fixed)', fac: getSemesterRoomFacultyMap(activeSem).mrs_dutta },
+                  ].map((item) => (
+                    <div
+                      key={item.room}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-[#FAF7F0] border border-[#E5DEC9] px-2.5 py-1.5"
+                    >
+                      <span className="font-semibold text-[#64748B] truncate">{item.room}</span>
+                      <span className="font-bold text-[#1E3A5F] truncate">{item.fac?.name.en}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 

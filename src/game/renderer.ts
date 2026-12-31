@@ -2,6 +2,7 @@ import {
   CharacterAppearance,
   Direction,
   Gender,
+  GraphicsQuality,
   Language,
   NpcDef,
   PropItem,
@@ -78,10 +79,100 @@ const LANTERN_POSITIONS: Array<[number, number]> = [
   [1726, 1108],
   [586, 1244],
   [1480, 1244],
+  // Balughata Road & Hostel streetlamps
+  [2600, 620],
+  [2840, 620],
+  [3080, 620],
+  [2600, 1080],
+  [2840, 1080],
+  [3080, 1080],
+  [2890, 390],
 ];
 
 // Procedural tile pattern cache so 60fps stays silky on mobile
 const patternCache = new Map<string, CanvasPattern | null>();
+
+function getGrassPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  if (patternCache.has('__exterior_grass')) return patternCache.get('__exterior_grass')!;
+  const tile = document.createElement('canvas');
+  tile.width = 128;
+  tile.height = 128;
+  const t = tile.getContext('2d');
+  if (!t) return null;
+  t.fillStyle = '#3F6538';
+  t.fillRect(0, 0, 128, 128);
+  // Subtle organic turf patches
+  const patches = [
+    [12, 18, 34, 24, '#47723F'],
+    [72, 8, 42, 28, '#3B5F34'],
+    [40, 68, 48, 30, '#4A7642'],
+    [94, 84, 30, 26, '#395C32'],
+    [4, 92, 28, 22, '#45703D'],
+  ] as const;
+  for (const [px, py, pw, ph, col] of patches) {
+    t.fillStyle = col;
+    t.beginPath();
+    t.ellipse(px + pw / 2, py + ph / 2, pw / 2, ph / 2, 0.2, 0, Math.PI * 2);
+    t.fill();
+  }
+  // Tiny grass blades & wildflowers
+  t.strokeStyle = 'rgba(134, 239, 172, 0.24)';
+  t.lineWidth = 1.2;
+  for (let i = 0; i < 24; i++) {
+    const gx = (i * 43 + 11) % 122;
+    const gy = (i * 31 + 7) % 120;
+    t.beginPath();
+    t.moveTo(gx, gy);
+    t.lineTo(gx - 2, gy - 5);
+    t.moveTo(gx + 2, gy);
+    t.lineTo(gx + 4, gy - 4);
+    t.stroke();
+  }
+  t.fillStyle = 'rgba(254, 240, 138, 0.38)';
+  t.beginPath();
+  t.arc(24, 52, 1.8, 0, Math.PI * 2);
+  t.arc(98, 38, 1.5, 0, Math.PI * 2);
+  t.arc(64, 108, 1.6, 0, Math.PI * 2);
+  t.fill();
+  const pat = ctx.createPattern(tile, 'repeat');
+  patternCache.set('__exterior_grass', pat);
+  return pat;
+}
+
+function getBrickPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  if (patternCache.has('__brick_wall')) return patternCache.get('__brick_wall')!;
+  const tile = document.createElement('canvas');
+  tile.width = 48;
+  tile.height = 24;
+  const t = tile.getContext('2d');
+  if (!t) return null;
+  // Mortar bed
+  t.fillStyle = '#B89B84';
+  t.fillRect(0, 0, 48, 24);
+  // Running-bond warm Bengal terracotta bricks
+  const bricks = [
+    [1, 1, 22, 10, '#8A442E'],
+    [25, 1, 22, 10, '#7B3A26'],
+    [-11, 13, 22, 10, '#7B3A26'],
+    [13, 13, 22, 10, '#924932'],
+    [37, 13, 22, 10, '#833F2A'],
+  ] as const;
+  for (const [bx, by, bw, bh, col] of bricks) {
+    t.fillStyle = col;
+    t.fillRect(bx, by, bw, bh);
+  }
+  const pat = ctx.createPattern(tile, 'repeat');
+  patternCache.set('__brick_wall', pat);
+  return pat;
+}
+
+// Persistent smooth traffic state for Balughata Paka Road (cars genuinely obey RED/YELLOW!)
+const trafficState = {
+  lastTime: -1,
+  eastCarX: 80,
+  eastBusX: 460,
+  westPoliceX: 620,
+};
 
 function getPlayerAppearance(gender: Gender, avatarId?: string): CharacterAppearance {
   return getAvatarPreset(avatarId, gender).appearance;
@@ -283,6 +374,32 @@ function getFloorPattern(ctx: CanvasRenderingContext2D, style: RoomDef['floor'])
       t.fillRect(0, 0, 48, 96);
       t.fillStyle = 'rgba(255,255,255,0.06)';
       t.fillRect(0, 0, 96, 2);
+      break;
+    }
+    case 'paved_road': {
+      // Upgraded dark asphalt texture with subtle mineral aggregate grain
+      t.fillStyle = '#3B4252';
+      t.fillRect(0, 0, 96, 96);
+      t.fillStyle = '#434C5E';
+      t.fillRect(0, 0, 48, 48);
+      t.fillRect(48, 48, 48, 48);
+      for (let i = 0; i < 28; i++) {
+        t.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.18)';
+        t.fillRect((i * 23) % 93, (i * 37) % 93, 3, 2);
+      }
+      break;
+    }
+    case 'hostel_wood': {
+      // Warm cozy oak plank floor for personal hostel room
+      t.fillStyle = '#C8A27A';
+      t.fillRect(0, 0, 96, 96);
+      for (let y = 0; y < 96; y += 24) {
+        t.fillStyle = (y / 24) % 2 === 0 ? '#CEAA84' : '#C19A70';
+        t.fillRect(0, y, 96, 23);
+        t.fillStyle = 'rgba(82,52,28,0.18)';
+        t.fillRect(0, y + 23, 96, 1);
+        t.fillRect(((y / 24) % 2) * 48, y, 1, 24);
+      }
       break;
     }
   }
@@ -1182,6 +1299,152 @@ function drawProp(ctx: CanvasRenderingContext2D, p: PropItem, time: number) {
       ctx.fillText('CLEAN DRAIN', p.x + p.w / 2, p.y + 17);
       break;
     }
+    case 'bed_hostel': {
+      // Wooden hostel bed frame
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      drawRoundedRect(ctx, p.x + 3, p.y + 4, p.w, p.h, 6);
+      ctx.fill();
+      ctx.fillStyle = '#6B4226';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      // Mattress
+      ctx.fillStyle = '#F8FAFC';
+      drawRoundedRect(ctx, p.x + 5, p.y + 5, p.w - 10, p.h - 10, 4);
+      ctx.fill();
+      // Cozy blanket
+      ctx.fillStyle = '#1E40AF';
+      drawRoundedRect(ctx, p.x + 5, p.y + p.h * 0.36, p.w - 10, p.h * 0.64 - 5, 4);
+      ctx.fill();
+      ctx.fillStyle = '#3B82F6';
+      ctx.fillRect(p.x + 5, p.y + p.h * 0.36, p.w - 10, 6);
+      // Soft pillow
+      ctx.fillStyle = '#FEF3C7';
+      drawRoundedRect(ctx, p.x + 12, p.y + 10, p.w - 24, p.h * 0.22, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#D6D3D1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (p.label) {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = '700 9px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, p.x + p.w / 2, p.y + p.h * 0.72);
+      }
+      break;
+    }
+    case 'road_sign': {
+      // Highway teal/green directional signpost
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(p.x + p.w / 2 - 3, p.y + p.h - 10, 6, 16);
+      ctx.fillStyle = '#0F766E';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h - 6, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#F8FAFC';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      if (p.label) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.label, p.x + p.w / 2, p.y + (p.h - 6) / 2 + 3.5);
+      }
+      break;
+    }
+    case 'stairs_sign': {
+      ctx.fillStyle = '#CBD5E1';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#94A3B8' : '#E2E8F0';
+        ctx.fillRect(p.x + 8, p.y + 8 + i * 9, p.w - 16, 8);
+      }
+      ctx.fillStyle = '#1E3A5F';
+      ctx.fillRect(p.x + 6, p.y + p.h - 20, p.w - 12, 16);
+      ctx.fillStyle = '#FDE047';
+      ctx.font = '700 8.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.label || 'STAIRS ↑', p.x + p.w / 2, p.y + p.h - 9);
+      break;
+    }
+    case 'washroom_zone': {
+      ctx.fillStyle = '#E0F2FE';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#0284C7';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      // Subtle ceramic floor grid
+      ctx.strokeStyle = 'rgba(2,132,199,0.22)';
+      ctx.lineWidth = 1;
+      for (let gx = p.x + 20; gx < p.x + p.w; gx += 20) {
+        ctx.beginPath();
+        ctx.moveTo(gx, p.y);
+        ctx.lineTo(gx, p.y + p.h);
+        ctx.stroke();
+      }
+      // Two stalls & sink
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(p.x + 12, p.y + 12, 28, 32);
+      ctx.fillRect(p.x + 78, p.y + 12, 28, 32);
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(p.x + p.w / 2, p.y + 28, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0369A1';
+      ctx.fillRect(p.x + 6, p.y + p.h - 22, p.w - 12, 17);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 8.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.label || 'WASHROOM · M/F', p.x + p.w / 2, p.y + p.h - 10);
+      break;
+    }
+    case 'restroom_zone': {
+      ctx.fillStyle = '#ECFDF5';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#047857';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      // Cozy lounge sofas inside Rest Room
+      ctx.fillStyle = '#065F46';
+      drawRoundedRect(ctx, p.x + 12, p.y + 14, 42, 26, 5);
+      ctx.fill();
+      drawRoundedRect(ctx, p.x + 64, p.y + 14, 42, 26, 5);
+      ctx.fill();
+      // Low coffee table
+      ctx.fillStyle = '#92400E';
+      drawRoundedRect(ctx, p.x + 36, p.y + 50, 46, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#065F46';
+      ctx.fillRect(p.x + 6, p.y + p.h - 22, p.w - 12, 17);
+      ctx.fillStyle = '#A7F3D0';
+      ctx.font = '700 8.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.label || 'REST ROOM', p.x + p.w / 2, p.y + p.h - 10);
+      break;
+    }
+    case 'security_booth': {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      drawRoundedRect(ctx, p.x + 4, p.y + 4, p.w, p.h, 7);
+      ctx.fill();
+      ctx.fillStyle = '#1E3A5F';
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 7);
+      ctx.fill();
+      ctx.fillStyle = '#BAE6FD';
+      ctx.fillRect(p.x + 8, p.y + 8, p.w - 16, 18);
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, p.x, p.y, p.w, p.h, 7);
+      ctx.stroke();
+      ctx.fillStyle = '#FACC15';
+      ctx.font = '800 8.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.label || 'SECURITY', p.x + p.w / 2, p.y + p.h - 12);
+      break;
+    }
   }
 }
 
@@ -1498,11 +1761,31 @@ export function drawCharacter(
     }
   }
 
-  // Facial features (eyes, blink, glasses, beard, smile)
+  // Security Kaku navy peaked cap with gold badge
+  if (appearance.isSecurity) {
+    ctx.fillStyle = '#1E3A5F';
+    drawRoundedRect(ctx, -14, headCenterY - 17, 28, 10, 4);
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(-13, headCenterY - 8, 26, 4);
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.arc(0, headCenterY - 12, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Prominent Expressive Facial Features (white sclera, dark iris, glint, eyebrows, nose, rosy cheeks, smile!)
   if (facing !== 'up') {
-    const blink = Math.sin(time * 0.9 + x * 0.03) > 0.98;
+    const blink = Math.sin(time * 0.9 + x * 0.03) > 0.985;
     const eyeShiftX = isSide ? dirSign * 4.5 : 0;
-    const eyeY = headCenterY + 1;
+    const eyeY = headCenterY + 0.5;
+
+    // Warm rosy cheeks
+    ctx.fillStyle = 'rgba(244, 140, 140, 0.34)';
+    ctx.beginPath();
+    ctx.arc(-8 + eyeShiftX, eyeY + 4.5, 2.8, 0, Math.PI * 2);
+    if (!isSide) ctx.arc(8 + eyeShiftX, eyeY + 4.5, 2.8, 0, Math.PI * 2);
+    ctx.fill();
 
     if (appearance.hasBeard) {
       ctx.fillStyle = '#9CA3AF';
@@ -1511,35 +1794,83 @@ export function drawCharacter(
       ctx.fill();
     }
 
-    ctx.fillStyle = '#18181B';
+    // Expressive eyebrows
+    ctx.strokeStyle = appearance.hair;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-7 + eyeShiftX, eyeY - 4);
+    ctx.lineTo(-2 + eyeShiftX, eyeY - 4.8);
+    if (!isSide) {
+      ctx.moveTo(2 + eyeShiftX, eyeY - 4.8);
+      ctx.lineTo(7 + eyeShiftX, eyeY - 4);
+    }
+    ctx.stroke();
+
     if (blink) {
-      ctx.fillRect(-6 + eyeShiftX, eyeY, 4, 1.4);
-      ctx.fillRect(2 + eyeShiftX, eyeY, 4, 1.4);
-    } else {
+      ctx.strokeStyle = '#18181B';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(-4.2 + eyeShiftX, eyeY, 1.75, 0, Math.PI * 2);
-      if (!isSide) ctx.arc(4.2 + eyeShiftX, eyeY, 1.75, 0, Math.PI * 2);
+      ctx.moveTo(-6.8 + eyeShiftX, eyeY);
+      ctx.lineTo(-2 + eyeShiftX, eyeY);
+      if (!isSide) {
+        ctx.moveTo(2 + eyeShiftX, eyeY);
+        ctx.lineTo(6.8 + eyeShiftX, eyeY);
+      }
+      ctx.stroke();
+    } else {
+      // Crisp white sclera + dark iris + bright glint dot
+      const drawEye = (ex: number) => {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 2.9, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#18181B';
+        ctx.beginPath();
+        ctx.arc(ex, eyeY + 0.1, 1.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ex - 0.55, eyeY - 0.55, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawEye(-4.5 + eyeShiftX);
+      if (!isSide) drawEye(4.5 + eyeShiftX);
+    }
+
+    // Subtle nose shadow
+    ctx.strokeStyle = 'rgba(110, 62, 35, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(eyeShiftX, eyeY + 0.5);
+    ctx.lineTo(eyeShiftX - 0.8, eyeY + 3.8);
+    ctx.lineTo(eyeShiftX + 1.1, eyeY + 4.1);
+    ctx.stroke();
+
+    if (appearance.isSecurity) {
+      ctx.fillStyle = '#374151';
+      ctx.beginPath();
+      ctx.ellipse(eyeShiftX, headCenterY + 5.8, 5.2, 1.8, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
     if (appearance.hasGlasses) {
       ctx.strokeStyle = '#78350F';
-      ctx.lineWidth = 1.25;
-      ctx.strokeRect(-7.5 + eyeShiftX, eyeY - 3, 6.2, 5);
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(-7.8 + eyeShiftX, eyeY - 3.2, 6.6, 5.6);
       if (!isSide) {
-        ctx.strokeRect(1.3 + eyeShiftX, eyeY - 3, 6.2, 5);
+        ctx.strokeRect(1.2 + eyeShiftX, eyeY - 3.2, 6.6, 5.6);
         ctx.beginPath();
-        ctx.moveTo(-1.3 + eyeShiftX, eyeY - 0.5);
-        ctx.lineTo(1.3 + eyeShiftX, eyeY - 0.5);
+        ctx.moveTo(-1.2 + eyeShiftX, eyeY - 0.5);
+        ctx.lineTo(1.2 + eyeShiftX, eyeY - 0.5);
         ctx.stroke();
       }
     }
 
-    // Gentle smile
+    // Warm prominent smile
     ctx.strokeStyle = '#7C2D12';
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
-    ctx.arc(eyeShiftX, headCenterY + 5.5, 3.2, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.arc(eyeShiftX, headCenterY + 5.8, 3.8, 0.14 * Math.PI, 0.86 * Math.PI);
     ctx.stroke();
   }
 
@@ -1583,7 +1914,8 @@ export function renderCampusWorld(
   roamingPeers: RoamingPeer[] = [],
   dustPuffs: DustPuff[] = [],
   floatingTexts: FloatingText[] = [],
-  weatherSeason: WeatherSeason = 'sunny'
+  weatherSeason: WeatherSeason = 'sunny',
+  graphicsQuality: GraphicsQuality = 'high'
 ) {
   const isMonsoon = weatherSeason === 'monsoon';
   // Deep heritage exterior framing backdrop matching time of day & season
@@ -1601,15 +1933,16 @@ export function renderCampusWorld(
   ctx.scale(zoom, zoom);
   ctx.translate(-cameraX, -cameraY);
 
-  // Outer campus lawn border
-  ctx.fillStyle = '#3F5D3A';
+  // Outer campus lush dappled Bengal lawn border
+  const lawnPat = getGrassPattern(ctx);
+  ctx.fillStyle = lawnPat || '#3F6538';
   ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-  // Subtle decorative grass stripes outside walls
-  ctx.fillStyle = 'rgba(255,255,255,0.03)';
-  for (let gx = 0; gx < WORLD_WIDTH; gx += 120) {
-    ctx.fillRect(gx, 0, 60, WORLD_HEIGHT);
-  }
+  // Subtle decorative marigold garden border along outer building perimeter
+  ctx.strokeStyle = 'rgba(217, 164, 65, 0.22)';
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, 46, 38, 3928, 2178, 16);
+  ctx.stroke();
 
   // 1. RENDER FLOORS & ROOM BOUNDARIES
   for (const room of ROOMS) {
@@ -1617,20 +1950,250 @@ export function renderCampusWorld(
     ctx.fillStyle = pat || '#E6DEC9';
     ctx.fillRect(room.x, room.y, room.w, room.h);
 
-    // Courtyard central lush lawn beds
+    // Courtyard central lush lawn beds & warm heritage walkways to every door
     if (room.id === 'courtyard') {
+      // Warm terracotta cross-walkways guiding eyes clearly to N/S/E/W wings
+      ctx.fillStyle = '#C9A882';
+      ctx.fillRect(1204, 640, 92, 480); // North-South central promenade
+      ctx.fillRect(600, 842, 1300, 76); // East-West corridor path
+      ctx.fillStyle = 'rgba(250, 244, 232, 0.45)';
+      ctx.fillRect(1214, 640, 72, 480);
+      ctx.fillRect(600, 852, 1300, 56);
+      // Courtyard lawn beds flanking the walkways
       ctx.fillStyle = '#4C7C44';
-      drawRoundedRect(ctx, 680, 680, 260, 220, 26);
+      drawRoundedRect(ctx, 680, 680, 260, 146, 24);
       ctx.fill();
-      drawRoundedRect(ctx, 1550, 680, 270, 220, 26);
+      drawRoundedRect(ctx, 1550, 680, 270, 146, 24);
+      ctx.fill();
+      drawRoundedRect(ctx, 680, 938, 260, 146, 24);
+      ctx.fill();
+      drawRoundedRect(ctx, 1550, 938, 270, 146, 24);
       ctx.fill();
       // Stone garden edging
       ctx.strokeStyle = '#B8A88D';
-      ctx.lineWidth = 4;
-      drawRoundedRect(ctx, 680, 680, 260, 220, 26);
+      ctx.lineWidth = 3.5;
+      drawRoundedRect(ctx, 680, 680, 260, 146, 24);
       ctx.stroke();
-      drawRoundedRect(ctx, 1550, 680, 270, 220, 26);
+      drawRoundedRect(ctx, 1550, 680, 270, 146, 24);
       ctx.stroke();
+      drawRoundedRect(ctx, 680, 938, 260, 146, 24);
+      ctx.stroke();
+      drawRoundedRect(ctx, 1550, 938, 270, 146, 24);
+      ctx.stroke();
+      // Decorative floral specks on the four lawns
+      const petals = ['#FDE047', '#FB7185', '#FAF7F0', '#FDBA74'];
+      for (let i = 0; i < 16; i++) {
+        const lx = i % 2 === 0 ? 715 + ((i * 53) % 190) : 1585 + ((i * 47) % 200);
+        const ly = i < 8 ? 715 + ((i * 37) % 85) : 970 + ((i * 31) % 85);
+        ctx.fillStyle = petals[i % petals.length];
+        ctx.beginPath();
+        ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Upgraded paved road lane markings, brick sidewalks & zebra crossing for Balughata Road
+    if (room.id === 'balughata_road') {
+      // Top & bottom tiled brick footpaths
+      ctx.fillStyle = '#B48E6E';
+      ctx.fillRect(room.x, room.y, room.w, 66);
+      ctx.fillRect(room.x, room.y + room.h - 66, room.w, 66);
+      // Curbstones
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(room.x, room.y + 62, room.w, 8);
+      ctx.fillRect(room.x, room.y + room.h - 70, room.w, 8);
+      // Subtle painted shoulder stripes
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+      ctx.fillRect(room.x, room.y + 84, room.w, 5);
+      ctx.fillRect(room.x, room.y + room.h - 89, room.w, 5);
+      // Dashed yellow highway centerline
+      const midY = room.y + room.h / 2;
+      ctx.fillStyle = '#FACC15';
+      for (let rx = room.x + 26; rx < room.x + room.w - 30; rx += 74) {
+        drawRoundedRect(ctx, rx, midY - 5, 42, 10, 3);
+        ctx.fill();
+      }
+      // Zebra crossing leading north to Student Hostel Wing
+      const zx = 2820;
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(zx + i * 24, room.y + 98, 13, 180);
+      }
+      // Painted road stencil text
+      ctx.save();
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.36)';
+      ctx.font = '800 22px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BALUGHATA PAKA ROAD · CHAITANYAPUR', room.x + room.w / 2, room.y + 600);
+      ctx.restore();
+
+      // Working Traffic Signal Post & Painted Stop Lines on Balughata Road!
+      const sigCycle = time % 14;
+      const sigMode: 'green' | 'yellow' | 'red' =
+        sigCycle < 7.5 ? 'green' : sigCycle < 9.2 ? 'yellow' : 'red';
+      const sigX = 2786;
+      const sigY = room.y + 92;
+      const stopEastX = sigX - 24;
+      const stopWestX = sigX + 190;
+
+      // Painted crisp white stop lines on asphalt for both directions
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
+      ctx.fillRect(stopEastX, room.y + 292, 6, 108);
+      ctx.fillRect(stopWestX, room.y + 444, 6, 76);
+
+      // Signal pole + glowing hood
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(sigX + 9, sigY + 56, 4, 24);
+      ctx.fillStyle = '#0F172A';
+      drawRoundedRect(ctx, sigX, sigY, 22, 60, 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226,232,240,0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const lamps: Array<{ y: number; color: string; active: boolean }> = [
+        { y: sigY + 13, color: '#EF4444', active: sigMode === 'red' },
+        { y: sigY + 30, color: '#FACC15', active: sigMode === 'yellow' },
+        { y: sigY + 47, color: '#22C55E', active: sigMode === 'green' },
+      ];
+      lamps.forEach((l) => {
+        if (l.active) {
+          ctx.save();
+          ctx.fillStyle = l.color;
+          ctx.globalAlpha = 0.28;
+          ctx.beginPath();
+          ctx.arc(sigX + 11, l.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = l.active ? l.color : '#334155';
+        ctx.beginPath();
+        ctx.arc(sigX + 11, l.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Advance vehicles smoothly — OBEY RED / YELLOW signal!
+      const dtSim =
+        trafficState.lastTime < 0 ? 0.016 : Math.min(0.05, Math.max(0, time - trafficState.lastTime));
+      trafficState.lastTime = time;
+      const roadW = room.w - 40;
+      const mustStop = sigMode !== 'green';
+      const relStopEast = stopEastX - room.x;
+      const relStopWest = stopWestX - room.x;
+
+      // Eastbound Car (62px wide)
+      const carFront = trafficState.eastCarX + 62;
+      const carHold = mustStop && carFront >= relStopEast - 22 && carFront <= relStopEast + 8;
+      if (!carHold) {
+        trafficState.eastCarX = (trafficState.eastCarX + dtSim * 108) % (roadW + 90);
+      }
+
+      // Eastbound Yellow College Bus (108px wide)
+      const busFront = trafficState.eastBusX + 108;
+      const busHold = mustStop && busFront >= relStopEast - 22 && busFront <= relStopEast + 8;
+      if (!busHold) {
+        trafficState.eastBusX = (trafficState.eastBusX + dtSim * 74) % (roadW + 130);
+      }
+
+      // Westbound Police Car (68px wide)
+      const polFront = trafficState.westPoliceX;
+      const polHold = mustStop && polFront <= relStopWest + 24 && polFront >= relStopWest - 6;
+      if (!polHold) {
+        trafficState.westPoliceX -= dtSim * 124;
+        if (trafficState.westPoliceX < -90) trafficState.westPoliceX = roadW + 30;
+      }
+
+      const drawHeadlights = (cx: number, cy: number, w: number, h: number, dir: 1 | -1) => {
+        if (effectiveTimeOfDay !== 'sunset' && effectiveTimeOfDay !== 'dusk') return;
+        ctx.save();
+        const beamLen = effectiveTimeOfDay === 'dusk' ? 78 : 42;
+        const startX = dir === 1 ? cx + w : cx;
+        const endX = dir === 1 ? startX + beamLen : startX - beamLen;
+        const grad = ctx.createLinearGradient(startX, cy, endX, cy);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+        grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(startX, cy + 4);
+        ctx.lineTo(endX, cy - 12);
+        ctx.lineTo(endX, cy + h + 12);
+        ctx.lineTo(startX, cy + h - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      const draw2DVehicle = (
+        cx: number,
+        cy: number,
+        w: number,
+        h: number,
+        body: string,
+        dir: 1 | -1,
+        kind: 'car' | 'bus' | 'police',
+        braking: boolean
+      ) => {
+        if (cx + w < room.x || cx > room.x + room.w) return;
+        drawHeadlights(cx, cy, w, h, dir);
+        // Contact shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        drawRoundedRect(ctx, cx + 3, cy + 5, w, h, 8);
+        ctx.fill();
+        // Tires peeking out
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(cx + 10, cy - 2, 14, 4);
+        ctx.fillRect(cx + w - 24, cy - 2, 14, 4);
+        ctx.fillRect(cx + 10, cy + h - 2, 14, 4);
+        ctx.fillRect(cx + w - 24, cy + h - 2, 14, 4);
+        // Chassis
+        ctx.fillStyle = body;
+        drawRoundedRect(ctx, cx, cy, w, h, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if (kind === 'bus') {
+          // Cream roof + row of windows
+          ctx.fillStyle = '#FEF3C7';
+          drawRoundedRect(ctx, cx + 8, cy + 4, w - 16, h - 8, 5);
+          ctx.fill();
+          ctx.fillStyle = '#1E293B';
+          for (let wx = cx + 14; wx < cx + w - 22; wx += 18) {
+            ctx.fillRect(wx, cy + 2, 12, 5);
+            ctx.fillRect(wx, cy + h - 7, 12, 5);
+          }
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(cx + w - 10, cy + 5, 6, h - 10);
+        } else {
+          // Windshield & rear glass
+          ctx.fillStyle = '#1E293B';
+          drawRoundedRect(ctx, cx + w * 0.22, cy + 5, w * 0.56, h - 10, 4);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+          ctx.fillRect(cx + (dir === 1 ? w * 0.6 : w * 0.24), cy + 6, 8, h - 12);
+          if (kind === 'police') {
+            ctx.fillStyle = '#1D4ED8';
+            ctx.fillRect(cx + 4, cy + h / 2 - 2, w - 8, 4);
+            const flash = Math.floor(time / 0.18) % 2 === 0;
+            ctx.fillStyle = flash ? '#EF4444' : '#3B82F6';
+            ctx.fillRect(cx + w * 0.42, cy + 4, 12, h / 2 - 4);
+            ctx.fillStyle = flash ? '#3B82F6' : '#EF4444';
+            ctx.fillRect(cx + w * 0.42, cy + h / 2, 12, h / 2 - 4);
+          }
+        }
+
+        // Red brake taillights when stopped at signal!
+        if (braking) {
+          const tx = dir === 1 ? cx - 1 : cx + w - 3;
+          ctx.fillStyle = '#FF3B30';
+          ctx.fillRect(tx, cy + 4, 4, 6);
+          ctx.fillRect(tx, cy + h - 10, 4, 6);
+        }
+      };
+
+      draw2DVehicle(room.x + trafficState.eastCarX - 62, room.y + 304, 62, 32, '#DC2626', 1, 'car', carHold);
+      draw2DVehicle(room.x + trafficState.eastBusX - 108, room.y + 350, 108, 36, '#F59E0B', 1, 'bus', busHold);
+      draw2DVehicle(room.x + trafficState.westPoliceX, room.y + 464, 68, 34, '#F8FAFC', -1, 'police', polHold);
     }
 
     // Subtle inset shade for inactive rooms so current room POPs dramatically
@@ -1663,6 +2226,47 @@ export function renderCampusWorld(
     }
   }
 
+  // Garden connector walkway bridging Balughata Road south gate cleanly down to South Promenade / Sports Ground
+  ctx.save();
+  ctx.fillStyle = '#C9A882';
+  drawRoundedRect(ctx, 2682, 1296, 116, 384, 8);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(250, 244, 232, 0.55)';
+  ctx.fillRect(2696, 1296, 88, 384);
+  // Lush landscaped lawn pockets flanking the walkway
+  ctx.fillStyle = '#4B7943';
+  drawRoundedRect(ctx, 2516, 1344, 146, 286, 22);
+  ctx.fill();
+  drawRoundedRect(ctx, 2824, 1344, 232, 286, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(184, 168, 141, 0.75)';
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, 2516, 1344, 146, 286, 22);
+  ctx.stroke();
+  drawRoundedRect(ctx, 2824, 1344, 232, 286, 22);
+  ctx.stroke();
+  // Round ornamental canopy shrubs along the east garden
+  for (const [tx, ty, tr] of [
+    [2588, 1420, 26],
+    [2588, 1545, 22],
+    [2905, 1430, 30],
+    [2985, 1530, 26],
+  ] as const) {
+    ctx.fillStyle = 'rgba(10, 18, 12, 0.24)';
+    ctx.beginPath();
+    ctx.arc(tx + 4, ty + 6, tr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1E6B3A';
+    ctx.beginPath();
+    ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2F8F52';
+    ctx.beginPath();
+    ctx.arc(tx - tr * 0.22, ty - tr * 0.22, tr * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
   // 2. RENDER FLAT GROUND PROPS (rugs, charts)
   for (const room of ROOMS) {
     for (const p of room.props) {
@@ -1680,42 +2284,90 @@ export function renderCampusWorld(
     ctx.stroke();
   }
 
-  // 3. RENDER 3D EXTRUDED ARCHITECTURAL WALLS
+  // 3. RENDER RICH TEXTURED ARCHITECTURAL WALLS (Brick mortar, windows, wainscoting, AO shadows!)
+  const brickPat = getBrickPattern(ctx);
   for (const w of WALLS) {
-    // Wall drop shadow
-    ctx.fillStyle = 'rgba(15, 20, 26, 0.25)';
-    ctx.fillRect(w.x + 4, w.y + 8, w.w, w.h);
+    // Grounded contact drop shadow
+    ctx.fillStyle = 'rgba(15, 20, 26, 0.28)';
+    ctx.fillRect(w.x + 4, w.y + 9, w.w, w.h);
 
     if (w.kind === 'pillar') {
-      ctx.fillStyle = '#B45309';
-      drawRoundedRect(ctx, w.x, w.y - 8, w.w, w.h + 8, 4);
+      ctx.fillStyle = '#9A4B2C';
+      drawRoundedRect(ctx, w.x, w.y - 10, w.w, w.h + 10, 5);
       ctx.fill();
-      ctx.fillStyle = '#E7D8C0';
-      drawRoundedRect(ctx, w.x + 4, w.y - 4, w.w - 8, w.h - 4, 2);
+      ctx.fillStyle = '#EFE3CE';
+      drawRoundedRect(ctx, w.x + 3, w.y - 7, w.w - 6, w.h - 4, 3);
       ctx.fill();
+      ctx.fillStyle = '#D9A441';
+      ctx.fillRect(w.x + 6, w.y - 3, w.w - 12, 3);
       continue;
     }
 
     if (w.kind === 'hedge') {
+      // Layered lush hedge foliage
       ctx.fillStyle = '#14532D';
-      drawRoundedRect(ctx, w.x, w.y - 4, w.w, w.h + 4, 6);
+      drawRoundedRect(ctx, w.x, w.y - 5, w.w, w.h + 5, 7);
       ctx.fill();
-      ctx.fillStyle = '#22C55E';
-      ctx.globalAlpha = 0.25;
-      ctx.fillRect(w.x + 2, w.y - 3, Math.max(4, w.w - 4), Math.max(4, w.h - 4));
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#1E7A40';
+      if (w.w > w.h) {
+        for (let hx = w.x + 12; hx < w.x + w.w - 10; hx += 28) {
+          ctx.beginPath();
+          ctx.arc(hx, w.y + w.h * 0.35, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        for (let hy = w.y + 12; hy < w.y + w.h - 10; hy += 28) {
+          ctx.beginPath();
+          ctx.arc(w.x + w.w * 0.5, hy, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       continue;
     }
 
-    // Terracotta heritage brick body
-    ctx.fillStyle = w.kind === 'brick' ? '#7C3E2A' : '#574238';
-    ctx.fillRect(w.x, w.y, w.w, w.h);
+    if (w.kind === 'brick') {
+      // Heritage terracotta running-bond brick wall
+      ctx.fillStyle = brickPat || '#7C3E2A';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      // Warm cream cornice cap overhang
+      ctx.fillStyle = '#D5A785';
+      ctx.fillRect(w.x, w.y - 7, w.w, 8);
+      ctx.fillStyle = '#FAF2E4';
+      ctx.fillRect(w.x, w.y - 6, w.w, 2.5);
+      // Base plinth line
+      ctx.fillStyle = '#3E2723';
+      ctx.fillRect(w.x, w.y + w.h - 2, w.w, 2.5);
 
-    // Top extruded cornice cap
-    ctx.fillStyle = w.kind === 'brick' ? '#C28A69' : '#B8A896';
-    ctx.fillRect(w.x, w.y - 6, w.w, 8);
-    ctx.fillStyle = '#3E2723';
-    ctx.fillRect(w.x, w.y + w.h - 2, w.w, 2);
+      // Recessed heritage mullioned glass windows on long horizontal brick walls
+      if (w.w >= 170 && w.h <= 22) {
+        const winSpacing = 126;
+        for (let wx = w.x + 44; wx + 46 < w.x + w.w - 30; wx += winSpacing) {
+          const wy = w.y + 2;
+          ctx.fillStyle = '#4A2C1D';
+          ctx.fillRect(wx - 2, wy - 1, 46, 14);
+          ctx.fillStyle =
+            effectiveTimeOfDay === 'dusk'
+              ? '#FDE68A'
+              : effectiveTimeOfDay === 'sunset'
+                ? '#FED7AA'
+                : '#BAE6FD';
+          ctx.fillRect(wx, wy + 1, 42, 10);
+          ctx.fillStyle = '#4A2C1D';
+          ctx.fillRect(wx + 20, wy, 2, 12);
+          ctx.fillRect(wx, wy + 5, 42, 1.5);
+        }
+      }
+    } else {
+      // Crisp cream-plaster interior room divider with warm timber wainscoting trim
+      ctx.fillStyle = '#EFE6D5';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.fillStyle = '#8C5B3E';
+      ctx.fillRect(w.x, w.y - 5, w.w, 6);
+      ctx.fillStyle = '#5D4037';
+      ctx.fillRect(w.x + 3, w.y + 1, Math.max(2, w.w - 6), Math.max(2, w.h - 2));
+      ctx.fillStyle = '#D7C4AB';
+      ctx.fillRect(w.x + 5, w.y + 3, Math.max(1, w.w - 10), Math.max(1, w.h - 6));
+    }
   }
 
   // East Campus Gate welcome arches to Monsoon Village
@@ -2094,6 +2746,21 @@ export function renderCampusWorld(
       color: '#15803D',
       signPos: 'below',
     },
+    // Student Hostel Wing gate opening south to Balughata Road
+    {
+      roomId: 'hostel_room',
+      orientation: 'horizontal',
+      enterDir: 'up',
+      x: 2820,
+      y: 424,
+      span: 140,
+      labelEn: 'Student Hostel Wing',
+      subjectEn: 'Rest, Study Table & Diary',
+      subjectBn: 'হস্টেল রুম · বিশ্রাম ও পড়াশোনা',
+      badge: '2F',
+      color: '#7C2D12',
+      signPos: 'above',
+    },
   ];
 
   // Draw ground mats, wooden door jambs & animated directional chevrons UNDER characters
@@ -2375,145 +3042,113 @@ export function renderCampusWorld(
     const isQuestRoom = activeQuest?.roomId === room.id;
     const isDone = completedRooms.has(room.id);
 
-    const tagText = room.shortTag.en;
-    const semTag = room.semesterTag;
+    const tagText = language === 'bn' ? room.shortTag.bn : room.shortTag.en;
 
     ctx.save();
-    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-    const mainW = ctx.measureText(tagText).width;
-    ctx.font = '700 10px "IBM Plex Mono", monospace';
-    const semW = ctx.measureText(semTag).width + 12;
-    const totalW = semW + mainW + 30;
-    const tagH = 30;
+    ctx.font = '700 12.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    const mainW = ctx.measureText(tagText + (isDone ? ' ✓' : '')).width;
+    const totalW = mainW + 24;
+    const tagH = 26;
 
     const tx = room.x + room.w / 2 - totalW / 2;
-    const ty = room.y - 16;
+    const ty = room.y - 12;
 
-    ctx.fillStyle = 'rgba(10, 15, 22, 0.35)';
-    drawRoundedRect(ctx, tx + 2, ty + 4, totalW, tagH, 8);
+    ctx.fillStyle = 'rgba(10, 15, 22, 0.30)';
+    drawRoundedRect(ctx, tx + 1, ty + 3, totalW, tagH, 7);
     ctx.fill();
 
     ctx.fillStyle = isQuestRoom
-      ? '#7C2D12'
+      ? '#92400E'
       : isCurrent
         ? '#142638'
-        : 'rgba(24, 34, 46, 0.90)';
-    drawRoundedRect(ctx, tx, ty, totalW, tagH, 8);
+        : 'rgba(20, 31, 44, 0.86)';
+    drawRoundedRect(ctx, tx, ty, totalW, tagH, 7);
     ctx.fill();
 
     ctx.strokeStyle = isQuestRoom
-      ? '#F59E0B'
+      ? '#FBBF24'
       : isCurrent
         ? '#D9A441'
-        : 'rgba(226, 232, 240, 0.35)';
-    ctx.lineWidth = isQuestRoom || isCurrent ? 2 : 1.2;
+        : 'rgba(250, 247, 240, 0.25)';
+    ctx.lineWidth = isQuestRoom || isCurrent ? 1.8 : 1.1;
     ctx.stroke();
 
-    ctx.fillStyle = isQuestRoom ? '#F59E0B' : room.accentColor;
-    drawRoundedRect(ctx, tx + 4, ty + 4, semW, tagH - 8, 5);
-    ctx.fill();
-    ctx.fillStyle = isQuestRoom ? '#451A03' : '#FFFFFF';
-    ctx.font = '700 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isQuestRoom ? '#FEF3C7' : '#FAF7F0';
     ctx.textAlign = 'center';
-    ctx.fillText(semTag, tx + 4 + semW / 2, ty + 18.5);
-
-    ctx.fillStyle = '#FAF7F0';
-    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(tagText + (isDone ? ' ✓' : ''), tx + semW + 14, ty + 19.5);
+    ctx.fillText(tagText + (isDone ? ' ✓' : ''), tx + totalW / 2, ty + 17);
 
     ctx.restore();
   }
 
-  // 5B. ILLUMINATED TWO-LINE DOORWAY SIGNBOARDS (Right at every gate showing Room + Subject!)
+  // 5B. CLEAN COMPACT DOORWAY NAME PLAQUES (Localized Bengali/English — no giant blocking boxes!)
   for (const g of DOOR_GATES) {
     const isQuest = activeQuest?.roomId === g.roomId;
     const isDone = completedRooms.has(g.roomId);
     const isCurrent = player.currentRoomId === g.roomId;
-    const subText = language === 'bn' ? g.subjectBn : g.subjectEn;
-    const titleText = g.labelEn + (isDone ? ' ✓' : '');
+    const roomObj = ROOMS.find((r) => r.id === g.roomId);
+    const titleText =
+      (roomObj ? (language === 'bn' ? roomObj.shortTag.bn : roomObj.shortTag.en) : g.labelEn) +
+      (isDone ? ' ✓' : '');
 
     ctx.save();
-    ctx.font = '700 10px "IBM Plex Mono", monospace';
-    const badgeW = ctx.measureText(g.badge).width + 12;
-    ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 11.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
     const titleW = ctx.measureText(titleText).width;
-    ctx.font = '600 10.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
-    const subW = ctx.measureText(subText).width;
 
-    const boardW = Math.max(badgeW + titleW + 28, subW + 26, g.orientation === 'vertical' ? 148 : 196);
-    const boardH = 44;
+    const boardW = Math.max(titleW + 22, 98);
+    const boardH = 24;
 
     let bx: number;
     let by: number;
     if (g.orientation === 'horizontal') {
       bx = g.x + g.span / 2 - boardW / 2;
-      by = g.signPos === 'below' ? g.y + 24 : g.y - boardH - 8;
+      by = g.signPos === 'below' ? g.y + 22 : g.y - boardH - 6;
     } else {
       bx = g.x + 9 - boardW / 2;
-      by = g.y - boardH - 12;
+      by = g.y - boardH - 8;
     }
 
-    // Drop shadow
-    ctx.fillStyle = 'rgba(10, 15, 22, 0.42)';
-    drawRoundedRect(ctx, bx + 2, by + 3, boardW, boardH, 9);
+    ctx.fillStyle = 'rgba(10, 15, 22, 0.30)';
+    drawRoundedRect(ctx, bx + 1, by + 2, boardW, boardH, 6);
     ctx.fill();
 
-    // Signboard body (warm heritage dark plate with glowing active quest trim)
     ctx.fillStyle = isQuest
-      ? '#7C2D12'
+      ? '#92400E'
       : isCurrent
-        ? '#0F2940'
-        : 'rgba(19, 31, 45, 0.94)';
-    drawRoundedRect(ctx, bx, by, boardW, boardH, 9);
+        ? '#142638'
+        : 'rgba(19, 31, 45, 0.88)';
+    drawRoundedRect(ctx, bx, by, boardW, boardH, 6);
     ctx.fill();
 
-    const pulseBorder = isQuest ? 0.8 + Math.sin(time * 4.5) * 0.2 : 1;
+    const pulseBorder = isQuest ? 0.78 + Math.sin(time * 4) * 0.22 : 1;
     ctx.strokeStyle = isQuest
       ? `rgba(251, 191, 36, ${pulseBorder})`
       : isCurrent
         ? '#D9A441'
-        : `${g.color}`;
-    ctx.lineWidth = isQuest ? 2.4 : 1.8;
+        : 'rgba(250, 247, 240, 0.28)';
+    ctx.lineWidth = isQuest ? 2 : 1.1;
     ctx.stroke();
 
-    // Subtle colored top-edge accent bar
-    ctx.fillStyle = isQuest ? '#F59E0B' : g.color;
-    drawRoundedRect(ctx, bx + 6, by + 5, badgeW, 18, 4);
-    ctx.fill();
-    ctx.fillStyle = isQuest ? '#451A03' : '#FFFFFF';
-    ctx.font = '700 9.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isQuest ? '#FEF3C7' : '#FAF7F0';
     ctx.textAlign = 'center';
-    ctx.fillText(g.badge, bx + 6 + badgeW / 2, by + 17.5);
-
-    // Room name
-    ctx.fillStyle = '#FAF7F0';
-    ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(titleText, bx + badgeW + 13, by + 18);
-
-    // Clear subject subtitle underneath
-    ctx.fillStyle = isQuest ? '#FDE68A' : '#BAE6FD';
-    ctx.font = '600 10.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(subText, bx + boardW / 2, by + 35);
-
-    // Tiny mounting brackets connecting signboard to doorway lintel
-    ctx.fillStyle = isQuest ? '#F59E0B' : '#D9A441';
-    if (g.orientation === 'horizontal') {
-      const pinY = g.signPos === 'below' ? by - 4 : by + boardH;
-      ctx.fillRect(bx + boardW * 0.28, pinY, 5, 4);
-      ctx.fillRect(bx + boardW * 0.72 - 5, pinY, 5, 4);
-    }
+    ctx.fillText(titleText, bx + boardW / 2, by + 16);
 
     ctx.restore();
   }
 
-  // 6. AUTO-TALK PROXIMITY INDICATOR (No E required — talks automatically!)
+  // 6. CLEAN INTERACTION PROMPT ABOVE NEARBY NPC
   if (nearestNpc) {
-    const prompt = language === 'bn' ? 'Talking...' : 'Auto-Talk';
+    // Subtle warm golden ring under feet so it's crystal clear who you can talk to
     ctx.save();
-    ctx.font = '700 11px "IBM Plex Mono", sans-serif';
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(nearestNpc.x, nearestNpc.y + 2, 24 + Math.sin(time * 4) * 2.5, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const prompt = language === 'bn' ? 'কথা বলো [E]' : 'Talk [E]';
+    ctx.save();
+    ctx.font = '700 11px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
     const pw = ctx.measureText(prompt).width + 20;
     const px = nearestNpc.x - pw / 2;
     const py = nearestNpc.y - 108 + Math.sin(time * 5) * 2.5;
@@ -2529,7 +3164,7 @@ export function renderCampusWorld(
     ctx.restore();
   }
 
-  // 7. SUBTLE DIRECTIONAL COMPASS POINTER TOWARD ACTIVE QUEST ROOM
+  // 7. GOLDEN STEPPING-STONE TRAIL & COMPASS ARROW TOWARD ACTIVE QUEST ROOM
   if (activeQuest) {
     const targetRoom = ROOMS.find((r) => r.id === activeQuest.roomId);
     if (targetRoom && targetRoom.id !== player.currentRoomId) {
@@ -2540,6 +3175,20 @@ export function renderCampusWorld(
       const dist = Math.hypot(dx, dy);
       if (dist > 140) {
         const angle = Math.atan2(dy, dx);
+        // Gentle golden stepping dots leading forward from player
+        ctx.save();
+        for (let step = 1; step <= 4; step++) {
+          const d = 52 + step * 30 + ((time * 24) % 30);
+          if (d >= dist - 40) break;
+          const sx = player.x + Math.cos(angle) * d;
+          const sy = player.y - 6 + Math.sin(angle) * d;
+          ctx.fillStyle = `rgba(251, 191, 36, ${Math.max(0.18, 0.78 - step * 0.14)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4.2 - step * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
         const ax = player.x + Math.cos(angle) * 58;
         const ay = player.y - 18 + Math.sin(angle) * 44;
         ctx.save();
@@ -2561,20 +3210,43 @@ export function renderCampusWorld(
     }
   }
 
-  // 8. AMBIENT DRIFTING COURTYARD PARTICLES (golden pollen / twilight fireflies)
-  for (const pt of particles) {
-    const glow = effectiveTimeOfDay === 'dusk' ? 0.55 + Math.sin(time * 4 + pt.phase) * 0.3 : pt.alpha;
-    ctx.fillStyle =
-      effectiveTimeOfDay === 'dusk'
-        ? `rgba(253, 224, 71, ${glow})`
-        : `rgba(254, 240, 138, ${glow})`;
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, effectiveTimeOfDay === 'dusk' ? pt.size * 1.15 : pt.size, 0, Math.PI * 2);
-    ctx.fill();
+  // 8. AMBIENT DRIFTING COURTYARD PARTICLES & SUNNY BUTTERFLIES
+  if (graphicsQuality !== 'low') {
+    const particleStep = graphicsQuality === 'medium' ? 2 : 1;
+    for (let pi = 0; pi < particles.length; pi += particleStep) {
+      const pt = particles[pi];
+      const glow = effectiveTimeOfDay === 'dusk' ? 0.55 + Math.sin(time * 4 + pt.phase) * 0.3 : pt.alpha;
+      ctx.fillStyle =
+        effectiveTimeOfDay === 'dusk'
+          ? `rgba(253, 224, 71, ${glow})`
+          : `rgba(254, 240, 138, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, effectiveTimeOfDay === 'dusk' ? pt.size * 1.15 : pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Gentle fluttering butterflies across the courtyard lawn during sunny mornings/noons
+    if (!isMonsoon && effectiveTimeOfDay !== 'dusk') {
+      const butterflies: Array<[number, number, string]> = [
+        [790, 790, '#FDE047'],
+        [1670, 780, '#F9A8D4'],
+        [1020, 910, '#BAE6FD'],
+      ];
+      for (let bi = 0; bi < butterflies.length; bi++) {
+        const [bx0, by0, bcol] = butterflies[bi];
+        const bx = bx0 + Math.sin(time * 0.9 + bi * 2.1) * 62;
+        const by = by0 + Math.cos(time * 1.3 + bi * 1.7) * 34;
+        const wing = 2.5 + Math.abs(Math.sin(time * 12 + bi)) * 3.5;
+        ctx.fillStyle = bcol;
+        ctx.beginPath();
+        ctx.ellipse(bx - wing * 0.6, by, wing, 2.2, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(bx + wing * 0.6, by, wing, 2.2, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   // 9. HERITAGE BRASS LANTERN GLOWS (visible during Sunset & Dusk)
-  if (effectiveTimeOfDay === 'sunset' || effectiveTimeOfDay === 'dusk') {
+  if ((effectiveTimeOfDay === 'sunset' || effectiveTimeOfDay === 'dusk') && graphicsQuality !== 'low') {
     for (const [lx, ly] of LANTERN_POSITIONS) {
       const flick = 0.9 + Math.sin(time * 5 + lx * 0.1) * 0.08;
       const rad = effectiveTimeOfDay === 'dusk' ? 115 * flick : 70 * flick;
@@ -2627,7 +3299,8 @@ export function renderCampusWorld(
     ctx.save();
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
     ctx.lineWidth = 1.3;
-    const dropCount = Math.min(120, Math.floor(viewportW / 9));
+    const maxDrops = graphicsQuality === 'low' ? 30 : graphicsQuality === 'medium' ? 65 : 120;
+    const dropCount = Math.min(maxDrops, Math.floor(viewportW / 9));
     ctx.beginPath();
     for (let i = 0; i < dropCount; i++) {
       const seed = i * 97.3;
@@ -2649,12 +3322,12 @@ export function renderCampusWorld(
     ctx.fillRect(0, 0, viewportW, viewportH);
   }
 
-  // 12. COMPACT LIVE MINI-RADAR (Desktop / Tablet viewports >= 768px)
+  // 12. COMPACT LIVE MINI-RADAR (Desktop / Tablet >= 768px, positioned cleanly above bottom-right Action button)
   if (viewportW >= 768) {
     const rw = 166;
     const rh = Math.round((WORLD_HEIGHT / WORLD_WIDTH) * rw);
-    const rx = viewportW - rw - 16;
-    const ry = viewportH - rh - 18;
+    const rx = viewportW - rw - 20;
+    const ry = viewportH - rh - 108;
     const sx = rw / WORLD_WIDTH;
     const sy = rh / WORLD_HEIGHT;
 

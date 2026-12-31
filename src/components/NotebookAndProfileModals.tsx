@@ -443,7 +443,10 @@ export function ProfileModal({
         <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 bg-[#172636] text-[#FAF7F0]">
           <div className="flex items-center gap-3">
             <img
-              src={save.gender === 'male' ? GAME_ASSETS.portraitAnirban : GAME_ASSETS.portraitRiya}
+              src={
+                save.customPhotoDataUrl ||
+                (save.gender === 'male' ? GAME_ASSETS.portraitAnirban : GAME_ASSETS.portraitRiya)
+              }
               alt={save.playerName}
               referrerPolicy="no-referrer"
               className="h-12 w-12 rounded-full object-cover object-top border-[3px]"
@@ -626,12 +629,12 @@ export function ProfileModal({
             )}
           </div>
 
-          {/* 10-Minute Session Class Punctuality */}
+          {/* 2-Minute Session Class Punctuality */}
           <div className="rounded-xl bg-white border border-[#D6CEBC] p-3.5">
             <div className="text-xs font-bold text-[#475569] mb-2">
               {lang === 'bn'
-                ? 'সেশন ক্লাস সময়ানুবর্তিতা (প্রতি ১০ মিনিটের ক্লাস)'
-                : 'Session Class Punctuality (10-min schedule)'}
+                ? 'সেশন ক্লাস সময়ানুবর্তিতা (প্রতি ২ মিনিটের ক্লাস)'
+                : 'Session Class Punctuality (2-min schedule)'}
             </div>
             <div className="grid grid-cols-3 gap-2 text-center font-mono-num">
               <div className="rounded-lg bg-[#ECFDF5] py-2">

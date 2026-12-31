@@ -32,12 +32,18 @@ import {
   Wind,
   Sparkles,
   Gift,
+  Settings,
+  AlertTriangle,
+  BedDouble,
+  Clock,
+  Box,
+  Menu,
 } from 'lucide-react';
 import { GAME_ASSETS } from './game/assets';
 import {
   getNpcVoiceGender,
   sfx,
-  setAudioMuted,
+  setAudioPreferences,
   setRainAmbience,
   speakLecture,
   startVandeMataram,
@@ -98,6 +104,9 @@ import { DialogueModal } from './components/DialogueModal';
 import { QuizModal } from './components/QuizModal';
 import { MiniGameModal } from './components/MiniGameModal';
 import { MapModal } from './components/MapModal';
+import { CampusMenuDrawer } from './components/CampusMenuDrawer';
+import { DayJourneyModal } from './components/DayJourneyModal';
+import { TeachingScenarioModal } from './components/TeachingScenarioModal';
 import {
   CanteenModal,
   CertificateModal,
@@ -128,7 +137,40 @@ import { AdminPortal } from './components/AdminPortal';
 import { CulturalFestModal, PTMModal } from './components/EventsAndPTMModals';
 import { PracticumModal, YogaBreathingModal } from './components/PracticumAndYogaModals';
 import { StoryAndEventsModal } from './components/StoryAndEventsModal';
+import { GameIntroModal } from './components/GameIntroModal';
+import { SettingsModal } from './components/SettingsModal';
+import { OnlineHubModal } from './components/OnlineHubModal';
+import { HostelModal } from './components/HostelModal';
+import { World3DView } from './components/World3DView';
+import {
+  areCollegeNpcsOnCampus,
+  ASSEMBLY_START_MIN,
+  CLASS_START_MIN,
+  COLLEGE_OPEN_MIN,
+  formatGameClock,
+  GAME_MINUTES_PER_REAL_SECOND,
+  getAutoTimeOfDayFromClock,
+  getDayPhase,
+  HOSTEL_WAKE_MIN,
+  isAfterDismissal,
+  isAssemblyTime,
+  isCanteenOpen,
+  isClassHours,
+  isInsideCollegeCampus,
+  normalizeGameMinutes,
+} from './game/dayCycle';
+import { buildStudentNpcPool, CampusStudentNpc } from './game/studentNpcs';
+import { HostelActivityDef } from './game/hostelData';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallBanner';
+import {
+  getOnlineRoomKey,
+  isOnlineVerified,
+  OnlineCrisis,
+  removePresence,
+  subscribeCrises,
+  subscribePresence,
+  upsertPresence,
+} from './services/multiplayerService';
 import { OPTIONAL_COURSES_1411 } from './game/syllabusData';
 import { testFirestoreConnection } from './services/firebaseClient';
 import {
@@ -163,121 +205,15 @@ const PLAYER_SPEED = 240;
 const INTERACT_DIST = 98;
 const LEAVE_RESET_DIST = 128;
 
-interface PatrolPeer extends RoamingPeer {
-  minX: number;
-  maxX: number;
-  speed: number;
-  dir: 1 | -1;
-  roamY: number;
-  seatX: number;
-  seatY: number;
-}
+type PatrolPeer = CampusStudentNpc;
 
-function createRoamingPeers(): PatrolPeer[] {
-  return [
-    {
-      id: 'peer_aritra',
-      name: 'Aritra',
-      x: 780,
-      y: 582,
-      roamY: 582,
-      seatX: 650,
-      seatY: 292,
-      minX: 280,
-      maxX: 1520,
-      speed: 58,
-      dir: 1,
-      facing: 'right',
-      walkPhase: 0,
-      appearance: {
-        skin: '#D6A47C',
-        hair: '#1E293B',
-        hairStyle: 'short',
-        top: '#0F766E',
-        bottom: '#1E293B',
-        accent: '#5EEAD4',
-        outfit: 'shirt_pants',
-        hasBackpack: true,
-        propInHand: 'notebook',
-      },
-    },
-    {
-      id: 'peer_tania',
-      name: 'Tania',
-      x: 1740,
-      y: 582,
-      roamY: 582,
-      seatX: 716,
-      seatY: 292,
-      minX: 1320,
-      maxX: 2300,
-      speed: 50,
-      dir: -1,
-      facing: 'left',
-      walkPhase: 1.4,
-      appearance: {
-        skin: '#E0B28B',
-        hair: '#1C1917',
-        hairStyle: 'bun',
-        top: '#9D174D',
-        bottom: '#FAF7F0',
-        accent: '#FBCFE8',
-        outfit: 'kurti_dupatta',
-        hasBackpack: true,
-      },
-    },
-    {
-      id: 'peer_ritam',
-      name: 'Ritam',
-      x: 1120,
-      y: 942,
-      roamY: 942,
-      seatX: 908,
-      seatY: 292,
-      minX: 900,
-      maxX: 1560,
-      speed: 44,
-      dir: 1,
-      facing: 'right',
-      walkPhase: 2.2,
-      appearance: {
-        skin: '#C8956C',
-        hair: '#0F172A',
-        hairStyle: 'parted',
-        top: '#1D4ED8',
-        bottom: '#334155',
-        accent: '#DBEAFE',
-        outfit: 'shirt_pants',
-        hasGlasses: true,
-        propInHand: 'notebook',
-      },
-    },
-    {
-      id: 'peer_mousumi',
-      name: 'Mousumi',
-      x: 980,
-      y: 1212,
-      roamY: 1212,
-      seatX: 974,
-      seatY: 292,
-      minX: 380,
-      maxX: 1960,
-      speed: 54,
-      dir: 1,
-      facing: 'right',
-      walkPhase: 0.7,
-      appearance: {
-        skin: '#D9A983',
-        hair: '#1F2937',
-        hairStyle: 'bob',
-        top: '#B45309',
-        bottom: '#FEF3C7',
-        accent: '#FDE68A',
-        outfit: 'kurti_dupatta',
-        hasBackpack: true,
-      },
-    },
-  ];
+function createRoamingPeers(
+  playerRoll = '',
+  session = '2025-2027',
+  semester: Semester = 1,
+  onlineRolls: Set<string> = new Set()
+): PatrolPeer[] {
+  return buildStudentNpcPool(playerRoll, session, semester, onlineRolls, 14);
 }
 
 function createAmbientParticles(): Particle[] {
@@ -343,6 +279,16 @@ export default function App() {
     return existing;
   });
   const [modal, setModal] = useState<ActiveModal>({ type: 'none' });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [dayJourneyOpen, setDayJourneyOpen] = useState(false);
+  const [scenarioOpen, setScenarioOpen] = useState(false);
+  const [scenariosDoneCount, setScenariosDoneCount] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem('bed_scenarios_done') || 0) || 0;
+    } catch {
+      return 0;
+    }
+  });
   const [toast, setToast] = useState<string | null>(null);
   const [nearestNpcId, setNearestNpcId] = useState<string | null>(null);
   const [nearestPeerId, setNearestPeerId] = useState<string | null>(null);
@@ -352,6 +298,46 @@ export default function App() {
   const [breakGameSec, setBreakGameSec] = useState<number>(BREAK_GAME_SECONDS);
   const [classElapsedSec, setClassElapsedSec] = useState<number>(0);
   const [pendingVerifiedStudent, setPendingVerifiedStudent] = useState<AuthorizedStudentRecord | null>(null);
+  const [onlineActive, setOnlineActive] = useState<boolean>(() => isOnlineVerified());
+  const [onlineCount, setOnlineCount] = useState<number>(0);
+  const [onlineRollKeys, setOnlineRollKeys] = useState<string>('');
+  const [liveCrises, setLiveCrises] = useState<OnlineCrisis[]>([]);
+  const [micLive, setMicLive] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('2d');
+  const [uniformOn, setUniformOn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('bed_uniform_on') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [idCheckedToday, setIdCheckedToday] = useState<boolean>(false);
+  const [breakfastDoneToday, setBreakfastDoneToday] = useState<boolean>(false);
+  const [assemblyDoneToday, setAssemblyDoneToday] = useState<boolean>(false);
+  const [joyState, setJoyState] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const [clockMin, setClockMin] = useState<number>(() => save?.gameMinutes ?? 9 * 60 + 45);
+  const gameMinutesRef = useRef<number>(save?.gameMinutes ?? 9 * 60 + 45);
+  const lastClockUiPushRef = useRef<number>(0);
+  const lastClockPersistRef = useRef<number>(0);
+  const prevOnCampusRef = useRef<boolean>(areCollegeNpcsOnCampus(save?.gameMinutes ?? 9 * 60 + 45));
+  const prevDayPhaseRef = useRef<string>(getDayPhase(save?.gameMinutes ?? 9 * 60 + 45));
+  const securityEscortRef = useRef<{
+    x: number;
+    y: number;
+    facing: Direction;
+    walkPhase: number;
+    active: boolean;
+    lastWarnAt: number;
+    voiceCount: number;
+  }>({
+    x: 1360,
+    y: 1094,
+    facing: 'up',
+    walkPhase: 0,
+    active: false,
+    lastWarnAt: 0,
+    voiceCount: 0,
+  });
   const autoTalkBlockedRef = useRef<Set<string>>(new Set());
   const autoTalkCooldownUntilRef = useRef<number>(0);
   const classBellStartedAtRef = useRef<number>(0);
@@ -361,6 +347,9 @@ export default function App() {
   const roomLectureAutoPlayedKeyRef = useRef<string>('');
   const lastNearestPeerIdRef = useRef<string | null>(null);
   const lastCompassTickRef = useRef<number>(0);
+  const facilityCooldownRef = useRef<Record<string, number>>({});
+  const nearStairsRef = useRef<boolean>(false);
+  const [nearStairs2D, setNearStairs2D] = useState<boolean>(false);
 
   useEffect(() => {
     const unsubSpeech = subscribeSpeechState(setSpeakingTag);
@@ -482,7 +471,16 @@ export default function App() {
       ? CLASS_FACULTY_POOL.find((f) => f.id === save?.currentClassTeacherId) || CLASS_FACULTY_POOL[0]
       : null;
 
-    return NPCS.map((npc) => {
+    const campusOpen = areCollegeNpcsOnCampus(clockMin);
+    const canteenOpen = isCanteenOpen(clockMin);
+    const VILLAGE_NPC_IDS = new Set(['asha_didi', 'village_head', 'village_youth']);
+
+    return NPCS.filter((npc) => {
+      if (VILLAGE_NPC_IDS.has(npc.id)) return true;
+      if (npc.id === 'security_kaku') return true;
+      if (npc.id === 'chai_dada') return canteenOpen;
+      return campusOpen;
+    }).map((npc) => {
       if (npc.id === 'prof_aparna' && classTeacher) {
         return {
           ...npc,
@@ -490,7 +488,7 @@ export default function App() {
           role: classTeacher.role,
           roomId: 'room101',
           x: 810,
-          y: 192,
+          y: 206,
           facing: 'down' as Direction,
           portrait: classTeacher.portrait,
           appearance: {
@@ -542,7 +540,7 @@ export default function App() {
       }
       return nextNpc;
     });
-  }, [activeQuest, save?.bellPhase, save?.currentClassTeacherId, save?.currentSemester]);
+  }, [activeQuest, save?.bellPhase, save?.currentClassTeacherId, save?.currentSemester, Math.floor(clockMin / 15)]);
 
   const liveNpcsRef = useRef(liveNpcs);
   liveNpcsRef.current = liveNpcs;
@@ -579,10 +577,107 @@ export default function App() {
 
   useEffect(() => {
     if (save) {
-      setAudioMuted(save.muted);
+      setAudioPreferences({
+        muted: save.muted,
+        sfxEnabled: save.sfxEnabled ?? true,
+        voiceEnabled: save.voiceEnabled ?? true,
+      });
       setPrefLang(save.language);
     }
-  }, [save?.muted, save?.language]);
+  }, [save?.muted, save?.sfxEnabled, save?.voiceEnabled, save?.language]);
+
+  // Rebuild campus student NPC pool whenever player roster identity or online students change
+  // (Real students who come online are automatically hidden from NPC pool & replaced by offline students!)
+  useEffect(() => {
+    if (!save) return;
+    const onlineSet = new Set(onlineRollKeys ? onlineRollKeys.split(',') : []);
+    roamingPeersRef.current = buildStudentNpcPool(
+      save.rollNumber,
+      save.session,
+      (save.currentSemester || 1) as Semester,
+      onlineSet,
+      14
+    );
+  }, [save?.rollNumber, save?.session, save?.currentSemester, onlineRollKeys]);
+
+  // Keep 24h / 10m day-night clock ticking smoothly while in 3D Open-World mode
+  useEffect(() => {
+    if (portalMode !== 'student' || screen !== 'PLAYING' || viewMode !== '3d' || modal.type !== 'none') {
+      return;
+    }
+    const id = window.setInterval(() => {
+      gameMinutesRef.current = normalizeGameMinutes(
+        gameMinutesRef.current + 0.5 * GAME_MINUTES_PER_REAL_SECOND
+      );
+      const nowPhase = getDayPhase(gameMinutesRef.current);
+      if (nowPhase !== prevDayPhaseRef.current) {
+        prevDayPhaseRef.current = nowPhase;
+        if (nowPhase === 'hostel_morning') {
+          sfx.bell();
+          setIdCheckedToday(false);
+          setBreakfastDoneToday(false);
+          setAssemblyDoneToday(false);
+          setUniformOn(false);
+          showToast('সকাল ৬:৩০টা! হস্টেলের ঘণ্টা বেজেছে — ঘুম থেকে উঠে খাবার খেয়ে কলেজ ড্রেস পরো।');
+        } else if (nowPhase === 'assembly') {
+          sfx.bell();
+          showToast('সকাল ১০:৪০টা! সবাই অ্যাসেম্বলি হলে যাও, সকালের প্রার্থনা শুরু হচ্ছে।');
+        } else if (nowPhase === 'college_hours') {
+          sfx.bell();
+          showToast('সকাল ১১:০০টা! ক্লাস ও সব কলেজ অ্যাক্টিভিটি শুরু হলো।');
+        } else if (nowPhase === 'dismissal') {
+          sfx.bell();
+          updateSave((p) => (p.bellPhase === 'class_active' ? { ...p, bellPhase: 'break' } : p));
+          showToast('৪:৩০টা ছুটির ঘণ্টা! সব ক্লাস বন্ধ হয়ে গেছে। হস্টেলে ফিরে যাও।');
+        }
+      }
+      const nowOnCampus = areCollegeNpcsOnCampus(gameMinutesRef.current);
+      if (nowOnCampus !== prevOnCampusRef.current) {
+        prevOnCampusRef.current = nowOnCampus;
+      }
+      setClockMin(gameMinutesRef.current);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [portalMode, screen, viewMode, modal.type]);
+
+  // Live online room presence & sudden group crisis listener (only when Google-verified)
+  useEffect(() => {
+    if (portalMode !== 'student' || screen !== 'PLAYING' || !save || !onlineActive || !isOnlineVerified()) {
+      return;
+    }
+    const roomKey = getOnlineRoomKey(save.session, (save.currentSemester || 1) as Semester);
+    const unsubPresence = subscribePresence(roomKey, (peers) => {
+      setOnlineCount(peers.length);
+      const rolls = peers
+        .map((p) => (p.rollNumber || '').trim().toUpperCase())
+        .filter(Boolean)
+        .sort()
+        .join(',');
+      setOnlineRollKeys(rolls);
+    });
+    const unsubCrises = subscribeCrises(roomKey, (list) => setLiveCrises(list));
+
+    const pushHeartbeat = () => {
+      const cur = saveRef.current;
+      if (!cur) return;
+      void upsertPresence(roomKey, {
+        studentName: cur.playerName,
+        rollNumber: cur.rollNumber,
+        avatarId: cur.avatarId || 'scholar_m',
+        roomId: simRef.current.roomId,
+        x: simRef.current.x,
+        y: simRef.current.y,
+        micActive: micLive,
+      });
+    };
+    pushHeartbeat();
+    const hb = window.setInterval(pushHeartbeat, 45000);
+    return () => {
+      window.clearInterval(hb);
+      unsubPresence();
+      unsubCrises();
+    };
+  }, [portalMode, screen, save?.session, save?.currentSemester, onlineActive, micLive]);
 
   // Live Monsoon Rain Ambience (louder outdoors, gentle indoors, respects Mute)
   useEffect(() => {
@@ -661,9 +756,15 @@ export default function App() {
       if (roomLectureAutoPlayedKeyRef.current !== playKey && modal.type === 'none') {
         roomLectureAutoPlayedKeyRef.current = playKey;
         const narration = [
-          `${teacher.name.en}। ${teacher.subject.bn}।`,
+          `${teacher.name.bn} বলছেন। ${teacher.subject.bn}।`,
           teacher.lecture.unitSummary.bn,
+          ...(teacher.lecture.learningObjectives?.length
+            ? ['আজকের শিক্ষণের লক্ষ্য।', ...teacher.lecture.learningObjectives.map((o, idx) => `${idx + 1}। ${o.bn}`)]
+            : []),
           ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}। ${pt.bn}`),
+          ...(teacher.lecture.realExample ? [`বাস্তব উদাহরণ। ${teacher.lecture.realExample.bn}`] : []),
+          ...(teacher.lecture.examFocus ? [`পরীক্ষা ও ভাইভা ফোকাস। ${teacher.lecture.examFocus.bn}`] : []),
+          ...(teacher.lecture.summaryTakeaway ? [teacher.lecture.summaryTakeaway.bn] : []),
         ].join(' ');
         speakLecture(narration, `room_live_${teacher.id}`, 'bn', teacher.gender);
       }
@@ -678,7 +779,7 @@ export default function App() {
       if (roomLectureAutoPlayedKeyRef.current !== playKey) {
         roomLectureAutoPlayedKeyRef.current = playKey;
         speakLecture(
-          `${roomLecture.title}। ${roomLecture.narration.bn}`,
+          `${roomLecture.titleBn}। ${roomLecture.narration.bn}`,
           `room_lecture_${curRoom}`,
           'bn',
           voiceGender
@@ -723,6 +824,9 @@ export default function App() {
       setClassElapsedSec(0);
     }
     setScreen('PLAYING');
+    if (!save.introSeen) {
+      setModal({ type: 'intro' });
+    }
   };
 
   const handleFrontPageLogin = (student: AuthorizedStudentRecord) => {
@@ -735,6 +839,9 @@ export default function App() {
       }
       setPendingVerifiedStudent(null);
       setScreen('PLAYING');
+      if (!save.introSeen) {
+        setModal({ type: 'intro' });
+      }
       return;
     }
     sfx.click();
@@ -762,10 +869,12 @@ export default function App() {
     setClassElapsedSec(0);
     lateCheckedForPeriodRef.current = false;
     onTimeAwardedForPeriodRef.current = false;
-    setModal({ type: 'none' });
+    setModal({ type: 'intro' });
     autoTalkBlockedRef.current.clear();
     setScreen('PLAYING');
-    showToast(`স্বাগতম ${name}! প্রথম ১০ মিনিটের ক্লাসের কাউন্টডাউন শুরু হয়েছে।`);
+    showToast(
+      `স্বাগতম ${name}! পরের ক্লাস শুরু হতে ২ মিনিট বাকি — নিচের "যাও →" বাটনে ট্যাপ করে সহজেই শুরু করো!`
+    );
   };
 
   const toggleWeatherSeason = () => {
@@ -793,8 +902,28 @@ export default function App() {
   const toggleMute = () => {
     if (!save) return;
     const nextMuted = !save.muted;
-    setAudioMuted(nextMuted);
+    setAudioPreferences({
+      muted: nextMuted,
+      sfxEnabled: save.sfxEnabled ?? true,
+      voiceEnabled: save.voiceEnabled ?? true,
+    });
     updateSave((p) => ({ ...p, muted: nextMuted }));
+  };
+
+  const handleSaveAndLogout = () => {
+    if (save) {
+      persistSave(save);
+      if (isOnlineVerified()) {
+        const roomKey = getOnlineRoomKey(save.session, (save.currentSemester || 1) as Semester);
+        void removePresence(roomKey);
+      }
+    }
+    stopLectureSpeech();
+    stopVandeMataram();
+    setMicLive(false);
+    setModal({ type: 'none' });
+    setScreen('TITLE');
+    showToast('তোমার অগ্রগতি সেভ করে লগ-আউট করা হয়েছে।');
   };
 
   // Trigger interaction with an NPC
@@ -852,7 +981,7 @@ export default function App() {
       const syncQuestDialogue = (lines: DialogueLine[]) => {
         const liveGender = getNpcVoiceGender(npc.name.en);
         return lines.map((line) => {
-          if (line.speakerId === npc.id) {
+          if (line.speakerId === npc.id || (line.speakerId !== 'player' && line.side === 'right')) {
             return {
               ...line,
               speakerName: npc.name,
@@ -917,6 +1046,38 @@ export default function App() {
       }
       if (npc.stationAction === 'village_dengue_camp') {
         setModal({ type: 'monsoon_village', speakerNpcId: npc.id });
+        return;
+      }
+      if (npc.stationAction === 'security_check') {
+        if (isAfterDismissal(gameMinutesRef.current)) {
+          const msgBn = 'কলেজ ছুটি হয়ে গেছে! এখন সব ক্লাস বন্ধ। তাড়াতাড়ি হোস্টেলে যাও।';
+          speakLecture(msgBn, 'security_kaku_dismiss', 'bn', 'male');
+          showToast('Security Kaku: কলেজ ছুটি হয়ে গেছে! তাড়াতাড়ি হোস্টেলে যাও।');
+          return;
+        }
+        const msgBn = uniformOn
+          ? 'বেশ ভালো! তোমার কলেজ ড্রেস আর আইডেন্টিটি কার্ড যাচাই হয়ে গেছে। এখন ভেতরে ঢুকে ১০:৪০-এর প্রার্থনা ও ১১টার ক্লাসে যাও।'
+          : 'আরে দাঁড়াও! তুমি এখনো কলেজ ড্রেস পরোনি। আমি ড্রেস ঠিক করে দিচ্ছি—আইডি কার্ড দেখিয়ে ভেতরে যাও!';
+        speakLecture(msgBn, 'security_kaku_check', 'bn', 'male');
+        if (!uniformOn) {
+          setUniformOn(true);
+          try {
+            localStorage.setItem('bed_uniform_on', '1');
+          } catch {
+            // ignore storage errors
+          }
+        }
+        if (!idCheckedToday) {
+          setIdCheckedToday(true);
+          updateSave((p) => {
+            const nextXp = p.xp + 10;
+            return { ...p, xp: nextXp, level: computeLevelFromXp(nextXp) };
+          });
+          sfx.correct();
+          showToast('ড্রেস ও আইডি কার্ড যাচাই সম্পন্ন ✓ (+10 XP)');
+        } else {
+          showToast('ড্রেস ও আইডি কার্ড ঠিক আছে ✓');
+        }
         return;
       }
 
@@ -999,7 +1160,9 @@ export default function App() {
       lastTs = ts;
       elapsed += dt;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const gfx = saveRef.current?.graphicsQuality || 'high';
+      const dprCap = gfx === 'low' ? 1 : gfx === 'medium' ? 1.5 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       const rect = canvas.getBoundingClientRect();
       const vw = Math.max(300, rect.width);
       const vh = Math.max(300, rect.height);
@@ -1010,13 +1173,64 @@ export default function App() {
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Responsive zoom so characters & full top rooms stay crisp and clearly visible on phones
-      const targetZoom = vw < 430 ? 0.68 : vw < 640 ? 0.76 : vw < 820 ? 0.86 : vw < 1100 ? 0.96 : 1.06;
+      // Cozy RPG camera zoom so characters, teachers & doorways feel crisp and clearly readable
+      const targetZoom = vw < 430 ? 0.88 : vw < 640 ? 0.94 : vw < 820 ? 1.0 : vw < 1100 ? 1.04 : 1.12;
       const sim = simRef.current;
       sim.zoom += (targetZoom - sim.zoom) * 0.15;
 
       const curSave = saveRef.current;
       const isPaused = modalRef.current.type !== 'none';
+
+      // Advance 24-hour compressed day cycle (24 real minutes = 24 game hours)
+      if (!isPaused && curSave) {
+        gameMinutesRef.current = normalizeGameMinutes(
+          gameMinutesRef.current + dt * GAME_MINUTES_PER_REAL_SECOND
+        );
+        const nowPhase = getDayPhase(gameMinutesRef.current);
+        if (nowPhase !== prevDayPhaseRef.current) {
+          prevDayPhaseRef.current = nowPhase;
+          if (nowPhase === 'hostel_morning') {
+            sfx.bell();
+            setIdCheckedToday(false);
+            setBreakfastDoneToday(false);
+            setAssemblyDoneToday(false);
+            setUniformOn(false);
+            securityEscortRef.current.voiceCount = 0;
+            showToast('সকাল ৬:৩০টা! হস্টেলের ঘণ্টা বেজেছে — ঘুম থেকে উঠে খাবার খেয়ে কলেজ ড্রেস পরো।');
+          } else if (nowPhase === 'assembly') {
+            sfx.bell();
+            showToast('সকাল ১০:৪০টা! সবাই অ্যাসেম্বলি হলে যাও, সকালের প্রার্থনা শুরু হচ্ছে।');
+          } else if (nowPhase === 'college_hours') {
+            sfx.bell();
+            showToast('সকাল ১১:০০টা! ক্লাস ও সব কলেজ অ্যাক্টিভিটি শুরু হলো।');
+          } else if (nowPhase === 'dismissal') {
+            sfx.bell();
+            securityEscortRef.current.voiceCount = 0;
+            securityEscortRef.current.lastWarnAt = 0;
+            updateSave((p) => (p.bellPhase === 'class_active' ? { ...p, bellPhase: 'break' } : p));
+            showToast('৪:৩০টা ছুটির ঘণ্টা! সব ক্লাস বন্ধ — Security Kaku তোমায় হস্টেলে যেতে বলছেন।');
+            speakLecture(
+              'কলেজ ছুটি হয়ে গেছে! সব ক্লাস বন্ধ হয়ে গেছে। সবাই বাড়ি চলে যাচ্ছে, তুমি তাড়াতাড়ি হোস্টেলে যাও।',
+              'dismissal_bell',
+              'bn',
+              'male'
+            );
+          }
+        }
+        const nowOnCampus = areCollegeNpcsOnCampus(gameMinutesRef.current);
+        if (nowOnCampus !== prevOnCampusRef.current) {
+          prevOnCampusRef.current = nowOnCampus;
+        }
+        if (elapsed - lastClockUiPushRef.current > 0.5) {
+          lastClockUiPushRef.current = elapsed;
+          setClockMin(gameMinutesRef.current);
+        }
+        if (elapsed - lastClockPersistRef.current > 15) {
+          lastClockPersistRef.current = elapsed;
+          const m = Math.round(gameMinutesRef.current);
+          updateSave((p) => ({ ...p, gameMinutes: m }));
+        }
+      }
 
       // Movement input vector
       let ix = 0;
@@ -1059,9 +1273,12 @@ export default function App() {
         iy /= mag;
       }
 
-      // Apply movement with clean axis-separated wall sliding
+      // Apply movement with clean axis-separated wall sliding (+ Shift sprint!)
       const staminaBoost = curSave && curSave.stamina < 15 ? 0.78 : 1;
-      const moveSpeed = PLAYER_SPEED * staminaBoost;
+      const isSprinting =
+        keysRef.current.has('shift') && Boolean(curSave && curSave.stamina >= 15);
+      const userSpeedMult = Math.min(2, Math.max(0.5, curSave?.moveSpeed ?? 1));
+      const moveSpeed = PLAYER_SPEED * staminaBoost * userSpeedMult * (isSprinting ? 1.38 : 1);
       sim.vx = ix * moveSpeed;
       sim.vy = iy * moveSpeed;
 
@@ -1085,8 +1302,14 @@ export default function App() {
 
         stepSoundTimerRef.current -= dt;
         if (stepSoundTimerRef.current <= 0) {
-          sfx.step();
-          stepSoundTimerRef.current = 0.28;
+          const surf =
+            sim.roomId === 'balughata_road'
+              ? 'road'
+              : sim.roomId === 'courtyard' || sim.roomId === 'sports_ground' || sim.roomId === 'village'
+                ? 'grass'
+                : 'tile';
+          sfx.footstepSurface(surf);
+          stepSoundTimerRef.current = isSprinting ? 0.21 : 0.29;
         }
 
         dustTimerRef.current -= dt;
@@ -1125,7 +1348,7 @@ export default function App() {
             dailyGoals: { ...dg, roomsVisited: visited },
           };
         });
-        // Entering Room 101 during an active 10-minute scheduled class -> On-Time bonus vs Late questioning!
+        // Entering Room 101 during an active scheduled class -> On-Time bonus vs Late questioning!
         if (
           room.id === 'room101' &&
           prevRoom !== 'room101' &&
@@ -1192,10 +1415,22 @@ export default function App() {
         if (pt.y > 1120) pt.y = 650;
       }
 
-      // Classmates sit neatly at Room 101 desks during class bell, otherwise stroll outside!
+      // Classmates gather in Assembly Hall at 10:40 AM, sit in Room 101 during active classes, roam otherwise, and go home at 4:30 PM!
       const isClassInSession = curSave?.bellPhase === 'class_active';
-      for (const peer of roamingPeersRef.current) {
-        if (isClassInSession) {
+      const inAssembly = isAssemblyTime(gameMinutesRef.current);
+      const studentsPresent = areCollegeNpcsOnCampus(gameMinutesRef.current);
+      const visiblePeers = studentsPresent ? roamingPeersRef.current : [];
+      visiblePeers.forEach((peer, idx) => {
+        if (inAssembly) {
+          const col = idx % 5;
+          const row = Math.floor(idx / 5) % 4;
+          const targetX = 940 + col * 80;
+          const targetY = 1920 + row * 48;
+          peer.x += (targetX - peer.x) * Math.min(1, dt * 4.5);
+          peer.y += (targetY - peer.y) * Math.min(1, dt * 4.5);
+          peer.facing = 'up';
+          peer.walkPhase = Math.hypot(targetX - peer.x, targetY - peer.y) > 8 ? dt * 6 : 0;
+        } else if (isClassInSession) {
           peer.x += (peer.seatX - peer.x) * Math.min(1, dt * 8);
           peer.y += (peer.seatY - peer.y) * Math.min(1, dt * 8);
           peer.facing = 'up';
@@ -1214,6 +1449,47 @@ export default function App() {
             peer.facing = 'right';
           }
         }
+      });
+
+      // Security Kaku follows the student after 4:30 PM until they leave the college campus!
+      const sec = securityEscortRef.current;
+      const shouldEscort =
+        !isPaused &&
+        isAfterDismissal(gameMinutesRef.current) &&
+        isInsideCollegeCampus(sim.roomId);
+      if (shouldEscort) {
+        if (!sec.active) {
+          sec.active = true;
+          sec.x = sim.x + (sim.x > 1360 ? -90 : 90);
+          sec.y = Math.min(WORLD_HEIGHT - 120, Math.max(120, sim.y + 42));
+        }
+        const dx = sim.x - sec.x;
+        const dy = sim.y - sec.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 64) {
+          const step = Math.min(dist - 58, 118 * dt);
+          sec.x += (dx / dist) * step;
+          sec.y += (dy / dist) * step;
+          sec.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+          sec.walkPhase += dt * 8;
+        } else {
+          sec.walkPhase = 0;
+        }
+        const nowMs = Date.now();
+        if (nowMs - sec.lastWarnAt > 7000) {
+          sec.lastWarnAt = nowMs;
+          showToast('Security Kaku: কলেজ ছুটি হয়ে গেছে! তাড়াতাড়ি হোস্টেলে যাও।');
+          if (sec.voiceCount < 2) {
+            sec.voiceCount += 1;
+            speakLecture('কলেজ ছুটি হয়ে গেছে! তাড়াতাড়ি হোস্টেলে যাও।', 'sec_escort_warn', 'bn', 'male');
+          }
+        }
+      } else {
+        sec.active = false;
+        sec.x = 1360;
+        sec.y = 1094;
+        sec.facing = 'up';
+        sec.walkPhase = 0;
       }
 
       // Decay footstep dust puffs
@@ -1260,7 +1536,7 @@ export default function App() {
       // Check nearest roaming classmate for peer chat!
       let closestPeerId: string | null = null;
       let closestPeerDist = 74;
-      for (const peer of roamingPeersRef.current) {
+      for (const peer of visiblePeers) {
         const pd = Math.hypot(peer.x - sim.x, peer.y - sim.y);
         if (pd < closestPeerDist) {
           closestPeerDist = pd;
@@ -1282,6 +1558,54 @@ export default function App() {
         startVandeMataram();
       } else if (!canPlayFlagMusic || flagDist > 168) {
         stopVandeMataram();
+      }
+
+      // Interactive 2D Corridor Zones: Washroom (+15 Energy), Rest Room (+25 Energy), Stairs prompt
+      const onWashroom =
+        sim.roomId === 'lower_corridor' &&
+        sim.x >= 2225 &&
+        sim.x <= 2343 &&
+        sim.y >= 1134 &&
+        sim.y <= 1232;
+      const onRestroom =
+        sim.roomId === 'lower_corridor' &&
+        sim.x >= 2354 &&
+        sim.x <= 2472 &&
+        sim.y >= 1134 &&
+        sim.y <= 1232;
+      const onStairs =
+        (sim.roomId === 'upper_corridor' &&
+          ((sim.x >= 100 && sim.x <= 228 && sim.y >= 488 && sim.y <= 574) ||
+            (sim.x >= 2342 && sim.x <= 2468 && sim.y >= 488 && sim.y <= 574))) ||
+        (sim.roomId === 'lower_corridor' &&
+          sim.x >= 100 &&
+          sim.x <= 228 &&
+          sim.y >= 1138 &&
+          sim.y <= 1228);
+      if (onStairs !== nearStairsRef.current) {
+        nearStairsRef.current = onStairs;
+        setNearStairs2D(onStairs);
+      }
+
+      const nowMs = Date.now();
+      if (onWashroom && !isPaused && nowMs > (facilityCooldownRef.current.washroom || 0)) {
+        facilityCooldownRef.current.washroom = nowMs + 12000;
+        sfx.correct();
+        updateSave((p) => ({
+          ...p,
+          stamina: Math.min(p.maxStamina, p.stamina + 15),
+        }));
+        spawnFloatingText('+15 Energy', '#7DD3FC');
+        showToast('Washroom · ফ্রেশ হয়ে গেলে (+15 Energy)');
+      } else if (onRestroom && !isPaused && nowMs > (facilityCooldownRef.current.restroom || 0)) {
+        facilityCooldownRef.current.restroom = nowMs + 14000;
+        sfx.correct();
+        updateSave((p) => ({
+          ...p,
+          stamina: Math.min(p.maxStamina, p.stamina + 25),
+        }));
+        spawnFloatingText('+25 Energy', '#86EFAC');
+        showToast('Rest Room · একটু বিশ্রাম নিলে (+25 Energy)');
       }
 
       // Throttled floating direction compass arrow (~6 times/sec)
@@ -1329,11 +1653,28 @@ export default function App() {
         interactWithNpc(foundNpc);
       }
 
-      // Render Campus World with dynamic lighting, roaming peers, dust puffs, floating texts & monsoon rain
-      const effectiveTimeOfDay = resolveTimeOfDay(
-        curSave?.timeOfDay,
-        activeQuestRef.current?.semester ?? (curSave && curSave.semExamsPassed.length === 4 ? 4 : 1)
-      );
+      // Render Campus World with dynamic lighting tied to 24h/10m clock when set to 'auto'
+      const effectiveTimeOfDay =
+        !curSave?.timeOfDay || curSave.timeOfDay === 'auto'
+          ? getAutoTimeOfDayFromClock(gameMinutesRef.current)
+          : resolveTimeOfDay(
+              curSave?.timeOfDay,
+              activeQuestRef.current?.semester ?? (curSave && curSave.semExamsPassed.length === 4 ? 4 : 1)
+            );
+
+      const npcsForRender = securityEscortRef.current.active
+        ? liveNpcsRef.current.map((npc) =>
+            npc.id === 'security_kaku'
+              ? {
+                  ...npc,
+                  roomId: sim.roomId,
+                  x: securityEscortRef.current.x,
+                  y: securityEscortRef.current.y,
+                  facing: securityEscortRef.current.facing,
+                }
+              : npc
+          )
+        : liveNpcsRef.current;
 
       renderCampusWorld(
         ctx,
@@ -1354,7 +1695,7 @@ export default function App() {
           name: curSave?.playerName || '',
           currentRoomId: sim.roomId,
         },
-        liveNpcsRef.current,
+        npcsForRender,
         curSave?.language || 'bn',
         activeQuestRef.current,
         completedRoomsRef.current,
@@ -1363,10 +1704,11 @@ export default function App() {
         particlesRef.current,
         elapsed,
         effectiveTimeOfDay,
-        roamingPeersRef.current,
+        visiblePeers,
         dustPuffsRef.current,
         floatingTextsRef.current,
-        curSave?.weatherSeason || 'sunny'
+        curSave?.weatherSeason || 'sunny',
+        curSave?.graphicsQuality || 'high'
       );
 
       rafId = requestAnimationFrame(tick);
@@ -1401,12 +1743,22 @@ export default function App() {
       }
     }
 
-    // Did user tap on a classmate? Open interactive peer chat!
-    for (const peer of roamingPeersRef.current) {
+    // Did user tap on a real-name student NPC? Show their greeting card!
+    const activePeers = areCollegeNpcsOnCampus(gameMinutesRef.current) ? roamingPeersRef.current : [];
+    for (const peer of activePeers) {
       if (Math.hypot(wx - peer.x, wy - (peer.y - 22)) < 44) {
-        if (Math.hypot(sim.x - peer.x, sim.y - peer.y) < 110) {
+        if (Math.hypot(sim.x - peer.x, sim.y - peer.y) < 115) {
           sfx.talk();
-          setModal({ type: 'classmate_chat', peerId: peer.id });
+          setModal({
+            type: 'student_greet',
+            student: {
+              rollNumber: peer.rollNumber,
+              name: peer.name,
+              session: peer.session,
+              semester: peer.semester,
+              section: peer.section,
+            },
+          });
           return;
         }
         tapTargetRef.current = { x: peer.x, y: peer.y };
@@ -1601,6 +1953,15 @@ export default function App() {
   const triggerClassBell = useCallback(() => {
     const cur = saveRef.current;
     if (!cur) return;
+    if (!isClassHours(gameMinutesRef.current)) {
+      const msg = isAfterDismissal(gameMinutesRef.current)
+        ? 'কলেজ ছুটি হয়ে গেছে (৪:৩০ PM)! এখন হোস্টেলে ফিরে গিয়ে বিশ্রাম নাও।'
+        : isAssemblyTime(gameMinutesRef.current)
+          ? 'এখন সকালের প্রার্থনার সময় (১০:৪০–১১:০০)! আগে অ্যাসেম্বলি হলে যাও।'
+          : 'ক্লাস শুরু হবে সকাল ১১:০০ টায়! তার আগে হস্টেল ও আইডি চেক শেষ করো।';
+      showToast(msg);
+      return;
+    }
     if (cur.bellPhase === 'exam_ready' || cur.bellPhase === 'remedial_required') return;
     if ((cur.classesDoneInSem || 0) >= activeClassesPerSem) return;
     sfx.bell();
@@ -1616,11 +1977,11 @@ export default function App() {
       currentClassTeacherId: nextTeacher.id,
     }));
     showToast(
-      `ক্লাসের ঘণ্টা বেজেছে! ৯০ সেকেন্ডের মধ্যে Room 101-এ যাও (${nextTeacher.name.en}), নাহলে Late হবে!`
+      `ক্লাসের ঘণ্টা বেজেছে! ৬০ সেকেন্ডের মধ্যে রুম ১০১-এ যাও (${nextTeacher.name.bn}), নাহলে দেরি হবে!`
     );
   }, [updateSave, showToast, activeClassesPerSem]);
 
-  // Real 10-minute session countdown between classes (from when the game opens!)
+  // Real 2-minute session countdown between classes (ONLY during 11:00 AM – 4:30 PM college class hours!)
   useEffect(() => {
     if (portalMode !== 'student' || screen !== 'PLAYING' || !save) return;
     if ((save.bellPhase || 'break') !== 'break') return;
@@ -1633,6 +1994,7 @@ export default function App() {
         : BREAK_REAL_SECONDS
     );
     const id = window.setInterval(() => {
+      if (!isClassHours(gameMinutesRef.current)) return;
       setBreakGameSec((prev) => {
         const next = Math.max(0, prev - 1);
         if (next === 0) {
@@ -1645,7 +2007,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [portalMode, screen, save?.bellPhase, save?.classesDoneInSem, activeClassesPerSem, liveSettings.breakRealSeconds, triggerClassBell]);
 
-  // Track active class On-Time (0..90s), Late (90..240s), and Missed (>240s) windows!
+  // Track active class On-Time (0..60s), Late (60..120s), and Missed (>120s) windows!
   useEffect(() => {
     if (portalMode !== 'student' || screen !== 'PLAYING' || !save) return;
     if (save.bellPhase !== 'class_active') return;
@@ -1674,7 +2036,7 @@ export default function App() {
           confidence: Math.max(20, p.confidence - 5),
         }));
         showToast(
-          'এই ১০ মিনিটের ক্লাসে সময়ে যোগ না দেওয়ায় এটি Missed হিসেবে নথিভুক্ত হয়েছে! (-5 Confidence) পরের ক্লাস ১০ মিনিট পর।'
+          'সময়ে ক্লাসে যোগ না দেওয়ায় এটি Missed হিসেবে নথিভুক্ত হয়েছে! (-5 Confidence) পরের ক্লাস ২ মিনিট পর।'
         );
       }
     }, 1000);
@@ -1773,8 +2135,8 @@ export default function App() {
           ? `${activeClassesPerSem}টি ক্লাস সম্পন্ন! পরীক্ষা হলে সেমিস্টার ${sem} পরীক্ষা শুরু হয়েছে (পাস নম্বর ${liveSettings.passRatioPct}%)।`
           : `${activeClassesPerSem}/${activeClassesPerSem} classes done! Semester ${sem} Exam is ready (${liveSettings.passRatioPct}% pass mark)!`
         : save.language === 'bn'
-          ? `ছুটির ঘণ্টা! ক্লাস ${doneNow}/${activeClassesPerSem} শেষ (${correctCount}/${totalCount})। ১০ মিনিটের বিরতি শুরু!`
-          : `Recess Bell! Period ${doneNow}/${activeClassesPerSem} done (${correctCount}/${totalCount}). Break started!`
+          ? `ছুটির ঘণ্টা! ক্লাস ${doneNow}/${activeClassesPerSem} শেষ (${correctCount}/${totalCount})। ২ মিনিটের বিরতি শুরু!`
+          : `Recess Bell! Period ${doneNow}/${activeClassesPerSem} done (${correctCount}/${totalCount}). 2-min break started!`
     );
   };
 
@@ -1971,25 +2333,183 @@ export default function App() {
   const nextXpGoal = xpForNextLevel(save.level);
   const activeQuestRoom = activeQuest ? getRoomById(activeQuest.roomId) : null;
 
-  return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#2B3B2E] select-none touch-none">
-      {/* Live 60fps Campus Canvas */}
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handleCanvasPointerDown}
-        className="block h-full w-full touch-none cursor-pointer"
-      />
+  const sleepAtHostelBed = () => {
+    const nextMins = HOSTEL_WAKE_MIN; // 06:30 AM Hostel wake-up bell!
+    gameMinutesRef.current = nextMins;
+    prevOnCampusRef.current = false;
+    prevDayPhaseRef.current = 'hostel_morning';
+    securityEscortRef.current.active = false;
+    securityEscortRef.current.voiceCount = 0;
+    setClockMin(nextMins);
+    setIdCheckedToday(false);
+    setBreakfastDoneToday(false);
+    setAssemblyDoneToday(false);
+    setUniformOn(false);
+    try {
+      localStorage.setItem('bed_uniform_on', '0');
+    } catch {
+      // ignore
+    }
+    updateSave((p) => {
+      const nextXp = p.xp + 20;
+      const nextLevel = computeLevelFromXp(nextXp);
+      if (nextLevel > p.level) sfx.levelUp();
+      return {
+        ...p,
+        xp: nextXp,
+        level: nextLevel,
+        stamina: p.maxStamina,
+        bellPhase: 'break',
+        gameMinutes: nextMins,
+        hostelDoneIds: (p.hostelDoneIds || []).includes('sleep')
+          ? p.hostelDoneIds
+          : [...(p.hostelDoneIds || []), 'sleep'],
+      };
+    });
+    sfx.bell();
+    speakLecture(
+      'সুপ্রভাত! সকাল সাড়ে ছয়টা বেজেছে, হস্টেলের ঘণ্টা বাজছে। এখন ঘুম থেকে উঠে হস্টেল ক্যান্টিনে সকালের খাবার খাও এবং কলেজ ড্রেস পরে কলেজে যাও।',
+      'hostel_sleep',
+      'bn',
+      'female'
+    );
+    showToast('সকাল ৬:৩০টা · হস্টেল বেল বেজেছে! খাবার খেয়ে কলেজ ড্রেস পরো (+20 XP)');
+  };
 
-      {/* Compact Top Game HUD (safe-area aware & slim on mobile!) */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 px-2 pt-[max(0.4rem,env(safe-area-inset-top))] sm:px-4 sm:pt-3 flex flex-col gap-1">
-        <div className="pointer-events-auto flex items-center justify-between gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/40 backdrop-blur-md px-2 py-1.5 sm:px-4 sm:py-2 text-[#FAF7F0] shadow-lg">
-          {/* Player Identity & Room */}
+  return (
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#1D2D22] select-none touch-none">
+      {/* Live 3D Open-World Campus (Default!) or 2D Interior Floorplan */}
+      {viewMode === '3d' ? (
+        <World3DView
+          playerName={save.playerName}
+          playerRollNumber={save.rollNumber}
+          gender={save.gender}
+          semester={(save.currentSemester || 1) as Semester}
+          clockMin={clockMin}
+          paused={modal.type !== 'none'}
+          muted={Boolean(save.muted)}
+          uniformOn={uniformOn}
+          joystickVec={joyState}
+          studentNpcs={roamingPeersRef.current}
+          onToggleUniform={() => {
+            setUniformOn((prev) => {
+              const next = !prev;
+              try {
+                localStorage.setItem('bed_uniform_on', next ? '1' : '0');
+              } catch {
+                // ignore storage errors
+              }
+              showToast(next ? 'কলেজ ড্রেস (Uniform) পরা হয়েছে ✓' : 'ক্যাজুয়াল ড্রেস চালু');
+              return next;
+            });
+          }}
+          onSecurityCheckSpeak={(textBn) => {
+            sfx.talk();
+            speakLecture(textBn, `sec_kaku_${Date.now()}`, 'bn', 'male');
+            showToast(textBn);
+          }}
+          onOpenFacility={(kind) => {
+            if (kind === 'washroom') {
+              sfx.correct();
+              updateSave((p) => ({
+                ...p,
+                stamina: Math.min(p.maxStamina, p.stamina + 15),
+              }));
+              speakLecture('ওয়াশরুম থেকে ফ্রেশ হয়ে এলে! তোমার এনার্জি কিছুটা বেড়েছে।', 'washroom_use', 'bn', 'female');
+              showToast('Washroom · ফ্রেশ হয়ে গেলে (+15 Energy)');
+            } else if (kind === 'restroom') {
+              sfx.correct();
+              updateSave((p) => ({
+                ...p,
+                stamina: Math.min(p.maxStamina, p.stamina + 25),
+              }));
+              speakLecture('বিশ্রাম কক্ষে একটু জিরিয়ে নিলে! এখন আবার মন দিয়ে ক্লাস করতে পারবে।', 'restroom_use', 'bn', 'female');
+              showToast('Rest Room · একটু বিশ্রাম নিলে (+25 Energy)');
+            } else {
+              sfx.talk();
+              speakLecture('সিঁড়ি দিয়ে প্রথম বা দ্বিতীয় তলার ক্লাসরুম, লাইব্রেরি বা আইসিটি ল্যাবে যেতে পারো।', 'stairs_info', 'bn', 'female');
+              setModal({ type: 'map' });
+            }
+          }}
+          onTriggerFlagMusic={(near) => {
+            if (near) startVandeMataram();
+            else stopVandeMataram();
+          }}
+          onSleepAtBed={sleepAtHostelBed}
+          onOpenHostel={() => setModal({ type: 'hostel' })}
+          onOpenCanteen={() => {
+            sfx.talk();
+            setModal({ type: 'canteen' });
+          }}
+          onOpenRoomMenu={(roomId) => {
+            const alias: Record<string, string> = {
+              principal_office: 'principal',
+              multipurpose_hall: 'auditorium',
+              art_music: 'music_studio',
+            };
+            const room = getRoomById(alias[roomId] || roomId);
+            if (room) {
+              setViewMode('2d');
+              handleJumpToRoom(room);
+            }
+          }}
+          onOpenVillage={(v) => {
+            sfx.talk();
+            speakLecture(v.greetingBn, `village_${v.id}`, 'bn', v.villagerGender);
+            setModal({ type: 'monsoon_village' });
+          }}
+          onGreetStudent={(stu) => {
+            sfx.talk();
+            setModal({
+              type: 'student_greet',
+              student: {
+                rollNumber: stu.rollNumber,
+                name: stu.name,
+                session: stu.session,
+                semester: stu.semester,
+                section: stu.section,
+              },
+            });
+          }}
+          onMissionReward={(xpGain, crGain, toastBn) => {
+            updateSave((p) => {
+              const nextXp = p.xp + xpGain;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                credits: p.credits + crGain,
+                confidence: Math.min(100, p.confidence + 4),
+              };
+            });
+            showToast(toastBn);
+          }}
+          onSwitchTo2D={() => setViewMode('2d')}
+        />
+      ) : (
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handleCanvasPointerDown}
+          className="block h-full w-full touch-none cursor-pointer"
+        />
+      )}
+
+      {/* Calm, Minimal Top Game HUD */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:pt-3 flex flex-col gap-1.5">
+        <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-2xl bg-[#13202D]/94 border border-[#FAF7F0]/14 px-2.5 py-1.5 sm:px-4 sm:py-2 text-[#FAF7F0] shadow-lg backdrop-blur-md">
+          {/* Left: Avatar + Room + Quiet Unboxed Metadata */}
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src={save.gender === 'male' ? GAME_ASSETS.portraitAnirban : GAME_ASSETS.portraitRiya}
+              src={
+                save.customPhotoDataUrl ||
+                (save.gender === 'male' ? GAME_ASSETS.portraitAnirban : GAME_ASSETS.portraitRiya)
+              }
               alt={save.playerName}
               referrerPolicy="no-referrer"
               onClick={() => setModal({ type: 'profile' })}
+              title={save.language === 'bn' ? 'প্রোফাইল' : 'Profile'}
               className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover object-top border-2 cursor-pointer shrink-0"
               style={{
                 borderColor:
@@ -1998,185 +2518,288 @@ export default function App() {
               }}
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold leading-tight truncate">
-                <span className="truncate">{currentRoom.shortTag.en}</span>
+              <div className="text-[13px] sm:text-sm font-bold leading-tight text-[#FAF7F0] truncate">
+                {save.language === 'bn' ? currentRoom.shortTag.bn : currentRoom.shortTag.en}
               </div>
-              <div className="flex items-center gap-2 text-[10px] sm:text-xs text-[#CBD5E1] font-mono-num">
-                <span>Lv.{save.level}</span>
-                <span>·</span>
-                <span className="inline-flex items-center gap-0.5 text-[#86EFAC]">
-                  <Zap className="w-3 h-3" />
-                  {save.stamina}%
+              <div className="flex items-center gap-1.5 text-[11px] text-[#CBD5E1] font-mono-num tabular-nums">
+                <span
+                  className={areCollegeNpcsOnCampus(clockMin) ? 'text-[#FDE68A]' : 'text-[#93C5FD]'}
+                  title={`Campus Clock (24 min = 24 hrs) · ${getDayPhase(clockMin)}`}
+                >
+                  {formatGameClock(clockMin)}
                 </span>
-                <span className="hidden sm:inline">·</span>
-                <span className="hidden sm:inline items-center gap-0.5 text-[#FDE68A]">
-                  <Lightbulb className="inline w-3 h-3 mr-0.5 -mt-0.5" />
-                  {save.hintTokens ?? 3}
+                <span aria-hidden="true" className="text-white/30">·</span>
+                <span className="text-[#86EFAC]">
+                  {save.language === 'bn' ? `শক্তি ${save.stamina}` : `Energy ${save.stamina}`}
                 </span>
-                <span className="hidden md:inline">·</span>
-                <span className="hidden md:inline text-[#FDE68A]">
-                  ID: {save.rollNumber} · Sem {save.currentSemester || 1}
+                <span aria-hidden="true" className="hidden sm:inline text-white/30">·</span>
+                <span className="hidden sm:inline text-[#E2E8F0]">
+                  {save.language === 'bn' ? `সেম ${save.currentSemester || 1}` : `Sem ${save.currentSemester || 1}`}
                 </span>
-                {save.streak >= 2 && (
-                  <>
-                    <span>·</span>
-                    <span className="inline-flex items-center gap-0.5 text-[#FBBF24]">
-                      <Flame className="w-3 h-3" />
-                      {save.streak}
-                    </span>
-                  </>
-                )}
               </div>
             </div>
           </div>
 
-          {/* Right Functional Toolbar — All Tabs Strictly in English */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Right: Strictly 4 Obvious Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={toggleWeatherSeason}
-              title="Toggle Monsoon / Rainy Season"
-              className={`inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                (save.weatherSeason || 'sunny') === 'monsoon'
-                  ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
-                  : 'bg-white/10 hover:bg-white/20 text-[#FDE68A]'
-              }`}
+              onClick={toggleMute}
+              aria-label={save.language === 'bn' ? 'সাউন্ড চালু/বন্ধ' : 'Toggle sound'}
+              title={save.language === 'bn' ? 'সাউন্ড চালু/বন্ধ' : 'Sound ON / OFF'}
+              className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl bg-white/8 hover:bg-white/16 text-[#FAF7F0] transition-colors cursor-pointer"
             >
-              {(save.weatherSeason || 'sunny') === 'monsoon' ? (
-                <CloudRain className="w-4 h-4 text-[#E0F2FE]" />
+              {save.muted ? (
+                <VolumeX className="w-[18px] h-[18px] text-[#94A3B8]" />
               ) : (
-                <Sun className="w-4 h-4 text-[#FDE047]" />
+                <Volume2 className="w-[18px] h-[18px] text-[#FDE68A]" />
               )}
-              <span className="hidden xl:inline">
-                {(save.weatherSeason || 'sunny') === 'monsoon' ? 'Monsoon' : 'Sunny'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'monsoon_village' })}
-              title="Village Dengue & Malaria Outreach Camp"
-              className={`inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                (save.weatherSeason || 'sunny') === 'monsoon'
-                  ? 'bg-[#0C4A6E] hover:bg-[#075985] text-[#BAE6FD]'
-                  : 'bg-white/10 hover:bg-white/20 text-[#7DD3FC]'
-              }`}
-            >
-              <HeartHandshake className="w-4 h-4" />
-              <span className="hidden lg:inline">Village</span>
             </button>
             <button
               type="button"
               onClick={() => setModal({ type: 'map' })}
-              title="Campus Map"
-              className="hidden md:inline-flex items-center gap-1.5 min-h-[38px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-white/8 hover:bg-white/16 text-xs font-semibold text-[#FAF7F0] transition-colors cursor-pointer whitespace-nowrap"
             >
               <MapIcon className="w-4 h-4 text-[#D9A441]" />
-              Map
+              {save.language === 'bn' ? 'ম্যাপ' : 'Map'}
             </button>
             <button
               type="button"
-              onClick={() => setModal({ type: 'notebook' })}
-              title="Study Notebook"
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              onClick={() => setViewMode((m) => (m === '3d' ? '2d' : '3d'))}
+              title={save.language === 'bn' ? '2D / 3D দৃশ্য বদলাও' : 'Switch 2D / 3D View'}
+              className="inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-xl bg-white/8 hover:bg-white/16 text-xs font-semibold text-[#FAF7F0] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <BookOpen className="w-4 h-4 text-[#93C5FD]" />
-              <span className="hidden lg:inline">Notes</span>
+              <Box className="w-4 h-4 text-[#7DD3FC]" />
+              <span>{viewMode === '3d' ? '3D' : '2D'}</span>
             </button>
             <button
               type="button"
-              onClick={() => setModal({ type: 'syllabus' })}
-              title="Official WBUTTEPA Syllabus & Marksheet"
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              onClick={() => setMenuOpen(true)}
+              className="relative inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-[#D9A441] hover:bg-[#E5B454] text-xs font-bold text-[#111923] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <ScrollText className="w-4 h-4 text-[#FDE68A]" />
-              <span className="hidden lg:inline">Syllabus</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'govt_school' })}
-              title="Govt. School Internship (Sem 3)"
-              className={`inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                (save.currentSemester || 1) === 3
-                  ? 'bg-[#15803D] hover:bg-[#166534] text-[#FEF9C3]'
-                  : 'bg-white/10 hover:bg-white/20 text-[#FAF7F0]'
-              }`}
-            >
-              <School className="w-4 h-4 text-[#86EFAC]" />
-              <span className="hidden lg:inline">School</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'study_tools' })}
-              title="Study Lab: 5E LD Builder, Micro-Teaching & Mock Exam"
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-[#D9A441]/25 hover:bg-[#D9A441]/40 border border-[#D9A441]/50 text-xs font-semibold text-[#FEF3C7] whitespace-nowrap cursor-pointer"
-            >
-              <Layers className="w-4 h-4 text-[#FDE68A]" />
-              <span className="hidden lg:inline">Lab</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'leaderboard' })}
-              title="Batch Leaderboard"
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
-            >
-              <Trophy className="w-4 h-4 text-[#FDE047]" />
-              <span className="hidden xl:inline">Rank</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'outreach' })}
-              title="College Outreach Programs"
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold whitespace-nowrap cursor-pointer"
-            >
-              <Award className="w-4 h-4 text-[#5EEAD4]" />
-              <span className="hidden xl:inline">Outreach</span>
-            </button>
-            <PWAInstallButton compact />
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'sheets' })}
-              title="Send Results to Google Sheets"
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] px-2 sm:px-2.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-xs font-bold whitespace-nowrap cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-[#CCFBF1]" />
-              <span className="hidden sm:inline">Sheets</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'profile' })}
-              title="Profile & Badges"
-              className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-            >
-              <User className="w-4 h-4 text-[#FDE68A]" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              title="Toggle Instruction Language"
-              className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] px-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5 sm:mr-1" />
-              <span className="hidden sm:inline">{save.language === 'bn' ? 'EN' : 'BN'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleMute}
-              title="Mute Audio"
-              className="hidden sm:inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-            >
-              {save.muted ? <VolumeX className="w-4 h-4 text-[#94A3B8]" /> : <Volume2 className="w-4 h-4 text-[#E2E8F0]" />}
+              <Menu className="w-4 h-4" />
+              <span>{save.language === 'bn' ? 'মেনু' : 'Menu'}</span>
+              {(liveCrises.some((c) => c.status === 'active') || micLive) && (
+                <span className="h-2 w-2 rounded-full bg-rose-600" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Live Class Bell Schedule Bar (5 Classes -> 40% Exam -> Principal Remedial -> Next Sem) */}
+        {/* Optional Single Slim Crisis Alert (only when live crisis is active) */}
+        {modal.type === 'none' && liveCrises.some((c) => c.status === 'active') && (
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'online_hub', initialTab: 'crisis' })}
+            className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-xl bg-rose-700/95 border border-rose-200/60 px-3 py-1.5 text-xs font-semibold text-white shadow-md cursor-pointer"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+            <span>
+              {save.language === 'bn' ? 'দলগত সমস্যা: ' : 'Group Crisis: '}
+              {liveCrises.find((c) => c.status === 'active')?.title}
+            </span>
+          </button>
+        )}
+
+        {/* Live Schedule Bar: follows real college day (6:30 Hostel -> 10:00 ID Check -> 10:40 Assembly -> 11:00–4:30 Classes -> 4:30 Dismissal) */}
         {modal.type === 'none' && (() => {
           const curSem = (save.currentSemester || 1) as Semester;
           const doneCls = save.classesDoneInSem || 0;
           const phase = save.bellPhase || 'break';
+          const dayPhase = getDayPhase(clockMin);
           const mm = String(Math.floor(breakGameSec / 60)).padStart(2, '0');
           const ss = String(Math.floor(breakGameSec % 60)).padStart(2, '0');
           const activeTeacher = CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId);
+
+          // 1) After 4:30 PM Dismissal: ALL classes closed — guide player back to Hostel!
+          if (dayPhase === 'dismissal' || dayPhase === 'evening' || dayPhase === 'night') {
+            return (
+              <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-[#7F1D1D]/95 border border-[#FCA5A5]/60 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#FEE2E2]">
+                  <Bell className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                  <span>
+                    {save.language === 'bn'
+                      ? 'কলেজ ছুটি (৪:৩০ PM) · সব ক্লাস বন্ধ'
+                      : 'College Closed (4:30 PM)'}
+                  </span>
+                </div>
+                {currentRoom.id !== 'hostel_room' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const hostel = getRoomById('hostel_room');
+                      if (hostel) handleJumpToRoom(hostel);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#312E81] hover:bg-[#3730A3] border border-[#FDE047]/65 px-3 py-1.5 text-[11px] font-bold text-[#FEF9C3] cursor-pointer"
+                  >
+                    <BedDouble className="w-3.5 h-3.5 shrink-0" />
+                    <span>{save.language === 'bn' ? 'হস্টেলে যাও →' : 'Go to Hostel →'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={sleepAtHostelBed}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#312E81] hover:bg-[#3730A3] border border-[#FDE047]/65 px-3 py-1.5 text-[11px] font-bold text-[#FEF9C3] cursor-pointer"
+                  >
+                    <BedDouble className="w-3.5 h-3.5 shrink-0" />
+                    <span>{save.language === 'bn' ? 'বিছানায় ঘুমাও (৬:৩০ AM)' : 'Sleep → 6:30 AM'}</span>
+                  </button>
+                )}
+              </div>
+            );
+          }
+
+          // 2) 6:30 AM – 10:00 AM Hostel Morning Routine (Breakfast -> Uniform -> College Gate)
+          if (dayPhase === 'hostel_morning') {
+            return (
+              <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F]/94 border border-[#FDE68A]/50 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#FEF3C7]">
+                  <Sun className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                  <span>
+                    {!breakfastDoneToday
+                      ? 'সকালের রুটিন ১/৩: হস্টেল ক্যান্টিনে খাবার খাও'
+                      : !uniformOn
+                        ? 'সকালের রুটিন ২/৩: কলেজ ড্রেস ও আইডি পরো'
+                        : 'সকালের রুটিন ৩/৩: ১০:০০ টায় কলেজে যাও!'}
+                  </span>
+                </div>
+                {!breakfastDoneToday || !uniformOn ? (
+                  <button
+                    type="button"
+                    onClick={() => setModal({ type: 'hostel' })}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] hover:bg-[#E8B857] px-3 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                  >
+                    {!breakfastDoneToday ? 'হস্টেল ক্যান্টিন →' : 'কলেজ ড্রেস পরো →'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameMinutesRef.current = COLLEGE_OPEN_MIN;
+                      prevDayPhaseRef.current = 'morning_arrival';
+                      prevOnCampusRef.current = true;
+                      setClockMin(COLLEGE_OPEN_MIN);
+                      const gate = getRoomById('courtyard');
+                      if (gate) handleJumpToRoom(gate);
+                      sfx.bell();
+                      showToast('সকাল ১০:০০টা! গেটে Security Kaku-র কাছে আইডি কার্ড চেক করাও।');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0F766E] hover:bg-[#115E59] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    কলেজ গেটে যাও (১০:০০) →
+                  </button>
+                )}
+              </div>
+            );
+          }
+
+          // 3) 10:00 AM – 10:40 AM Gate Entry & Security ID Check
+          if (dayPhase === 'morning_arrival') {
+            return (
+              <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F]/94 border border-[#FDE68A]/50 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#FEF3C7]">
+                  <School className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                  <span>
+                    {idCheckedToday
+                      ? 'আইডি চেক সম্পন্ন ✓ · ১০:৪০ AM অ্যাসেম্বলি প্রার্থনা'
+                      : 'গেটে Security Kaku-র কাছে ড্রেস ও আইডি চেক করাও'}
+                  </span>
+                </div>
+                {!idCheckedToday ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const kaku = liveNpcsRef.current.find((n) => n.id === 'security_kaku');
+                      if (kaku) interactWithNpc(kaku);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] hover:bg-[#E8B857] px-3 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                  >
+                    আইডি চেক করাও ✓
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameMinutesRef.current = ASSEMBLY_START_MIN;
+                      prevDayPhaseRef.current = 'assembly';
+                      setClockMin(ASSEMBLY_START_MIN);
+                      const aud = getRoomById('auditorium');
+                      if (aud) handleJumpToRoom(aud);
+                      sfx.bell();
+                      showToast('সকাল ১০:৪০টা! সবাই অ্যাসেম্বলি হলে প্রার্থনার জন্য এসেছে।');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0F766E] hover:bg-[#115E59] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    অ্যাসেম্বলি হলে যাও (১০:৪০) →
+                  </button>
+                )}
+              </div>
+            );
+          }
+
+          // 4) 10:40 AM – 11:00 AM Morning Assembly Prayer
+          if (dayPhase === 'assembly') {
+            return (
+              <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-[#4C1D95]/95 border border-[#DDD6FE]/60 px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#F5F3FF]">
+                  <Flower2 className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
+                  <span>
+                    {assemblyDoneToday
+                      ? 'প্রার্থনা সম্পন্ন ✓ · ১১:০০ AM ক্লাস শুরু হবে'
+                      : 'সকাল ১০:৪০ AM · অ্যাসেম্বলি হলে প্রার্থনা'}
+                  </span>
+                </div>
+                {currentRoom.id !== 'auditorium' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const aud = getRoomById('auditorium');
+                      if (aud) handleJumpToRoom(aud);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#FDE047] hover:bg-[#FACC15] px-3 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                  >
+                    অ্যাসেম্বলি হলে যাও →
+                  </button>
+                ) : !assemblyDoneToday ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAssemblyDoneToday(true);
+                      startVandeMataram();
+                      updateSave((p) => {
+                        const nextXp = p.xp + 25;
+                        return {
+                          ...p,
+                          xp: nextXp,
+                          level: computeLevelFromXp(nextXp),
+                          confidence: Math.min(100, p.confidence + 5),
+                        };
+                      });
+                      sfx.correct();
+                      showToast('সকালের প্রার্থনা সম্পন্ন! (+25 XP) · ১১:০০ AM থেকে ক্লাস শুরু হবে।');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#FDE047] hover:bg-[#FACC15] px-3 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                  >
+                    সকালের প্রার্থনা করো (বন্দে মাতরম)
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameMinutesRef.current = CLASS_START_MIN;
+                      prevDayPhaseRef.current = 'college_hours';
+                      setClockMin(CLASS_START_MIN);
+                      sfx.bell();
+                      showToast('সকাল ১১:০০টা! ক্লাস ও সব কলেজ অ্যাক্টিভিটি শুরু হলো।');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0F766E] hover:bg-[#115E59] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    ১১:০০ ক্লাস শুরু করো →
+                  </button>
+                )}
+              </div>
+            );
+          }
 
           if (phase === 'remedial_required') {
             return (
@@ -2244,11 +2867,15 @@ export default function App() {
                     : 'bg-[#1D4ED8]/95 border-[#93C5FD]'
                 }`}
               >
-                <Bell className="w-3.5 h-3.5 text-[#FDE047] animate-bounce shrink-0" />
+                <Bell className="w-3.5 h-3.5 text-[#FDE047] shrink-0" />
                 <span>
-                  {isLate
-                    ? `Late! Join Room 101 · ${rmm}:${rss} left (${activeTeacher?.name.en || ''})`
-                    : `Class Live · On-Time ${rmm}:${rss} · Room 101 (${activeTeacher?.name.en || ''})`}
+                  {save.language === 'bn'
+                    ? isLate
+                      ? `দেরি হয়েছে! এখনই ক্লাসে ঢোকো · ${rmm}:${rss} (${activeTeacher?.name.bn || ''})`
+                      : `ক্লাস চলছে · রুম ১০১-এ যাও · ${rmm}:${rss} (${activeTeacher?.name.bn || ''})`
+                    : isLate
+                      ? `Late! Join Room 101 · ${rmm}:${rss} left (${activeTeacher?.name.en || ''})`
+                      : `Class Live · On-Time ${rmm}:${rss} · Room 101 (${activeTeacher?.name.en || ''})`}
                 </span>
               </button>
             );
@@ -2256,27 +2883,49 @@ export default function App() {
 
           return (
             <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
-              <div className="inline-flex items-center gap-2 rounded-lg bg-[#1A2A3B]/90 border border-[#D9A441]/50 px-2.5 py-1.5 text-[11px] sm:text-xs text-[#FEF3C7] font-mono-num">
+              <div className="inline-flex items-center gap-2 rounded-lg bg-[#1A2A3B]/92 border border-[#D9A441]/50 px-2.5 py-1.5 text-[11px] sm:text-xs text-[#FEF3C7] font-mono-num">
                 <Bell className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
                 <span>
-                  Sem {curSem} · {doneCls}/{activeClassesPerSem} · Next Class {mm}:{ss}
+                  {save.language === 'bn'
+                    ? `সেম ${curSem} · ক্লাস ${doneCls}/${activeClassesPerSem} · পরের ক্লাস ${mm}:${ss}`
+                    : `Sem ${curSem} · ${doneCls}/${activeClassesPerSem} · Next Class ${mm}:${ss}`}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={triggerClassBell}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] hover:bg-[#E8B857] px-2.5 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] hover:bg-[#E8B857] px-2.5 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer whitespace-nowrap"
               >
-                Next Bell
+                {save.language === 'bn' ? 'এখনই ক্লাস' : 'Start Class'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDayJourneyOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#142030]/92 hover:bg-[#1E3A5F] border border-[#D9A441]/55 px-2.5 py-1.5 text-[11px] font-bold text-[#FDE68A] cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3 h-3 shrink-0" />
+                {save.language === 'bn' ? 'আজকের দিন' : "Today's Day"}
               </button>
               {activeQuest && (
                 <button
                   type="button"
-                  onClick={() => setModal({ type: 'map' })}
-                  className="hidden sm:inline-flex items-center gap-1.5 max-w-xs rounded-lg bg-[#1A2A3B]/85 border border-white/20 px-2.5 py-1.5 text-[11px] text-[#E2E8F0] truncate cursor-pointer"
+                  onClick={() => {
+                    if (activeQuestRoom) {
+                      handleJumpToRoom(activeQuestRoom);
+                    } else {
+                      setModal({ type: 'map' });
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 max-w-[260px] sm:max-w-sm rounded-lg bg-[#0F3D3E]/95 hover:bg-[#134E4A] border border-[#5EEAD4]/55 px-2.5 py-1.5 text-[11px] text-[#ECFDF5] cursor-pointer"
                 >
-                  <Compass className="w-3 h-3 text-[#F59E0B] shrink-0" />
-                  <span className="truncate">{activeQuest.objectiveHint[save.language]}</span>
+                  <Compass className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
+                  <span className="truncate font-medium">
+                    {save.language === 'bn' ? 'এখন: ' : 'Next: '}
+                    {activeQuest.objectiveHint[save.language]}
+                  </span>
+                  <span className="shrink-0 font-bold text-[#99F6E4]">
+                    {save.language === 'bn' ? 'যাও →' : 'Go →'}
+                  </span>
                 </button>
               )}
             </div>
@@ -2284,43 +2933,17 @@ export default function App() {
         })()}
 
         {!activeQuest && modal.type === 'none' && (
-          <div className="pointer-events-auto self-start flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'certificate' })}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A5F]/95 border border-[#D9A441] px-3 py-1.5 text-xs font-bold text-[#FEF3C7] cursor-pointer"
-            >
-              <Award className="w-4 h-4 text-[#FDE68A]" />
-              {save.language === 'bn' ? 'স্নাতক সনদ দেখো' : 'View Certificate'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'sheets' })}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#065F46]/92 border border-[#6EE7B7] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-[#CCFBF1]" />
-              {save.language === 'bn' ? 'Sheets-এ পাঠাও' : 'Export to Sheets'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'certificate' })}
+            className="pointer-events-auto self-start inline-flex items-center gap-2 rounded-xl bg-[#13202D]/92 border border-[#D9A441]/60 px-3 py-1.5 text-xs font-semibold text-[#FEF3C7] shadow-md cursor-pointer"
+          >
+            <Award className="w-4 h-4 text-[#FDE68A]" />
+            {save.language === 'bn' ? 'স্নাতক সনদ দেখো' : 'View Certificate'}
+          </button>
         )}
 
-        {/* Festival / Event Decorative Banner */}
-        {modal.type === 'none' &&
-          (save.festivalTheme || 'normal') !== 'normal' &&
-          (() => {
-            const theme = FESTIVAL_THEMES.find((f) => f.id === save.festivalTheme);
-            if (!theme || !theme.bannerText) return null;
-            return (
-              <div
-                className="pointer-events-none self-start inline-flex items-center gap-2 rounded-lg px-3 py-1 text-[11px] font-bold text-[#141C24] shadow-md"
-                style={{ backgroundColor: theme.accentHex }}
-              >
-                <span>{theme.bannerText}</span>
-              </div>
-            );
-          })()}
-
-        {/* Strict Room-Only Audio Indicator for Active Room 101 Class OR Any of the 7 Lecture Rooms */}
+        {/* Quiet Context Action Chip (Only ONE calm chip inside specific rooms; all other features live in Menu!) */}
         {modal.type === 'none' &&
           (() => {
             if (save.currentRoomId === 'room101' && save.bellPhase === 'class_active') {
@@ -2337,180 +2960,129 @@ export default function App() {
                       stopLectureSpeech();
                     } else {
                       const narration = [
-                        `${teacher.name.en}। ${teacher.subject.bn}।`,
+                        `${teacher.name.bn} বলছেন। ${teacher.subject.bn}।`,
                         teacher.lecture.unitSummary.bn,
+                        ...(teacher.lecture.learningObjectives?.length
+                          ? ['আজকের শিক্ষণের লক্ষ্য।', ...teacher.lecture.learningObjectives.map((o, idx) => `${idx + 1}। ${o.bn}`)]
+                          : []),
                         ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}। ${pt.bn}`),
+                        ...(teacher.lecture.realExample ? [`বাস্তব উদাহরণ। ${teacher.lecture.realExample.bn}`] : []),
+                        ...(teacher.lecture.examFocus ? [`পরীক্ষা ও ভাইভা ফোকাস। ${teacher.lecture.examFocus.bn}`] : []),
+                        ...(teacher.lecture.summaryTakeaway ? [teacher.lecture.summaryTakeaway.bn] : []),
                       ].join(' ');
                       speakLecture(narration, tag, 'bn', teacher.gender);
                     }
                   }}
-                  className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/95 border border-[#5EEAD4]/70 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                  className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#FAF7F0]/18 px-3 py-1.5 text-[11px] font-semibold text-[#FEF3C7] cursor-pointer"
                 >
-                  <Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse text-[#FDE047]' : ''}`} />
+                  <Volume2 className="w-3.5 h-3.5 text-[#5EEAD4]" />
                   <span>
                     {isSpeaking
-                      ? `Audio Live · Room 101 (${teacher.name.en}) · Stop`
-                      : `Play Lecture · Room 101 (${teacher.name.en})`}
+                      ? save.language === 'bn'
+                        ? 'অডিও বন্ধ করো'
+                        : 'Stop Audio'
+                      : save.language === 'bn'
+                        ? `লেকচার শোনো · ${teacher.name.bn}`
+                        : `Listen · ${teacher.name.en}`}
                   </span>
                 </button>
               );
             }
             const lec = ROOM_AUDIO_LECTURES[save.currentRoomId];
-            if (!lec) return null;
-            const sem = (save.currentSemester || 1) as Semester;
-            const roomFaculty = getSemesterRoomFacultyByRoomId(sem, save.currentRoomId);
-            const voiceGender = roomFaculty ? roomFaculty.gender : lec.voiceGender;
-            const tag = `room_lecture_${save.currentRoomId}`;
-            const isSpeaking = speakingTag === tag;
-            return (
-              <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isSpeaking) {
-                      stopLectureSpeech();
-                    } else {
-                      speakLecture(
-                        `${lec.title}। ${lec.narration.bn}`,
-                        tag,
-                        'bn',
-                        voiceGender
-                      );
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E]/92 border border-[#5EEAD4]/60 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
-                >
-                  <Volume2 className={`w-3.5 h-3.5 ${isSpeaking ? 'animate-pulse text-[#FDE047]' : ''}`} />
-                  <span>
-                    {isSpeaking ? `Audio Live · ${lec.roomLabel} · Stop` : `Play Audio · ${lec.roomLabel}`}
-                  </span>
-                </button>
-                {save.currentRoomId === 'library' && (
+            if (lec) {
+              const sem = (save.currentSemester || 1) as Semester;
+              const roomFaculty = getSemesterRoomFacultyByRoomId(sem, save.currentRoomId);
+              const voiceGender = roomFaculty ? roomFaculty.gender : lec.voiceGender;
+              const tag = `room_lecture_${save.currentRoomId}`;
+              const isSpeaking = speakingTag === tag;
+              return (
+                <div className="pointer-events-auto self-start flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setModal({ type: 'library_books' })}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#D9A441] px-2.5 py-1 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                    onClick={() => {
+                      if (isSpeaking) {
+                        stopLectureSpeech();
+                      } else {
+                        speakLecture(
+                          `${lec.titleBn}। ${lec.narration.bn}`,
+                          tag,
+                          'bn',
+                          voiceGender
+                        );
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#FAF7F0]/18 px-3 py-1.5 text-[11px] font-semibold text-[#FEF3C7] cursor-pointer"
                   >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Issue Books
+                    <Volume2 className="w-3.5 h-3.5 text-[#5EEAD4]" />
+                    <span>
+                      {isSpeaking
+                        ? save.language === 'bn'
+                          ? 'অডিও বন্ধ করো'
+                          : 'Stop Audio'
+                        : save.language === 'bn'
+                          ? `অডিও গাইড · ${lec.roomLabel}`
+                          : `Audio · ${lec.roomLabel}`}
+                    </span>
                   </button>
-                )}
-              </div>
-            );
+                  {save.currentRoomId === 'library' && (
+                    <button
+                      type="button"
+                      onClick={() => setModal({ type: 'library_books' })}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#D9A441] px-3 py-1.5 text-[11px] font-bold text-[#141C24] cursor-pointer"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      {save.language === 'bn' ? 'বই নাও' : 'Issue Books'}
+                    </button>
+                  )}
+                </div>
+              );
+            }
+            if (save.currentRoomId === 'canteen') {
+              return (
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'group_quiz' })}
+                  className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/50 px-3 py-1.5 text-[11px] font-semibold text-[#FEF3C7] cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5 text-[#D9A441]" />
+                  {save.language === 'bn' ? 'ক্যান্টিন কুইজ (+50 XP)' : 'Canteen Quiz (+50 XP)'}
+                </button>
+              );
+            }
+            if (save.currentRoomId === 'exam_hall') {
+              return (
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'viva' })}
+                  className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/50 px-3 py-1.5 text-[11px] font-semibold text-[#FEF3C7] cursor-pointer"
+                >
+                  <Mic className="w-3.5 h-3.5 text-[#D9A441]" />
+                  {save.language === 'bn' ? 'ভাইভা শুরু করো' : 'Start Viva'}
+                </button>
+              );
+            }
+            if (save.currentRoomId === 'sports_ground') {
+              return (
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'yoga' })}
+                  className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#FAF7F0]/18 px-3 py-1.5 text-[11px] font-semibold text-[#FEF3C7] cursor-pointer"
+                >
+                  <Wind className="w-3.5 h-3.5 text-[#7DD3FC]" />
+                  {save.language === 'bn' ? 'যোগা বিরতি' : 'Morning Yoga'}
+                </button>
+              );
+            }
+            return null;
           })()}
 
         {/* Soft Vande Mataram Instrumental Indicator near National Flag */}
         {modal.type === 'none' && vmActive && (
-          <div className="pointer-events-none self-start inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/92 border border-[#FDBA74]/80 px-3 py-1 text-[11px] font-bold text-[#FEF3C7] shadow-md">
-            <Volume2 className="w-3.5 h-3.5 animate-pulse text-[#FDE68A]" />
-            <span>♪ Vande Mataram · National Flag</span>
+          <div className="pointer-events-none self-start inline-flex items-center gap-1.5 rounded-xl bg-[#13202D]/90 border border-[#D9A441]/50 px-3 py-1 text-[11px] font-semibold text-[#FEF3C7] shadow-md">
+            <Volume2 className="w-3.5 h-3.5 text-[#FDE68A]" />
+            <span>♪ বন্দেমাতরম · জাতীয় পতাকা</span>
           </div>
         )}
-
-        {/* Contextual Quick Action Pills for Courtyard Events, Canteen & Exam Hall */}
-        {modal.type === 'none' && save.currentRoomId === 'courtyard' && (
-          <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'cultural_fest' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/95 border border-[#FDE68A]/80 px-2.5 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
-            >
-              <Flower2 className="w-3.5 h-3.5 text-[#FDE68A]" />
-              Puja & Fest
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'ptm' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D]/95 border border-[#86EFAC]/80 px-2.5 py-1 text-[11px] font-bold text-[#DCFCE7] cursor-pointer"
-            >
-              <Users className="w-3.5 h-3.5 text-[#BBF7D0]" />
-              PTM Roleplay
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'practicum' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#134E4A]/95 border border-[#99F6E4]/80 px-2.5 py-1 text-[11px] font-bold text-[#CCFBF1] cursor-pointer"
-            >
-              <ClipboardList className="w-3.5 h-3.5 text-[#5EEAD4]" />
-              EPC & Research
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'yoga' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0C4A6E]/95 border border-[#7DD3FC]/80 px-2.5 py-1 text-[11px] font-bold text-[#E0F2FE] cursor-pointer"
-            >
-              <Wind className="w-3.5 h-3.5 text-[#7DD3FC]" />
-              Yoga Break
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'story_hub', initialTab: 'story' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4C1D95]/95 border border-[#C4B5FD]/80 px-2.5 py-1 text-[11px] font-bold text-[#F5F3FF] cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
-              Story Mode
-            </button>
-            <button
-              type="button"
-              onClick={() => setModal({ type: 'story_hub', initialTab: 'lucky' })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B45309]/95 border border-[#FDE68A]/80 px-2.5 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
-            >
-              <Gift className="w-3.5 h-3.5 text-[#FDE047]" />
-              Lucky Box
-            </button>
-          </div>
-        )}
-        {modal.type === 'none' && save.currentRoomId === 'canteen' && (
-          <button
-            type="button"
-            onClick={() => setModal({ type: 'group_quiz' })}
-            className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/95 border border-[#FDBA74] px-3 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
-          >
-            <Users className="w-3.5 h-3.5 text-[#FDE047]" />
-            Canteen Group Quiz (+50 XP)
-          </button>
-        )}
-        {modal.type === 'none' && save.currentRoomId === 'exam_hall' && (
-          <button
-            type="button"
-            onClick={() => setModal({ type: 'viva' })}
-            className="pointer-events-auto self-start inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F]/95 border border-[#D9A441] px-3 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
-          >
-            <Mic className="w-3.5 h-3.5 text-[#FDE047]" />
-            Start External Viva & Diary
-          </button>
-        )}
-        {modal.type === 'none' &&
-          ['auditorium', 'science_lab', 'music_studio', 'sports_ground'].includes(save.currentRoomId) && (
-            <div className="pointer-events-auto self-start flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setModal({ type: 'story_hub', initialTab: 'story' })}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#4C1D95]/95 border border-[#C4B5FD] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#FDE047]" />
-                Play Story Chapters
-              </button>
-              <button
-                type="button"
-                onClick={() => setModal({ type: 'story_hub', initialTab: 'events' })}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#9A3412]/95 border border-[#FDBA74] px-3 py-1 text-[11px] font-bold text-[#FEF3C7] cursor-pointer"
-              >
-                <Gift className="w-3.5 h-3.5 text-[#FDE047]" />
-                Campus Events
-              </button>
-              {save.currentRoomId === 'sports_ground' && (
-                <button
-                  type="button"
-                  onClick={() => setModal({ type: 'yoga' })}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803D]/95 border border-[#86EFAC] px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
-                >
-                  <Wind className="w-3.5 h-3.5 text-[#BBF7D0]" />
-                  Morning Yoga
-                </button>
-              )}
-            </div>
-          )}
 
         {/* Live Admin Notice Banner inside Student Portal */}
         {modal.type === 'none' && latestActiveNotice && dismissedNoticeId !== latestActiveNotice.id && (
@@ -2551,8 +3123,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Direction Compass Arrow (non-blocking) */}
-      {modal.type === 'none' && compassInfo && (
+      {/* Floating Direction Compass Arrow (2D mode; 3D mode has live GTA Radar Minimap!) */}
+      {viewMode === '2d' && modal.type === 'none' && compassInfo && (
         <div className="pointer-events-none fixed right-3 top-[122px] sm:right-4 sm:top-[116px] z-20 flex items-center gap-2 rounded-xl bg-[#13202D]/88 border border-[#D9A441]/55 px-2.5 py-1.5 text-[11px] text-[#FEF3C7] font-mono-num shadow-lg">
           <Navigation
             className="w-4 h-4 text-[#FDE047] transition-transform duration-150 shrink-0"
@@ -2564,8 +3136,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Interactive Classmate Nearby Prompt Pill */}
-      {modal.type === 'none' && !nearestNpc && nearestPeerId && (() => {
+      {/* Interactive Student Nearby Prompt Pill */}
+      {modal.type === 'none' && !nearestNpc && nearestPeerId && areCollegeNpcsOnCampus(clockMin) && (() => {
         const peer = roamingPeersRef.current.find((p) => p.id === nearestPeerId);
         if (!peer) return null;
         return (
@@ -2573,22 +3145,68 @@ export default function App() {
             type="button"
             onClick={() => {
               sfx.talk();
-              setModal({ type: 'classmate_chat', peerId: peer.id });
+              setModal({
+                type: 'student_greet',
+                student: {
+                  rollNumber: peer.rollNumber,
+                  name: peer.name,
+                  session: peer.session,
+                  semester: peer.semester,
+                  section: peer.section,
+                },
+              });
             }}
             className="fixed bottom-[106px] left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 rounded-full bg-[#1E3A5F]/95 border border-[#D9A441] px-4 py-2 text-xs font-bold text-[#FEF3C7] shadow-xl cursor-pointer"
           >
             <MessageCircle className="w-4 h-4 text-[#FDE047]" />
-            <span>Chat with {peer.name}</span>
+            <span>Meet {peer.shortName} (Sem {peer.semester})</span>
           </button>
         );
       })()}
 
-      {/* Subtle Desktop Controls Hint (hidden on touch/mobile) */}
-      {modal.type === 'none' && (
-        <div className="pointer-events-none hidden lg:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-10 items-center gap-3 rounded-lg bg-[#13202D]/78 border border-white/15 px-3.5 py-1.5 text-[11px] text-[#E2E8F0] font-mono-num">
+      {/* Quick Hostel Room & Sleep Actions when inside 2D Hostel Wing */}
+      {viewMode === '2d' && modal.type === 'none' && currentRoom.id === 'hostel_room' && (
+        <div className="fixed bottom-[152px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={sleepAtHostelBed}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#312E81] border border-[#FDE047] px-4 py-2 text-xs font-bold text-[#FEF9C3] shadow-xl cursor-pointer"
+          >
+            <BedDouble className="w-4 h-4 text-[#FDE047]" />
+            <span>বিছানায় ঘুমাও (৬:৩০ AM বেল)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'hostel' })}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#7C2D12] border border-[#FDE68A] px-3.5 py-2 text-xs font-bold text-[#FEF3C7] shadow-xl cursor-pointer"
+          >
+            <span>হস্টেল মেনু</span>
+          </button>
+        </div>
+      )}
+
+      {/* Quick Stairs Floor Switch Prompt when standing at a 2D Staircase */}
+      {viewMode === '2d' && modal.type === 'none' && nearStairs2D && (
+        <div className="fixed bottom-[152px] left-1/2 -translate-x-1/2 z-20">
+          <button
+            type="button"
+            onClick={() => setModal({ type: 'map' })}
+            className="inline-flex items-center gap-2 rounded-full bg-[#1E3A5F]/95 border border-[#D9A441] px-4 py-2 text-xs font-bold text-[#FEF3C7] shadow-xl cursor-pointer"
+          >
+            <MapIcon className="w-4 h-4 text-[#FDE047]" />
+            <span>{save.language === 'bn' ? 'সিঁড়ি · অন্য তলায় যাও (GF / 1F / 2F)' : 'Stairs · Switch Floor (GF / 1F / 2F)'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Subtle Desktop Controls Hint (hidden in 3D mode where bottom dock lives) */}
+      {viewMode === '2d' && modal.type === 'none' && (
+        <div className="pointer-events-none hidden lg:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-10 items-center gap-3 rounded-lg bg-[#13202D]/80 border border-white/15 px-3.5 py-1.5 text-[11px] text-[#E2E8F0] font-mono-num">
           <span>WASD / Arrows · Move</span>
           <span>·</span>
-          <span>Click floor / classmate · Walk or Chat</span>
+          <span>Shift · Sprint</span>
+          <span>·</span>
+          <span>Click · Walk / Chat</span>
           <span>·</span>
           <span>E · Talk</span>
           <span>·</span>
@@ -2600,6 +3218,7 @@ export default function App() {
       {modal.type === 'none' && (
         <MobileControls
           language={save.language}
+          controlMode={save.controlMode || 'joystick'}
           canInteract={Boolean(nearestNpc)}
           interactLabel={
             nearestNpc?.stationAction === 'canteen_chai'
@@ -2614,6 +3233,7 @@ export default function App() {
           }
           onVectorChange={(dx, dy) => {
             joyVecRef.current = { dx, dy };
+            setJoyState({ dx, dy });
           }}
           onInteract={handlePrimaryAction}
           onOpenMap={() => setModal({ type: 'map' })}
@@ -2813,6 +3433,22 @@ export default function App() {
       {modal.type === 'syllabus' && (
         <SyllabusModal
           save={save}
+          onMasterLesson={(lessonId, xp) => {
+            updateSave((p) => {
+              const existing = p.masteredLessonIds || [];
+              if (existing.includes(lessonId)) return p;
+              const nextXp = p.xp + xp;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                masteredLessonIds: [...existing, lessonId],
+              };
+            });
+            spawnFloatingText(`+${xp} XP`, '#4ADE80');
+          }}
           onSelectOptionalCourse={(courseId) => {
             const chosen = OPTIONAL_COURSES_1411.find((o) => o.id === courseId);
             updateSave((p) => ({ ...p, optionalCourseId: courseId }));
@@ -3530,6 +4166,301 @@ export default function App() {
             showToast(reward.labelBn);
           }}
           onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'intro' && (
+        <GameIntroModal
+          studentName={save.playerName}
+          onFinish={() => {
+            updateSave((p) => ({ ...p, introSeen: true }));
+            setModal({ type: 'none' });
+          }}
+        />
+      )}
+
+      {modal.type === 'settings' && (
+        <SettingsModal
+          save={save}
+          onUpdate={(patch) => updateSave((p) => ({ ...p, ...patch }))}
+          onReplayIntro={() => setModal({ type: 'intro' })}
+          onSaveAndLogout={handleSaveAndLogout}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'online_hub' && (
+        <OnlineHubModal
+          save={save}
+          initialTab={modal.initialTab}
+          playerPos={{
+            roomId: simRef.current.roomId,
+            x: simRef.current.x,
+            y: simRef.current.y,
+          }}
+          onClose={() => setModal({ type: 'none' })}
+          onOnlineConnected={() => setOnlineActive(true)}
+          onMicStatusChange={setMicLive}
+          onEarnReward={(xp, label) => {
+            updateSave((p) => {
+              const nextXp = p.xp + xp;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              return { ...p, xp: nextXp, level: nextLevel };
+            });
+            spawnFloatingText(label, '#4ADE80');
+          }}
+        />
+      )}
+
+      {modal.type === 'hostel' && (
+        <HostelModal
+          save={save}
+          gameMinutes={clockMin}
+          uniformOn={uniformOn}
+          onDoActivity={(act: HostelActivityDef) => {
+            if (act.id === 'breakfast') {
+              setBreakfastDoneToday(true);
+            }
+            if (act.putsOnUniform) {
+              setUniformOn(true);
+              try {
+                localStorage.setItem('bed_uniform_on', '1');
+              } catch {
+                // ignore
+              }
+            }
+            updateSave((p) => {
+              const nextXp = p.xp + act.xp;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > p.level) sfx.levelUp();
+              const nextStamina = act.advancesToMorning
+                ? p.maxStamina
+                : Math.max(10, Math.min(p.maxStamina, p.stamina + act.stamina));
+              const done = p.hostelDoneIds || [];
+              const nextDone = done.includes(act.id) ? done : [...done, act.id];
+              const nextMins = act.advancesToMorning ? HOSTEL_WAKE_MIN : gameMinutesRef.current;
+              if (act.advancesToMorning) {
+                gameMinutesRef.current = nextMins;
+                prevOnCampusRef.current = false;
+                prevDayPhaseRef.current = 'hostel_morning';
+                securityEscortRef.current.active = false;
+                setClockMin(nextMins);
+                setIdCheckedToday(false);
+                setBreakfastDoneToday(false);
+                setAssemblyDoneToday(false);
+                setUniformOn(false);
+                try {
+                  localStorage.setItem('bed_uniform_on', '0');
+                } catch {
+                  // ignore
+                }
+              }
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                credits: p.credits + act.credits,
+                stamina: nextStamina,
+                bellPhase: act.advancesToMorning ? 'break' : p.bellPhase,
+                hintTokens: (p.hintTokens ?? 3) + (act.hints || 0),
+                hostelDoneIds: nextDone,
+                gameMinutes: Math.round(nextMins),
+              };
+            });
+            if (act.advancesToMorning) {
+              sfx.bell();
+              speakLecture(
+                'সুপ্রভাত! সকাল সাড়ে ছয়টা বেজেছে, হস্টেলের ঘণ্টা বাজছে। এখন খাবার খেয়ে কলেজ ড্রেস পরে কলেজে যাও।',
+                'hostel_sleep',
+                'bn',
+                'female'
+              );
+            } else {
+              sfx.correct();
+            }
+            spawnFloatingText(
+              act.advancesToMorning ? 'Good Morning! 6:30 AM' : `+${act.xp} XP`,
+              '#FDE047'
+            );
+            showToast(
+              act.advancesToMorning
+                ? 'সকাল ৬:৩০টা · হস্টেল বেল বেজেছে! খাবার খেয়ে কলেজ ড্রেস পরো (+20 XP)'
+                : act.putsOnUniform
+                  ? 'কলেজ ড্রেস ও আইডি কার্ড পরা হয়েছে ✓ এবার গেটে Security Kaku-র কাছে যাও!'
+                  : `${act.titleBn} সম্পন্ন! (+${act.xp} XP)`
+            );
+          }}
+          onGoToCollegeGate={() => {
+            gameMinutesRef.current = COLLEGE_OPEN_MIN;
+            prevDayPhaseRef.current = 'morning_arrival';
+            prevOnCampusRef.current = true;
+            setClockMin(COLLEGE_OPEN_MIN);
+            const gate = getRoomById('courtyard');
+            if (gate) handleJumpToRoom(gate);
+            sfx.bell();
+            showToast('সকাল ১০:০০টা! গেটে Security Kaku-র কাছে ড্রেস ও আইডি কার্ড চেক করাও।');
+          }}
+          onSaveDiary={(text) => {
+            updateSave((p) => {
+              const nextXp = p.xp + 15;
+              const nextLevel = computeLevelFromXp(nextXp);
+              return {
+                ...p,
+                xp: nextXp,
+                level: nextLevel,
+                hostelDiary: [
+                  ...(p.hostelDiary || []),
+                  { date: `${new Date().toLocaleDateString('en-IN')} · ${formatGameClock(clockMin)}`, text },
+                ],
+              };
+            });
+            spawnFloatingText('+15 XP Diary', '#86EFAC');
+            showToast('হস্টেল ডায়েরি সেভ হয়েছে! (+15 XP)');
+          }}
+          onClose={() => setModal({ type: 'none' })}
+        />
+      )}
+
+      {modal.type === 'student_greet' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#090F17]/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-[#FAF7F0] text-[#1C242B] border border-[#C5902E]/70 shadow-2xl overflow-hidden">
+            <div className="px-4 py-3 bg-[#172636] text-[#FAF7F0] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h4 className="font-display text-sm font-bold truncate">{modal.student.name}</h4>
+                <p className="text-[11px] font-mono-num text-[#FDE68A]">
+                  ID: {modal.student.rollNumber} · Sem {modal.student.semester} · Sec {modal.student.section}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModal({ type: 'none' })}
+                className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3 text-xs sm:text-sm">
+              <p className="text-[#334155] leading-relaxed">
+                “নমস্কার! আমি <span className="font-bold">{modal.student.name}</span> ({modal.student.session}, সেমিস্টার {modal.student.semester})। একসাথে বি.এড. পড়াশোনা ও অ্যাসাইনমেন্ট করলে কেমন হয়?”
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'online_hub', initialTab: 'chat' })}
+                  className="flex-1 min-h-[38px] rounded-xl bg-[#0F766E] text-white text-xs font-bold hover:bg-[#115E59] cursor-pointer"
+                >
+                  Open Live Chat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModal({ type: 'none' })}
+                  className="min-h-[38px] px-4 rounded-xl bg-[#E2D9C5] text-[#1C242B] text-xs font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <CampusMenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        save={save}
+        language={save.language}
+        onlineCount={onlineCount}
+        hasActiveCrisis={liveCrises.some((c) => c.status === 'active')}
+        classesPerSem={activeClassesPerSem}
+        onOpenMap={() => setModal({ type: 'map' })}
+        onOpenNotebook={() => setModal({ type: 'notebook' })}
+        onOpenSyllabus={() => setModal({ type: 'syllabus' })}
+        onOpenStudyLab={() => setModal({ type: 'study_tools' })}
+        onOpenGovtSchool={() => setModal({ type: 'govt_school' })}
+        onOpenViva={() => setModal({ type: 'viva' })}
+        onOpenStoryHub={(tab) => setModal({ type: 'story_hub', initialTab: tab })}
+        onOpenCulturalFest={() => setModal({ type: 'cultural_fest' })}
+        onOpenPTM={() => setModal({ type: 'ptm' })}
+        onOpenPracticum={() => setModal({ type: 'practicum' })}
+        onOpenYoga={() => setModal({ type: 'yoga' })}
+        onOpenHostel={() => setModal({ type: 'hostel' })}
+        onOpenVillage={() => setModal({ type: 'monsoon_village' })}
+        onOpenOutreach={() => setModal({ type: 'outreach' })}
+        onOpenOnlineHub={(tab) => setModal({ type: 'online_hub', initialTab: tab })}
+        onOpenLeaderboard={() => setModal({ type: 'leaderboard' })}
+        onToggleWeather={toggleWeatherSeason}
+        onOpenSheets={() => setModal({ type: 'sheets' })}
+        onOpenSettings={() => setModal({ type: 'settings' })}
+        onOpenProfile={() => setModal({ type: 'profile' })}
+        onStartClassNow={() => {
+          if (save.bellPhase === 'class_active') {
+            handleOpenActiveClass();
+          } else {
+            triggerClassBell();
+          }
+        }}
+        onToggleLanguage={toggleLanguage}
+        onOpenDayJourney={() => setDayJourneyOpen(true)}
+        onOpenScenario={() => setScenarioOpen(true)}
+      />
+
+      {dayJourneyOpen && save && (
+        <DayJourneyModal
+          save={save}
+          language={save.language}
+          classesPerSem={activeClassesPerSem}
+          scenariosDoneCount={scenariosDoneCount}
+          onWalkCourtyard={() => {
+            const r = getRoomById('courtyard');
+            if (r) handleJumpToRoom(r);
+          }}
+          onStartScenario={() => setScenarioOpen(true)}
+          onStartClass={() => {
+            if (save.bellPhase === 'class_active') {
+              handleOpenActiveClass();
+            } else {
+              triggerClassBell();
+            }
+          }}
+          onVisitCanteen={() => {
+            const r = getRoomById('canteen');
+            if (r) handleJumpToRoom(r);
+          }}
+          onOpenNcteMap={() => setModal({ type: 'map' })}
+          onClose={() => setDayJourneyOpen(false)}
+        />
+      )}
+
+      {scenarioOpen && save && (
+        <TeachingScenarioModal
+          language={save.language}
+          onReward={(xp, confidenceDelta) => {
+            let leveledUp = false;
+            updateSave((prev) => {
+              const nextXp = prev.xp + xp;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > prev.level) leveledUp = true;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: nextLevel,
+                confidence: Math.min(100, Math.max(20, prev.confidence + confidenceDelta)),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            setScenariosDoneCount((prev) => {
+              const next = prev + 1;
+              try {
+                localStorage.setItem('bed_scenarios_done', String(next));
+              } catch {
+                // ignore storage quota errors
+              }
+              return next;
+            });
+            showToast(`+${xp} XP`);
+          }}
+          onClose={() => setScenarioOpen(false)}
         />
       )}
 
