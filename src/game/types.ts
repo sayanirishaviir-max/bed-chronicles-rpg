@@ -320,6 +320,9 @@ export interface PlayerSave {
   hostelDiary?: Array<{ date: string; text: string }>;
   hostelDoneIds?: string[];
   masteredLessonIds?: string[];
+  npcBonds?: Record<string, number>;
+  claimedMemoryIds?: string[];
+  scrapbookNotes?: Array<{ id: string; date: string; text: string }>;
 }
 
 export type ControlMode = 'joystick' | 'dpad' | 'tap' | 'keyboard';

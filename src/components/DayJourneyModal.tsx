@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CheckCircle2, Coffee, Compass, GraduationCap, Heart, X } from 'lucide-react';
+import { ArrowRight, BookHeart, BookOpen, CheckCircle2, ClipboardCheck, Coffee, Compass, GraduationCap, Heart, X } from 'lucide-react';
 import { GAME_ASSETS } from '../game/assets';
 import { Language, PlayerSave } from '../game/types';
 
@@ -12,6 +12,9 @@ interface DayJourneyModalProps {
   onStartClass: () => void;
   onVisitCanteen: () => void;
   onOpenNcteMap: () => void;
+  onOpenTeacherGames?: () => void;
+  onOpenBonds?: () => void;
+  onOpenMemoryAlbum?: () => void;
   onClose: () => void;
 }
 
@@ -25,6 +28,9 @@ export function DayJourneyModal({
   onStartClass,
   onVisitCanteen,
   onOpenNcteMap,
+  onOpenTeacherGames,
+  onOpenBonds,
+  onOpenMemoryAlbum,
   onClose,
 }: DayJourneyModalProps) {
   const bn = language === 'bn';
@@ -164,6 +170,50 @@ export function DayJourneyModal({
               </div>
             );
           })}
+
+          {(onOpenTeacherGames || onOpenBonds || onOpenMemoryAlbum) && (
+            <div className="pt-2 border-t border-[#1C242B]/10 grid grid-cols-3 gap-2">
+              {onOpenTeacherGames && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenTeacherGames();
+                  }}
+                  className="flex flex-col items-center justify-center gap-1 min-h-[54px] rounded-xl bg-white hover:bg-[#EFE9DC] border border-[#C5902E]/45 px-2 py-2 text-[11px] font-bold text-[#142030] cursor-pointer"
+                >
+                  <ClipboardCheck className="h-4 w-4 text-[#0F766E]" />
+                  <span className="truncate max-w-full">{bn ? 'মিনি-গেম' : 'Mini-Games'}</span>
+                </button>
+              )}
+              {onOpenBonds && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBonds();
+                  }}
+                  className="flex flex-col items-center justify-center gap-1 min-h-[54px] rounded-xl bg-white hover:bg-[#EFE9DC] border border-[#C5902E]/45 px-2 py-2 text-[11px] font-bold text-[#142030] cursor-pointer"
+                >
+                  <Heart className="h-4 w-4 text-[#E11D48]" />
+                  <span className="truncate max-w-full">{bn ? 'সম্পর্ক' : 'Bonds'}</span>
+                </button>
+              )}
+              {onOpenMemoryAlbum && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenMemoryAlbum();
+                  }}
+                  className="flex flex-col items-center justify-center gap-1 min-h-[54px] rounded-xl bg-white hover:bg-[#EFE9DC] border border-[#C5902E]/45 px-2 py-2 text-[11px] font-bold text-[#142030] cursor-pointer"
+                >
+                  <BookHeart className="h-4 w-4 text-[#B45309]" />
+                  <span className="truncate max-w-full">{bn ? 'স্মৃতির অ্যালবাম' : 'Memories'}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1928,7 +1928,8 @@ export function renderCampusWorld(
   floatingTexts: FloatingText[] = [],
   weatherSeason: WeatherSeason = 'sunny',
   graphicsQuality: GraphicsQuality = 'high',
-  speechBubbles: SpeechBubble[] = []
+  speechBubbles: SpeechBubble[] = [],
+  festivalTheme: 'normal' | 'teachers_day' | 'saraswati_puja' | 'environment_day' = 'normal'
 ) {
   const isMonsoon = weatherSeason === 'monsoon';
   // Deep heritage exterior framing backdrop matching time of day & season
@@ -2002,6 +2003,66 @@ export function renderCampusWorld(
         ctx.beginPath();
         ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Live Festival Bunting Garlands & Marigold Petals when a Festival Decor theme is ON!
+      if (festivalTheme !== 'normal') {
+        const colors =
+          festivalTheme === 'saraswati_puja'
+            ? ['#FACC15', '#F97316', '#FFFBEB', '#F59E0B']
+            : festivalTheme === 'teachers_day'
+              ? ['#991B1B', '#1E3A5F', '#FDE68A', '#DC2626']
+              : ['#15803D', '#84CC16', '#ECFDF5', '#0D9488'];
+
+        const drawGarland = (x1: number, y1: number, x2: number, y2: number, sag: number, count: number) => {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let i = 0; i <= count; i++) {
+            const t = i / count;
+            const px = x1 + (x2 - x1) * t;
+            const sway = Math.sin(time * 2.2 + t * 4) * 3.5;
+            const py = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * sag + sway;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          for (let i = 1; i < count; i++) {
+            const t = i / count;
+            const px = x1 + (x2 - x1) * t;
+            const sway = Math.sin(time * 2.2 + t * 4) * 3.5;
+            const py = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * sag + sway;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath();
+            ctx.moveTo(px - 6, py);
+            ctx.lineTo(px + 6, py);
+            ctx.lineTo(px, py + (festivalTheme === 'saraswati_puja' ? 11 : 14));
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        };
+
+        drawGarland(660, 680, 1210, 690, 26, 16);
+        drawGarland(1290, 690, 1840, 680, 26, 16);
+        drawGarland(710, 910, 1210, 920, 20, 14);
+        drawGarland(1290, 920, 1800, 910, 20, 14);
+
+        // Gentle drifting festival petals (scaled by graphics quality for smooth mobile FPS)
+        const petalCount = graphicsQuality === 'low' ? 6 : 14;
+        ctx.save();
+        for (let i = 0; i < petalCount; i++) {
+          const px = 660 + ((i * 89 + time * 18) % 1180);
+          const py = 670 + ((i * 53 + time * 24) % 410);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
     }
 
@@ -2207,6 +2268,49 @@ export function renderCampusWorld(
       draw2DVehicle(room.x + trafficState.eastCarX - 62, room.y + 304, 62, 32, '#DC2626', 1, 'car', carHold);
       draw2DVehicle(room.x + trafficState.eastBusX - 108, room.y + 350, 108, 36, '#F59E0B', 1, 'bus', busHold);
       draw2DVehicle(room.x + trafficState.westPoliceX, room.y + 464, 68, 34, '#F8FAFC', -1, 'police', polHold);
+
+      // Cute local green-gold Bengal Toto (E-Rickshaw) gliding on the southern lane
+      const totoX = room.x + ((room.w + 90) - ((time * 54) % (room.w + 130))) - 36;
+      const totoY = room.y + 528;
+      if (totoX + 46 > room.x && totoX < room.x + room.w) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        drawRoundedRect(ctx, totoX + 2, totoY + 4, 44, 24, 6);
+        ctx.fill();
+        ctx.fillStyle = '#15803D';
+        drawRoundedRect(ctx, totoX, totoY, 44, 24, 6);
+        ctx.fill();
+        ctx.fillStyle = '#FACC15';
+        drawRoundedRect(ctx, totoX + 6, totoY + 3, 28, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(totoX + 2, totoY + 4, 5, 16);
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(totoX - 1, totoY + 4, 3, 5);
+        ctx.fillRect(totoX - 1, totoY + 15, 3, 5);
+        ctx.restore();
+      }
+
+      // Warm Bengali commute guide markers pointing to College Gate, Hostel, and 5 Villages
+      const drawCommuteMarker = (mx: number, my: number, text: string, bg: string) => {
+        ctx.save();
+        ctx.font = '700 11.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+        const mw = ctx.measureText(text).width + 18;
+        ctx.fillStyle = bg;
+        drawRoundedRect(ctx, mx - mw / 2, my - 13, mw, 26, 7);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFDF7';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, mx, my + 4);
+        ctx.restore();
+      };
+      const bob = Math.sin(time * 2.8) * 3;
+      drawCommuteMarker(room.x + 86 + bob, room.y + 422, '← কলেজ গেট', 'rgba(20, 32, 48, 0.88)');
+      drawCommuteMarker(room.x + 392, room.y + 38 + bob, '↑ হস্টেল', 'rgba(124, 45, 18, 0.9)');
+      drawCommuteMarker(room.x + room.w - 86 - bob, room.y + 422, '৫টি গ্রাম →', 'rgba(15, 118, 110, 0.9)');
     }
 
     // Subtle inset shade for inactive rooms so current room POPs dramatically

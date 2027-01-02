@@ -109,6 +109,9 @@ import { CampusMenuDrawer } from './components/CampusMenuDrawer';
 import { DayJourneyModal } from './components/DayJourneyModal';
 import { TeachingScenarioModal } from './components/TeachingScenarioModal';
 import { TeacherMiniGamesModal } from './components/TeacherMiniGamesModal';
+import { BondsModal } from './components/BondsModal';
+import { MemoryAlbumModal } from './components/MemoryAlbumModal';
+import { getNpcAmbientBubble } from './game/bondsData';
 import {
   CanteenModal,
   CertificateModal,
@@ -286,6 +289,8 @@ export default function App() {
   const [dayJourneyOpen, setDayJourneyOpen] = useState(false);
   const [scenarioOpen, setScenarioOpen] = useState(false);
   const [teacherGamesOpen, setTeacherGamesOpen] = useState(false);
+  const [bondsOpen, setBondsOpen] = useState(false);
+  const [memoryAlbumOpen, setMemoryAlbumOpen] = useState(false);
   const [scenariosDoneCount, setScenariosDoneCount] = useState<number>(() => {
     try {
       return Number(localStorage.getItem('bed_scenarios_done') || 0) || 0;
@@ -939,13 +944,59 @@ export default function App() {
     showToast('তোমার অগ্রগতি সেভ করে লগ-আউট করা হয়েছে।');
   };
 
-  // Trigger interaction with an NPC
+  // Trigger interaction with an NPC & gently deepen their Campus Bond
+  const addNpcBond = useCallback(
+    (npcId: string, delta: number, wx?: number, wy?: number) => {
+      const snap = saveRef.current;
+      const before = Math.max(0, Math.min(100, snap?.npcBonds?.[npcId] || 0));
+      const after = Math.min(100, before + delta);
+      const crossedTrusted = before < 45 && after >= 45;
+      const crossedClose = before < 75 && after >= 75;
+      const bonusXp = (crossedTrusted ? 25 : 0) + (crossedClose ? 40 : 0);
+
+      updateSave((prev) => {
+        const curMap = prev.npcBonds || {};
+        const prevScore = Math.max(0, Math.min(100, curMap[npcId] || 0));
+        const nextScore = Math.min(100, prevScore + delta);
+        const xpGain =
+          (prevScore < 45 && nextScore >= 45 ? 25 : 0) +
+          (prevScore < 75 && nextScore >= 75 ? 40 : 0);
+        const nextXp = prev.xp + xpGain;
+        return {
+          ...prev,
+          xp: nextXp,
+          level: xpGain > 0 ? computeLevelFromXp(nextXp) : prev.level,
+          npcBonds: { ...curMap, [npcId]: nextScore },
+        };
+      });
+      if (wx !== undefined && wy !== undefined) {
+        spawnFloatingText(`♥ +${delta}`, '#FDA4AF', wx, wy - 72);
+      }
+      if (crossedClose) {
+        sfx.questComplete();
+        showToast('প্রিয় সম্পর্ক তৈরি হয়েছে! (+40 XP)');
+      } else if (crossedTrusted) {
+        sfx.correct();
+        showToast('আস্থাভাজন বন্ধুত্ব তৈরি হয়েছে! (+25 XP)');
+      } else if (bonusXp === 0) {
+        // subtle heart feedback already shown
+      }
+    },
+    [updateSave, spawnFloatingText]
+  );
+
   const interactWithNpc = useCallback(
     (npc: NpcDef) => {
       const currentSave = saveRef.current;
       if (!currentSave) return;
       sfx.talk();
       tapTargetRef.current = null;
+      addNpcBond(
+        npc.id,
+        npc.stationAction === 'security_check' || npc.stationAction === 'canteen_chai' ? 10 : 8,
+        npc.x,
+        npc.y
+      );
 
       // Priority 0: Principal Dr. Goutam Das Remedial Class when exam < 40%
       if (currentSave.bellPhase === 'remedial_required' && npc.id === 'principal_sen') {
@@ -1131,11 +1182,37 @@ export default function App() {
     }
   }, [nearestNpcId, nearestPeerId, interactWithNpc]);
 
-  // Keyboard Listeners
+  // Keyboard Listeners (respects text inputs & supports Escape to close overlays)
   useEffect(() => {
     if (screen !== 'PLAYING') return;
     const onDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        Boolean(target?.isContentEditable);
+
       const k = e.key.toLowerCase();
+      if (k === 'escape') {
+        setMenuOpen(false);
+        setDayJourneyOpen(false);
+        setScenarioOpen(false);
+        setTeacherGamesOpen(false);
+        setBondsOpen(false);
+        setMemoryAlbumOpen(false);
+        return;
+      }
+      if (isTyping) return;
+
+      const overlayOpen =
+        menuOpen ||
+        dayJourneyOpen ||
+        scenarioOpen ||
+        teacherGamesOpen ||
+        bondsOpen ||
+        memoryAlbumOpen;
+      if (overlayOpen) return;
+
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
         e.preventDefault();
       }
@@ -1154,7 +1231,16 @@ export default function App() {
       window.removeEventListener('keyup', onUp);
       keysRef.current.clear();
     };
-  }, [screen, handlePrimaryAction]);
+  }, [
+    screen,
+    handlePrimaryAction,
+    menuOpen,
+    dayJourneyOpen,
+    scenarioOpen,
+    teacherGamesOpen,
+    bondsOpen,
+    memoryAlbumOpen,
+  ]);
 
   // Main 60fps Canvas Simulation & Render Loop
   useEffect(() => {
@@ -1741,6 +1827,30 @@ export default function App() {
           });
         }
       }
+      // Show 1 subtle ambient speech bubble over the closest friendly NPC (keeps canvas clean!)
+      if (speechBubbles.length === 0 && !securityEscortRef.current.active) {
+        let bestNpc: NpcDef | null = null;
+        let bestDist = 220;
+        for (const n of npcsForRender) {
+          if (n.id === 'security_kaku' || n.roomId !== sim.roomId) continue;
+          const d = Math.hypot(n.x - sim.x, n.y - sim.y);
+          if (d < bestDist && d > 58) {
+            bestDist = d;
+            bestNpc = n;
+          }
+        }
+        if (bestNpc) {
+          const line = getNpcAmbientBubble(bestNpc.id, (curSave?.language || 'bn') === 'bn');
+          if (line) {
+            speechBubbles.push({
+              x: bestNpc.x,
+              y: bestNpc.y,
+              text: line,
+              tone: 'info',
+            });
+          }
+        }
+      }
 
       renderCampusWorld(
         ctx,
@@ -1776,7 +1886,8 @@ export default function App() {
         floatingTextsRef.current,
         curSave?.weatherSeason || 'sunny',
         curSave?.graphicsQuality || 'high',
-        speechBubbles
+        speechBubbles,
+        curSave?.festivalTheme || 'normal'
       );
 
       rafId = requestAnimationFrame(tick);
@@ -4472,6 +4583,8 @@ export default function App() {
         onOpenDayJourney={() => setDayJourneyOpen(true)}
         onOpenScenario={() => setScenarioOpen(true)}
         onOpenTeacherGames={() => setTeacherGamesOpen(true)}
+        onOpenBonds={() => setBondsOpen(true)}
+        onOpenMemoryAlbum={() => setMemoryAlbumOpen(true)}
       />
 
       {dayJourneyOpen && save && (
@@ -4497,6 +4610,9 @@ export default function App() {
             if (r) handleJumpToRoom(r);
           }}
           onOpenNcteMap={() => setModal({ type: 'map' })}
+          onOpenTeacherGames={() => setTeacherGamesOpen(true)}
+          onOpenBonds={() => setBondsOpen(true)}
+          onOpenMemoryAlbum={() => setMemoryAlbumOpen(true)}
           onClose={() => setDayJourneyOpen(false)}
         />
       )}
@@ -4505,11 +4621,11 @@ export default function App() {
         <TeachingScenarioModal
           language={save.language}
           onReward={(xp, confidenceDelta) => {
-            let leveledUp = false;
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + xp) > snap.level : false;
             updateSave((prev) => {
               const nextXp = prev.xp + xp;
               const nextLevel = computeLevelFromXp(nextXp);
-              if (nextLevel > prev.level) leveledUp = true;
               return {
                 ...prev,
                 xp: nextXp,
@@ -4527,7 +4643,7 @@ export default function App() {
               }
               return next;
             });
-            showToast(`+${xp} XP`);
+            showToast(leveledUp ? `লেভেল আপ! +${xp} XP` : `+${xp} XP`);
           }}
           onClose={() => setScenarioOpen(false)}
         />
@@ -4537,11 +4653,11 @@ export default function App() {
         <TeacherMiniGamesModal
           language={save.language}
           onReward={(xp, confidenceDelta) => {
-            let leveledUp = false;
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + xp) > snap.level : false;
             updateSave((prev) => {
               const nextXp = prev.xp + xp;
               const nextLevel = computeLevelFromXp(nextXp);
-              if (nextLevel > prev.level) leveledUp = true;
               return {
                 ...prev,
                 xp: nextXp,
@@ -4550,9 +4666,83 @@ export default function App() {
               };
             });
             if (leveledUp) sfx.levelUp();
-            showToast(`+${xp} XP`);
+            showToast(leveledUp ? `লেভেল আপ! +${xp} XP` : `+${xp} XP`);
           }}
           onClose={() => setTeacherGamesOpen(false)}
+        />
+      )}
+
+      {bondsOpen && save && (
+        <BondsModal
+          language={save.language}
+          npcBonds={save.npcBonds}
+          onJumpToRoom={handleJumpToRoom}
+          onClose={() => setBondsOpen(false)}
+        />
+      )}
+
+      {memoryAlbumOpen && save && (
+        <MemoryAlbumModal
+          save={save}
+          language={save.language}
+          onClaimMemory={(memoryId, xpReward, titleBn) => {
+            const snap = saveRef.current;
+            const already = snap?.claimedMemoryIds?.includes(memoryId);
+            const leveledUp =
+              !already && snap ? computeLevelFromXp(snap.xp + xpReward) > snap.level : false;
+            updateSave((prev) => {
+              const prevClaimed = prev.claimedMemoryIds || [];
+              if (prevClaimed.includes(memoryId)) return prev;
+              const nextXp = prev.xp + xpReward;
+              const nextLevel = computeLevelFromXp(nextXp);
+              return {
+                ...prev,
+                xp: nextXp,
+                level: nextLevel,
+                claimedMemoryIds: [...prevClaimed, memoryId],
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(
+              leveledUp
+                ? `লেভেল আপ! স্মৃতি সংরক্ষিত: ${titleBn} (+${xpReward} XP)`
+                : `স্মৃতি সংরক্ষিত: ${titleBn} (+${xpReward} XP)`
+            );
+          }}
+          onAddNote={(text) => {
+            const today = new Date().toLocaleDateString('bn-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            });
+            updateSave((prev) => ({
+              ...prev,
+              scrapbookNotes: [
+                { id: `note_${Date.now()}`, date: today, text },
+                ...(prev.scrapbookNotes || []),
+              ].slice(0, 40),
+            }));
+            showToast('স্মৃতিকথা সংরক্ষিত হয়েছে ✓');
+          }}
+          onDeleteNote={(id) => {
+            updateSave((prev) => ({
+              ...prev,
+              scrapbookNotes: (prev.scrapbookNotes || []).filter((n) => n.id !== id),
+            }));
+          }}
+          onSetFestivalTheme={(festivalTheme) => {
+            updateSave((prev) => ({ ...prev, festivalTheme }));
+            const label =
+              festivalTheme === 'saraswati_puja'
+                ? 'সরস্বতী পুজোর সাজ চালু হলো!'
+                : festivalTheme === 'teachers_day'
+                  ? 'শিক্ষক দিবসের সাজ চালু হলো!'
+                  : festivalTheme === 'environment_day'
+                    ? 'পরিবেশ দিবসের সাজ চালু হলো!'
+                    : 'ক্যাম্পাস স্বাভাবিক সাজে ফিরেছে';
+            showToast(label);
+          }}
+          onClose={() => setMemoryAlbumOpen(false)}
         />
       )}
 

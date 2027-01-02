@@ -1,6 +1,7 @@
 import {
   Award,
   BedDouble,
+  BookHeart,
   BookOpen,
   CheckCircle2,
   Circle,
@@ -10,6 +11,7 @@ import {
   FileSpreadsheet,
   Flower2,
   Gift,
+  Heart,
   HeartHandshake,
   Layers,
   Map as MapIcon,
@@ -60,6 +62,8 @@ interface CampusMenuDrawerProps {
   onOpenDayJourney: () => void;
   onOpenScenario: () => void;
   onOpenTeacherGames: () => void;
+  onOpenBonds: () => void;
+  onOpenMemoryAlbum: () => void;
 }
 
 interface MenuItemProps {
@@ -139,6 +143,8 @@ export function CampusMenuDrawer({
   onOpenDayJourney,
   onOpenScenario,
   onOpenTeacherGames,
+  onOpenBonds,
+  onOpenMemoryAlbum,
 }: CampusMenuDrawerProps) {
   if (!open) return null;
 
@@ -349,6 +355,18 @@ export function CampusMenuDrawer({
             </h3>
             <div className="space-y-2">
               <MenuItem
+                icon={BookHeart}
+                title={bn ? 'স্মৃতির অ্যালবাম ও উৎসব' : 'Memory Album & Decor'}
+                subtitle={bn ? 'রঙিন পোস্টকার্ড, স্মৃতিকথা ও প্রাঙ্গণ সাজ' : 'Postcards, notes & courtyard festival decor'}
+                badge={
+                  save.claimedMemoryIds?.length
+                    ? `${save.claimedMemoryIds.length}/6`
+                    : undefined
+                }
+                onClick={() => run(onOpenMemoryAlbum)}
+                highlight
+              />
+              <MenuItem
                 icon={Sparkles}
                 title={bn ? 'স্টোরি মোড (গল্পের অধ্যায়)' : 'Story Mode Chapters'}
                 subtitle={bn ? 'খেলে খেলে B.Ed. জীবনের গল্প' : 'Interactive B.Ed. story episodes'}
@@ -405,6 +423,17 @@ export function CampusMenuDrawer({
               {bn ? 'বন্ধু ও অনলাইন' : 'Friends & Online'}
             </h3>
             <div className="space-y-2">
+              <MenuItem
+                icon={Heart}
+                title={bn ? 'ক্যাম্পাস সম্পর্ক ও বন্ধুত্ব' : 'Campus Bonds'}
+                subtitle={bn ? 'শিক্ষক ও বন্ধুদের সাথে আস্থার মিটার' : 'Track bonds with faculty & peers'}
+                badge={
+                  Object.values(save.npcBonds || {}).filter((v) => v >= 45).length > 0
+                    ? `${Object.values(save.npcBonds || {}).filter((v) => v >= 45).length} ★`
+                    : undefined
+                }
+                onClick={() => run(onOpenBonds)}
+              />
               <MenuItem
                 icon={Users}
                 title={bn ? 'অনলাইন চ্যাট ও ভয়েস' : 'Online Campus Hub'}
