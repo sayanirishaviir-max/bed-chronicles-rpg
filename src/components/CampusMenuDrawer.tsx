@@ -4,6 +4,7 @@ import {
   BookOpen,
   CheckCircle2,
   Circle,
+  ClipboardCheck,
   ClipboardList,
   CloudRain,
   FileSpreadsheet,
@@ -58,6 +59,7 @@ interface CampusMenuDrawerProps {
   onToggleLanguage: () => void;
   onOpenDayJourney: () => void;
   onOpenScenario: () => void;
+  onOpenTeacherGames: () => void;
 }
 
 interface MenuItemProps {
@@ -136,6 +138,7 @@ export function CampusMenuDrawer({
   onToggleLanguage,
   onOpenDayJourney,
   onOpenScenario,
+  onOpenTeacherGames,
 }: CampusMenuDrawerProps) {
   if (!open) return null;
 
@@ -303,6 +306,13 @@ export function CampusMenuDrawer({
                 title={bn ? 'সিলেবাস, শিক্ষক ও মার্কশিট' : 'Syllabus & Marksheet'}
                 subtitle={bn ? `সেম ${curSem}-এর সব বিষয় ও ফলাফল` : `Sem ${curSem} papers, faculty & grades`}
                 onClick={() => run(onOpenSyllabus)}
+              />
+              <MenuItem
+                icon={ClipboardCheck}
+                title={bn ? 'শিক্ষক মিনি-গেম (খাতা দেখা ও 5E)' : 'Teacher Mini-Games'}
+                subtitle={bn ? 'খাতা দেখা, 5E পাঠ পরিকল্পনা ও মাইক্রো-টিচিং' : 'Copy check, 5E ordering & micro-teaching'}
+                onClick={() => run(onOpenTeacherGames)}
+                highlight
               />
               <MenuItem
                 icon={Layers}

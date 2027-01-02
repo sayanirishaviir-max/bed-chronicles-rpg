@@ -25,6 +25,14 @@ export interface RenderPlayerState {
   avatarId?: string;
   name: string;
   currentRoomId: string;
+  wearingUniform?: boolean;
+}
+
+export interface SpeechBubble {
+  x: number;
+  y: number;
+  text: string;
+  tone?: 'warn' | 'info' | 'cheer';
 }
 
 export interface TapMarker {
@@ -1683,19 +1691,23 @@ export function drawCharacter(
     }
   }
 
-  // College ID Lanyard Badge
+  // College ID Lanyard Badge (golden trim stands out clearly on college uniform)
   if (appearance.hasLanyard && facing !== 'up') {
-    ctx.strokeStyle = '#1E40AF';
-    ctx.lineWidth = 1.6;
+    const isGoldUniform = appearance.accent === '#D9A441';
+    ctx.strokeStyle = isGoldUniform ? '#D9A441' : '#1E40AF';
+    ctx.lineWidth = isGoldUniform ? 2 : 1.6;
     ctx.beginPath();
     ctx.moveTo(-6, shoulderY);
     ctx.lineTo(0, shoulderY + 13);
     ctx.lineTo(6, shoulderY);
     ctx.stroke();
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(-3.5, shoulderY + 12, 7, 8);
+    ctx.fillRect(-4, shoulderY + 12, 8, 9);
+    ctx.strokeStyle = isGoldUniform ? '#D9A441' : '#1E3A8A';
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(-4, shoulderY + 12, 8, 9);
     ctx.fillStyle = '#1E3A8A';
-    ctx.fillRect(-2.5, shoulderY + 13, 5, 2.5);
+    ctx.fillRect(-3, shoulderY + 13, 6, 2.8);
   }
 
   // Front arm (when side-facing)
@@ -1915,7 +1927,8 @@ export function renderCampusWorld(
   dustPuffs: DustPuff[] = [],
   floatingTexts: FloatingText[] = [],
   weatherSeason: WeatherSeason = 'sunny',
-  graphicsQuality: GraphicsQuality = 'high'
+  graphicsQuality: GraphicsQuality = 'high',
+  speechBubbles: SpeechBubble[] = []
 ) {
   const isMonsoon = weatherSeason === 'monsoon';
   // Deep heritage exterior framing backdrop matching time of day & season
@@ -2863,7 +2876,17 @@ export function renderCampusWorld(
     }
   }
 
-  const playerAppearance = getPlayerAppearance(player.gender, player.avatarId);
+  const basePlayerAppearance = getPlayerAppearance(player.gender, player.avatarId);
+  const playerAppearance: CharacterAppearance = player.wearingUniform
+    ? {
+        ...basePlayerAppearance,
+        top: '#F8FAFC',
+        bottom: '#1E3A5F',
+        accent: '#D9A441',
+        outfit: player.gender === 'female' ? 'kurti_dupatta' : 'shirt_pants',
+        hasLanyard: true,
+      }
+    : basePlayerAppearance;
   const playerMoved = Math.hypot(player.vx, player.vy) > 5;
   renderQueue.push({
     y: player.y + 4,
@@ -3161,6 +3184,67 @@ export function renderCampusWorld(
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
     ctx.fillText(prompt, nearestNpc.x, py + 16);
+    ctx.restore();
+  }
+
+  // 6b. FLOATING IN-WORLD SPEECH BUBBLES (e.g. Security Kaku reminders)
+  for (const bubble of speechBubbles) {
+    if (!bubble.text) continue;
+    ctx.save();
+    ctx.font = '700 11.5px "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif';
+    const bw = Math.max(88, ctx.measureText(bubble.text).width + 22);
+    const bh = 28;
+    const bx = bubble.x - bw / 2;
+    const by = bubble.y - 98 + Math.sin(time * 3.8) * 2.5;
+    const fill =
+      bubble.tone === 'warn'
+        ? '#FEF3C7'
+        : bubble.tone === 'cheer'
+          ? '#ECFDF5'
+          : '#FFFDF7';
+    const stroke =
+      bubble.tone === 'warn'
+        ? '#D97706'
+        : bubble.tone === 'cheer'
+          ? '#059669'
+          : '#1E3A5F';
+    const textCol =
+      bubble.tone === 'warn'
+        ? '#78350F'
+        : bubble.tone === 'cheer'
+          ? '#065F46'
+          : '#142030';
+
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = fill;
+    drawRoundedRect(ctx, bx, by, bw, bh, 9);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Pointer tail toward NPC head
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(bubble.x - 6, by + bh - 1);
+    ctx.lineTo(bubble.x + 6, by + bh - 1);
+    ctx.lineTo(bubble.x, by + bh + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bubble.x - 6, by + bh);
+    ctx.lineTo(bubble.x, by + bh + 7);
+    ctx.lineTo(bubble.x + 6, by + bh);
+    ctx.stroke();
+
+    ctx.fillStyle = textCol;
+    ctx.textAlign = 'center';
+    ctx.fillText(bubble.text, bubble.x, by + 18);
     ctx.restore();
   }
 

@@ -72,6 +72,7 @@ import {
   Particle,
   renderCampusWorld,
   RoamingPeer,
+  SpeechBubble,
   TapMarker,
 } from './game/renderer';
 import {
@@ -107,6 +108,7 @@ import { MapModal } from './components/MapModal';
 import { CampusMenuDrawer } from './components/CampusMenuDrawer';
 import { DayJourneyModal } from './components/DayJourneyModal';
 import { TeachingScenarioModal } from './components/TeachingScenarioModal';
+import { TeacherMiniGamesModal } from './components/TeacherMiniGamesModal';
 import {
   CanteenModal,
   CertificateModal,
@@ -156,6 +158,7 @@ import {
   isAssemblyTime,
   isCanteenOpen,
   isClassHours,
+  isCollegeOpen,
   isInsideCollegeCampus,
   normalizeGameMinutes,
 } from './game/dayCycle';
@@ -282,6 +285,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dayJourneyOpen, setDayJourneyOpen] = useState(false);
   const [scenarioOpen, setScenarioOpen] = useState(false);
+  const [teacherGamesOpen, setTeacherGamesOpen] = useState(false);
   const [scenariosDoneCount, setScenariosDoneCount] = useState<number>(() => {
     try {
       return Number(localStorage.getItem('bed_scenarios_done') || 0) || 0;
@@ -314,6 +318,15 @@ export default function App() {
   const [idCheckedToday, setIdCheckedToday] = useState<boolean>(false);
   const [breakfastDoneToday, setBreakfastDoneToday] = useState<boolean>(false);
   const [assemblyDoneToday, setAssemblyDoneToday] = useState<boolean>(false);
+  const uniformOnRef = useRef<boolean>(uniformOn);
+  const idCheckedTodayRef = useRef<boolean>(idCheckedToday);
+  const lastGateBlockToastRef = useRef<number>(0);
+  useEffect(() => {
+    uniformOnRef.current = uniformOn;
+  }, [uniformOn]);
+  useEffect(() => {
+    idCheckedTodayRef.current = idCheckedToday;
+  }, [idCheckedToday]);
   const [joyState, setJoyState] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const [clockMin, setClockMin] = useState<number>(() => save?.gameMinutes ?? 9 * 60 + 45);
   const gameMinutesRef = useRef<number>(save?.gameMinutes ?? 9 * 60 + 45);
@@ -1289,7 +1302,29 @@ export default function App() {
           sim.x = Math.max(96, Math.min(WORLD_WIDTH - 96, nextX));
         }
         if (isWalkable(sim.x, nextY, 15)) {
-          sim.y = Math.max(92, Math.min(WORLD_HEIGHT - 92, nextY));
+          const prevY = sim.y;
+          const clampedY = Math.max(92, Math.min(WORLD_HEIGHT - 92, nextY));
+          // Gentle physical gate check by Security Kaku when entering campus without uniform/ID
+          const tryingGateNorth =
+            prevY >= 1035 &&
+            clampedY < 1035 &&
+            sim.x > 1060 &&
+            sim.x < 1430 &&
+            isCollegeOpen(gameMinutesRef.current) &&
+            (!uniformOnRef.current || !idCheckedTodayRef.current);
+          if (tryingGateNorth) {
+            sim.y = 1038;
+            const nowMs = Date.now();
+            if (nowMs - lastGateBlockToastRef.current > 4500) {
+              lastGateBlockToastRef.current = nowMs;
+              const missingMsg = !uniformOnRef.current
+                ? 'Security Kaku: দাঁড়াও! আগে হোস্টেল থেকে কলেজ ড্রেস পরে এসো।'
+                : 'Security Kaku: দাঁড়াও! আগে গেটে আইডি কার্ড চেক করাও।';
+              showToast(missingMsg);
+            }
+          } else {
+            sim.y = clampedY;
+          }
         }
 
         // Facing direction
@@ -1676,6 +1711,37 @@ export default function App() {
           )
         : liveNpcsRef.current;
 
+      const speechBubbles: SpeechBubble[] = [];
+      const secNpc = npcsForRender.find((n) => n.id === 'security_kaku');
+      if (secNpc) {
+        if (securityEscortRef.current.active) {
+          speechBubbles.push({
+            x: secNpc.x,
+            y: secNpc.y,
+            text: curSave?.language === 'en' ? 'Closed! Go to Hostel →' : 'ছুটি! হস্টেলে যাও →',
+            tone: 'warn',
+          });
+        } else if (
+          sim.roomId === 'courtyard' &&
+          isCollegeOpen(gameMinutesRef.current) &&
+          (!uniformOnRef.current || !idCheckedTodayRef.current)
+        ) {
+          speechBubbles.push({
+            x: secNpc.x,
+            y: secNpc.y,
+            text: curSave?.language === 'en' ? 'Show Uniform & ID!' : 'ড্রেস ও আইডি দেখাও!',
+            tone: 'info',
+          });
+        } else if (sim.roomId === 'courtyard' && isAssemblyTime(gameMinutesRef.current)) {
+          speechBubbles.push({
+            x: secNpc.x,
+            y: secNpc.y,
+            text: curSave?.language === 'en' ? '10:40 Assembly Prayer!' : '১০:৪০ প্রার্থনায় যাও!',
+            tone: 'cheer',
+          });
+        }
+      }
+
       renderCampusWorld(
         ctx,
         vw,
@@ -1694,6 +1760,7 @@ export default function App() {
           avatarId: curSave?.avatarId,
           name: curSave?.playerName || '',
           currentRoomId: sim.roomId,
+          wearingUniform: uniformOnRef.current,
         },
         npcsForRender,
         curSave?.language || 'bn',
@@ -1708,7 +1775,8 @@ export default function App() {
         dustPuffsRef.current,
         floatingTextsRef.current,
         curSave?.weatherSeason || 'sunny',
-        curSave?.graphicsQuality || 'high'
+        curSave?.graphicsQuality || 'high',
+        speechBubbles
       );
 
       rafId = requestAnimationFrame(tick);
@@ -4403,6 +4471,7 @@ export default function App() {
         onToggleLanguage={toggleLanguage}
         onOpenDayJourney={() => setDayJourneyOpen(true)}
         onOpenScenario={() => setScenarioOpen(true)}
+        onOpenTeacherGames={() => setTeacherGamesOpen(true)}
       />
 
       {dayJourneyOpen && save && (
@@ -4461,6 +4530,29 @@ export default function App() {
             showToast(`+${xp} XP`);
           }}
           onClose={() => setScenarioOpen(false)}
+        />
+      )}
+
+      {teacherGamesOpen && save && (
+        <TeacherMiniGamesModal
+          language={save.language}
+          onReward={(xp, confidenceDelta) => {
+            let leveledUp = false;
+            updateSave((prev) => {
+              const nextXp = prev.xp + xp;
+              const nextLevel = computeLevelFromXp(nextXp);
+              if (nextLevel > prev.level) leveledUp = true;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: nextLevel,
+                confidence: Math.min(100, Math.max(20, prev.confidence + confidenceDelta)),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(`+${xp} XP`);
+          }}
+          onClose={() => setTeacherGamesOpen(false)}
         />
       )}
 
