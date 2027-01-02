@@ -3430,6 +3430,83 @@ export function renderCampusWorld(
         ctx.ellipse(bx + wing * 0.6, by, wing, 2.2, 0.3, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Graceful soaring birds across the open Courtyard sky
+      for (let k = 0; k < 3; k++) {
+        const bx = 660 + ((k * 340 + time * (32 + k * 7)) % 1260);
+        const by = 685 + k * 28 + Math.sin(time * 2.2 + k) * 9;
+        const flap = Math.sin(time * 7 + k * 1.9) * 5;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bx - 9, by + flap);
+        ctx.quadraticCurveTo(bx - 4, by - 5, bx, by);
+        ctx.quadraticCurveTo(bx + 4, by - 5, bx + 9, by + flap);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Gentle glowing fireflies (জোনাকি) drifting softly during dusk in Courtyard & 5 Villages
+    if (effectiveTimeOfDay === 'dusk') {
+      const fireflyZones: Array<[number, number]> = [
+        [740, 740], [880, 960], [1610, 750], [1740, 990],
+        [3380, 620], [3620, 880], [3480, 1080], [2680, 1080],
+      ];
+      for (let fi = 0; fi < fireflyZones.length; fi++) {
+        const [fx0, fy0] = fireflyZones[fi];
+        const fx = fx0 + Math.sin(time * 1.2 + fi * 1.7) * 42;
+        const fy = fy0 + Math.cos(time * 1.5 + fi * 2.3) * 28;
+        const pulse = 0.35 + Math.max(0, Math.sin(time * 4.2 + fi * 1.3)) * 0.65;
+        ctx.save();
+        const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 14);
+        fg.addColorStop(0, `rgba(254, 240, 138, ${pulse})`);
+        fg.addColorStop(1, 'rgba(163, 230, 53, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FEF9C3';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // 8b. FLICKERING BRASS DIYAS IN FRONT OF SARASWATI STATUE (Sunset/Dusk or Saraswati Puja!)
+  if (
+    effectiveTimeOfDay === 'sunset' ||
+    effectiveTimeOfDay === 'dusk' ||
+    festivalTheme === 'saraswati_puja'
+  ) {
+    const diyaCoords: Array<[number, number]> = [
+      [782, 830],
+      [812, 834],
+      [842, 834],
+      [872, 830],
+    ];
+    for (let di = 0; di < diyaCoords.length; di++) {
+      const [dx, dy] = diyaCoords[di];
+      const f = 0.85 + Math.sin(time * 11 + di * 2.1) * 0.15;
+      ctx.save();
+      const dg = ctx.createRadialGradient(dx, dy - 3, 1, dx, dy - 3, 22 * f);
+      dg.addColorStop(0, 'rgba(253, 224, 71, 0.7)');
+      dg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = dg;
+      ctx.beginPath();
+      ctx.arc(dx, dy - 3, 22 * f, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#92400E';
+      ctx.beginPath();
+      ctx.ellipse(dx, dy + 1, 5.5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.ellipse(dx, dy - 3, 2.2, 4.2 * f, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 

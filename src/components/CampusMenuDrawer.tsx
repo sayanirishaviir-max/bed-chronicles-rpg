@@ -11,11 +11,15 @@ import {
   FileSpreadsheet,
   Flower2,
   Gift,
+  GraduationCap,
   Heart,
   HeartHandshake,
+  IdCard,
   Layers,
   Map as MapIcon,
+  Megaphone,
   Mic,
+  PenTool,
   School,
   ScrollText,
   Settings,
@@ -64,6 +68,10 @@ interface CampusMenuDrawerProps {
   onOpenTeacherGames: () => void;
   onOpenBonds: () => void;
   onOpenMemoryAlbum: () => void;
+  onOpenIdCard: () => void;
+  onOpenBlackboard: () => void;
+  onOpenNoticeBoard: () => void;
+  onOpenConvocation: () => void;
 }
 
 interface MenuItemProps {
@@ -145,6 +153,10 @@ export function CampusMenuDrawer({
   onOpenTeacherGames,
   onOpenBonds,
   onOpenMemoryAlbum,
+  onOpenIdCard,
+  onOpenBlackboard,
+  onOpenNoticeBoard,
+  onOpenConvocation,
 }: CampusMenuDrawerProps) {
   if (!open) return null;
 
@@ -234,6 +246,14 @@ export function CampusMenuDrawer({
               </h3>
               <button
                 type="button"
+                onClick={() => run(onOpenIdCard)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
+              >
+                <IdCard className="h-3.5 w-3.5 text-[#B45309]" />
+                {bn ? 'আইডি কার্ড' : 'ID Card'}
+              </button>
+              <button
+                type="button"
                 onClick={() => run(onOpenProfile)}
                 className="text-xs font-semibold text-[#1E3A5F] hover:underline cursor-pointer"
               >
@@ -319,6 +339,25 @@ export function CampusMenuDrawer({
                 subtitle={bn ? 'খাতা দেখা, 5E পাঠ পরিকল্পনা ও মাইক্রো-টিচিং' : 'Copy check, 5E ordering & micro-teaching'}
                 onClick={() => run(onOpenTeacherGames)}
                 highlight
+              />
+              <MenuItem
+                icon={PenTool}
+                title={bn ? 'ব্ল্যাকবোর্ড চক ও ড্রয়িং গেম' : 'Chalkboard Studio'}
+                subtitle={bn ? 'চক ও ডাস্টার দিয়ে পাঠ এঁকে শেখাও' : 'Sketch & teach with chalk & eraser'}
+                onClick={() => run(onOpenBlackboard)}
+                highlight
+              />
+              <MenuItem
+                icon={Megaphone}
+                title={bn ? 'কলেজ নোটিশ বোর্ড' : 'Notice Board'}
+                subtitle={bn ? 'দৈনিক রুটিন, ঘোষণা ও বোনাস' : 'Daily timetable & bonus XP'}
+                onClick={() => run(onOpenNoticeBoard)}
+              />
+              <MenuItem
+                icon={GraduationCap}
+                title={bn ? 'সমাবর্তন মঞ্চ (Convocation)' : 'Convocation Stage'}
+                subtitle={bn ? 'ডিগ্রি সনদ ও প্রিন্সিপালের আশীর্বাদ' : 'Degree honors & stage ceremony'}
+                onClick={() => run(onOpenConvocation)}
               />
               <MenuItem
                 icon={Layers}

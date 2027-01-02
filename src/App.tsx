@@ -111,6 +111,10 @@ import { TeachingScenarioModal } from './components/TeachingScenarioModal';
 import { TeacherMiniGamesModal } from './components/TeacherMiniGamesModal';
 import { BondsModal } from './components/BondsModal';
 import { MemoryAlbumModal } from './components/MemoryAlbumModal';
+import { StudentIdCardModal } from './components/StudentIdCardModal';
+import { BlackboardStudioModal } from './components/BlackboardStudioModal';
+import { NoticeBoardModal } from './components/NoticeBoardModal';
+import { ConvocationModal } from './components/ConvocationModal';
 import { getNpcAmbientBubble } from './game/bondsData';
 import {
   CanteenModal,
@@ -291,6 +295,18 @@ export default function App() {
   const [teacherGamesOpen, setTeacherGamesOpen] = useState(false);
   const [bondsOpen, setBondsOpen] = useState(false);
   const [memoryAlbumOpen, setMemoryAlbumOpen] = useState(false);
+  const [idCardOpen, setIdCardOpen] = useState(false);
+  const [blackboardOpen, setBlackboardOpen] = useState(false);
+  const [noticeBoardOpen, setNoticeBoardOpen] = useState(false);
+  const [convocationOpen, setConvocationOpen] = useState(false);
+  const [dailyNoticeClaimedDate, setDailyNoticeClaimedDate] = useState<string>(() => {
+    try {
+      return localStorage.getItem('bed_notice_claimed_date') || '';
+    } catch {
+      return '';
+    }
+  });
+  const lastEmoteAtRef = useRef<number>(0);
   const [scenariosDoneCount, setScenariosDoneCount] = useState<number>(() => {
     try {
       return Number(localStorage.getItem('bed_scenarios_done') || 0) || 0;
@@ -1200,6 +1216,10 @@ export default function App() {
         setTeacherGamesOpen(false);
         setBondsOpen(false);
         setMemoryAlbumOpen(false);
+        setIdCardOpen(false);
+        setBlackboardOpen(false);
+        setNoticeBoardOpen(false);
+        setConvocationOpen(false);
         return;
       }
       if (isTyping) return;
@@ -1210,7 +1230,11 @@ export default function App() {
         scenarioOpen ||
         teacherGamesOpen ||
         bondsOpen ||
-        memoryAlbumOpen;
+        memoryAlbumOpen ||
+        idCardOpen ||
+        blackboardOpen ||
+        noticeBoardOpen ||
+        convocationOpen;
       if (overlayOpen) return;
 
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
@@ -1240,6 +1264,10 @@ export default function App() {
     teacherGamesOpen,
     bondsOpen,
     memoryAlbumOpen,
+    idCardOpen,
+    blackboardOpen,
+    noticeBoardOpen,
+    convocationOpen,
   ]);
 
   // Main 60fps Canvas Simulation & Render Loop
@@ -1908,6 +1936,13 @@ export default function App() {
     const sim = simRef.current;
     const wx = (sx - rect.width / 2) / sim.zoom + sim.camX;
     const wy = (sy - rect.height / 2) / sim.zoom + sim.camY;
+
+    // Did user tap right on the Courtyard physical Notice Board?
+    if (wx >= 950 && wx <= 1090 && wy >= 675 && wy <= 740) {
+      sfx.click();
+      setNoticeBoardOpen(true);
+      return;
+    }
 
     // Did user tap right on an NPC?
     for (const npc of liveNpcsRef.current) {
@@ -3378,6 +3413,57 @@ export default function App() {
         </div>
       )}
 
+      {/* Compact Interactive Emote & ID Card Bar (triggers warm NPC replies & bonds!) */}
+      {viewMode === '2d' && modal.type === 'none' && !menuOpen && (
+        <div className="fixed bottom-[98px] md:bottom-14 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full bg-[#13202D]/85 border border-[#D9A441]/55 px-2 py-1 shadow-lg backdrop-blur-sm">
+          {(
+            [
+              { emoji: '🙏', label: 'নমস্কার!', reply: '🙏 আশীর্বাদ!', aria: 'Namaskar' },
+              { emoji: '👋', label: 'হ্যালো!', reply: '👋 নমস্কার!', aria: 'Wave' },
+              { emoji: '😊', label: '😊', reply: '😊 দারুণ!', aria: 'Smile' },
+            ] as const
+          ).map((em) => (
+            <button
+              key={em.aria}
+              type="button"
+              aria-label={em.aria}
+              onClick={() => {
+                const now = Date.now();
+                const sim = simRef.current;
+                sfx.click();
+                spawnFloatingText(`${em.emoji} ${em.label}`, '#FDE68A', sim.x, sim.y - 74);
+                if (now - lastEmoteAtRef.current < 2600) return;
+                lastEmoteAtRef.current = now;
+                const nearby = liveNpcsRef.current.find(
+                  (n) => n.roomId === sim.roomId && Math.hypot(n.x - sim.x, n.y - sim.y) < 165
+                );
+                if (nearby) {
+                  sfx.correct();
+                  spawnFloatingText(em.reply, '#86EFAC', nearby.x, nearby.y - 84);
+                  addNpcBond(nearby.id, 4, nearby.x, nearby.y);
+                }
+              }}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/25 active:scale-95 text-base transition cursor-pointer"
+            >
+              {em.emoji}
+            </button>
+          ))}
+          <div className="h-5 w-px bg-white/20 mx-0.5" />
+          <button
+            type="button"
+            aria-label={save.language === 'bn' ? 'স্টুডেন্ট আইডি কার্ড' : 'Student ID Card'}
+            onClick={() => {
+              sfx.click();
+              setIdCardOpen(true);
+            }}
+            className="flex h-9 items-center gap-1 rounded-full bg-[#D9A441]/25 hover:bg-[#D9A441]/40 border border-[#D9A441]/60 px-2.5 text-[11px] font-bold text-[#FDE68A] cursor-pointer whitespace-nowrap"
+          >
+            <span>🪪</span>
+            <span>{save.language === 'bn' ? 'আইডি' : 'ID'}</span>
+          </button>
+        </div>
+      )}
+
       {/* Subtle Desktop Controls Hint (hidden in 3D mode where bottom dock lives) */}
       {viewMode === '2d' && modal.type === 'none' && (
         <div className="pointer-events-none hidden lg:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-10 items-center gap-3 rounded-lg bg-[#13202D]/80 border border-white/15 px-3.5 py-1.5 text-[11px] text-[#E2E8F0] font-mono-num">
@@ -4585,6 +4671,10 @@ export default function App() {
         onOpenTeacherGames={() => setTeacherGamesOpen(true)}
         onOpenBonds={() => setBondsOpen(true)}
         onOpenMemoryAlbum={() => setMemoryAlbumOpen(true)}
+        onOpenIdCard={() => setIdCardOpen(true)}
+        onOpenBlackboard={() => setBlackboardOpen(true)}
+        onOpenNoticeBoard={() => setNoticeBoardOpen(true)}
+        onOpenConvocation={() => setConvocationOpen(true)}
       />
 
       {dayJourneyOpen && save && (
@@ -4743,6 +4833,85 @@ export default function App() {
             showToast(label);
           }}
           onClose={() => setMemoryAlbumOpen(false)}
+        />
+      )}
+
+      {idCardOpen && save && (
+        <StudentIdCardModal
+          save={save}
+          language={save.language}
+          wearingUniform={uniformOn}
+          idCheckedToday={idCheckedToday}
+          onClose={() => setIdCardOpen(false)}
+        />
+      )}
+
+      {blackboardOpen && save && (
+        <BlackboardStudioModal
+          language={save.language}
+          onComplete={(xp, promptLabel) => {
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + xp) > snap.level : false;
+            updateSave((prev) => {
+              const nextXp = prev.xp + xp;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                confidence: Math.min(100, prev.confidence + 8),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(
+              leveledUp
+                ? `লেভেল আপ! ব্ল্যাকবোর্ড পাঠ: ${promptLabel} (+${xp} XP)`
+                : `ব্ল্যাকবোর্ড পাঠ উপস্থাপন: ${promptLabel} (+${xp} XP)`
+            );
+          }}
+          onClose={() => setBlackboardOpen(false)}
+        />
+      )}
+
+      {noticeBoardOpen && save && (
+        <NoticeBoardModal
+          save={save}
+          language={save.language}
+          clockMin={clockMin}
+          dailyClaimed={dailyNoticeClaimedDate === new Date().toISOString().slice(0, 10)}
+          onClaimDailyNotice={() => {
+            const todayKey = new Date().toISOString().slice(0, 10);
+            if (dailyNoticeClaimedDate === todayKey) return;
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + 25) > snap.level : false;
+            setDailyNoticeClaimedDate(todayKey);
+            try {
+              localStorage.setItem('bed_notice_claimed_date', todayKey);
+            } catch {
+              // ignore storage errors
+            }
+            updateSave((prev) => {
+              const nextXp = prev.xp + 25;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                confidence: Math.min(100, prev.confidence + 4),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(leveledUp ? 'লেভেল আপ! আজকের নোটিশ বোনাস (+25 XP)' : 'আজকের নোটিশ বোনাস (+25 XP)');
+          }}
+          onOpenTeacherGames={() => setTeacherGamesOpen(true)}
+          onOpenConvocation={() => setConvocationOpen(true)}
+          onClose={() => setNoticeBoardOpen(false)}
+        />
+      )}
+
+      {convocationOpen && save && (
+        <ConvocationModal
+          save={save}
+          language={save.language}
+          onClose={() => setConvocationOpen(false)}
         />
       )}
 
