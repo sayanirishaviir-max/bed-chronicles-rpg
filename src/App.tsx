@@ -115,6 +115,12 @@ import { StudentIdCardModal } from './components/StudentIdCardModal';
 import { BlackboardStudioModal } from './components/BlackboardStudioModal';
 import { NoticeBoardModal } from './components/NoticeBoardModal';
 import { ConvocationModal } from './components/ConvocationModal';
+import { SportsMiniGameModal } from './components/SportsMiniGameModal';
+import { AlpanaPujaModal } from './components/AlpanaPujaModal';
+import { MiniPaperSetterModal } from './components/MiniPaperSetterModal';
+import { ReportCardModal } from './components/ReportCardModal';
+import { HostelDecorModal } from './components/HostelDecorModal';
+import { QuickGuideCard } from './components/QuickGuideCard';
 import { getNpcAmbientBubble } from './game/bondsData';
 import {
   CanteenModal,
@@ -299,6 +305,13 @@ export default function App() {
   const [blackboardOpen, setBlackboardOpen] = useState(false);
   const [noticeBoardOpen, setNoticeBoardOpen] = useState(false);
   const [convocationOpen, setConvocationOpen] = useState(false);
+  const [sportsOpen, setSportsOpen] = useState(false);
+  const [alpanaOpen, setAlpanaOpen] = useState(false);
+  const [paperSetterOpen, setPaperSetterOpen] = useState(false);
+  const [reportCardOpen, setReportCardOpen] = useState(false);
+  const [hostelDecorOpen, setHostelDecorOpen] = useState(false);
+  const [quickGuideOpen, setQuickGuideOpen] = useState(false);
+  const [rideMode, setRideMode] = useState<'walk' | 'bicycle' | 'toto'>('walk');
   const [dailyNoticeClaimedDate, setDailyNoticeClaimedDate] = useState<string>(() => {
     try {
       return localStorage.getItem('bed_notice_claimed_date') || '';
@@ -341,6 +354,8 @@ export default function App() {
   const [assemblyDoneToday, setAssemblyDoneToday] = useState<boolean>(false);
   const uniformOnRef = useRef<boolean>(uniformOn);
   const idCheckedTodayRef = useRef<boolean>(idCheckedToday);
+  const rideModeRef = useRef<'walk' | 'bicycle' | 'toto'>(rideMode);
+  const ambientMusicOnRef = useRef<boolean>(Boolean(save?.ambientMusicOn));
   const lastGateBlockToastRef = useRef<number>(0);
   useEffect(() => {
     uniformOnRef.current = uniformOn;
@@ -348,6 +363,22 @@ export default function App() {
   useEffect(() => {
     idCheckedTodayRef.current = idCheckedToday;
   }, [idCheckedToday]);
+  useEffect(() => {
+    rideModeRef.current = rideMode;
+  }, [rideMode]);
+  useEffect(() => {
+    ambientMusicOnRef.current = Boolean(save?.ambientMusicOn);
+    if (!save?.ambientMusicOn || save?.muted) {
+      stopVandeMataram();
+    } else if (screen === 'PLAYING') {
+      startVandeMataram();
+    }
+  }, [save?.ambientMusicOn, save?.muted, screen]);
+  useEffect(() => {
+    if (screen === 'PLAYING' && save && !save.quickGuideSeen) {
+      setQuickGuideOpen(true);
+    }
+  }, [screen, save?.quickGuideSeen]);
   const [joyState, setJoyState] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const [clockMin, setClockMin] = useState<number>(() => save?.gameMinutes ?? 9 * 60 + 45);
   const gameMinutesRef = useRef<number>(save?.gameMinutes ?? 9 * 60 + 45);
@@ -753,7 +784,7 @@ export default function App() {
     showToast(`Daily Login Streak Day ${nextStreak}! (+30 XP · +15 Cr · +1 Hint)`);
   }, [portalMode, screen, save, updateSave, showToast]);
 
-  // STRICT ROOM-ONLY LIVE LECTURE AUDIO: auto-speaks inside Room 101 class OR any of the 7 lecture rooms, stops immediately on exit!
+  // Calm room entry: stop any active speech when leaving a room or muting (voice lectures play ON-DEMAND via the Listen button only!)
   useEffect(() => {
     if (portalMode !== 'student' || screen !== 'PLAYING' || !save || save.muted) {
       stopLectureSpeech();
@@ -765,74 +796,11 @@ export default function App() {
     const curRoom = save.currentRoomId;
     lastRoomIdForAudioRef.current = curRoom;
 
-    const inActiveClassroom = curRoom === 'room101' && save.bellPhase === 'class_active';
-    const roomLecture = ROOM_AUDIO_LECTURES[curRoom];
-
-    // Leaving a room immediately kills its lecture audio
     if (prevRoom && prevRoom !== curRoom) {
-      if (speakingTag.startsWith('room_live_') || speakingTag.startsWith('room_lecture_')) {
-        stopLectureSpeech();
-      }
+      stopLectureSpeech();
       roomLectureAutoPlayedKeyRef.current = '';
     }
-
-    if (!inActiveClassroom && !roomLecture) {
-      if (speakingTag.startsWith('room_live_') || speakingTag.startsWith('room_lecture_')) {
-        stopLectureSpeech();
-      }
-      return;
-    }
-
-    if (inActiveClassroom) {
-      const teacher =
-        CLASS_FACULTY_POOL.find((f) => f.id === save.currentClassTeacherId) || CLASS_FACULTY_POOL[0];
-      const playKey = `cls_${save.currentSemester || 1}_${save.classesDoneInSem || 0}_${teacher.id}`;
-      if (roomLectureAutoPlayedKeyRef.current !== playKey && modal.type === 'none') {
-        roomLectureAutoPlayedKeyRef.current = playKey;
-        const narration = [
-          `${teacher.name.bn} বলছেন। ${teacher.subject.bn}।`,
-          teacher.lecture.unitSummary.bn,
-          ...(teacher.lecture.learningObjectives?.length
-            ? ['আজকের শিক্ষণের লক্ষ্য।', ...teacher.lecture.learningObjectives.map((o, idx) => `${idx + 1}। ${o.bn}`)]
-            : []),
-          ...teacher.lecture.keyPoints.map((pt, idx) => `${idx + 1}। ${pt.bn}`),
-          ...(teacher.lecture.realExample ? [`বাস্তব উদাহরণ। ${teacher.lecture.realExample.bn}`] : []),
-          ...(teacher.lecture.examFocus ? [`পরীক্ষা ও ভাইভা ফোকাস। ${teacher.lecture.examFocus.bn}`] : []),
-          ...(teacher.lecture.summaryTakeaway ? [teacher.lecture.summaryTakeaway.bn] : []),
-        ].join(' ');
-        speakLecture(narration, `room_live_${teacher.id}`, 'bn', teacher.gender);
-      }
-      return;
-    }
-
-    if (roomLecture && modal.type === 'none') {
-      const sem = (save.currentSemester || 1) as Semester;
-      const roomFaculty = getSemesterRoomFacultyByRoomId(sem, curRoom);
-      const voiceGender = roomFaculty ? roomFaculty.gender : roomLecture.voiceGender;
-      const playKey = `rm_${curRoom}_s${sem}`;
-      if (roomLectureAutoPlayedKeyRef.current !== playKey) {
-        roomLectureAutoPlayedKeyRef.current = playKey;
-        speakLecture(
-          `${roomLecture.titleBn}। ${roomLecture.narration.bn}`,
-          `room_lecture_${curRoom}`,
-          'bn',
-          voiceGender
-        );
-      }
-    }
-  }, [
-    portalMode,
-    screen,
-    save?.currentRoomId,
-    save?.bellPhase,
-    save?.currentClassTeacherId,
-    save?.currentSemester,
-    save?.classesDoneInSem,
-    save?.muted,
-    save?.language,
-    modal.type,
-    speakingTag,
-  ]);
+  }, [portalMode, screen, save?.currentRoomId, save?.muted]);
 
   // Sync sim coordinates when entering PLAYING
   const syncSimToSave = useCallback((target: PlayerSave) => {
@@ -1220,6 +1188,11 @@ export default function App() {
         setBlackboardOpen(false);
         setNoticeBoardOpen(false);
         setConvocationOpen(false);
+        setSportsOpen(false);
+        setAlpanaOpen(false);
+        setPaperSetterOpen(false);
+        setReportCardOpen(false);
+        setHostelDecorOpen(false);
         return;
       }
       if (isTyping) return;
@@ -1234,7 +1207,12 @@ export default function App() {
         idCardOpen ||
         blackboardOpen ||
         noticeBoardOpen ||
-        convocationOpen;
+        convocationOpen ||
+        sportsOpen ||
+        alpanaOpen ||
+        paperSetterOpen ||
+        reportCardOpen ||
+        hostelDecorOpen;
       if (overlayOpen) return;
 
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
@@ -1268,6 +1246,11 @@ export default function App() {
     blackboardOpen,
     noticeBoardOpen,
     convocationOpen,
+    sportsOpen,
+    alpanaOpen,
+    paperSetterOpen,
+    reportCardOpen,
+    hostelDecorOpen,
   ]);
 
   // Main 60fps Canvas Simulation & Render Loop
@@ -1400,12 +1383,21 @@ export default function App() {
         iy /= mag;
       }
 
-      // Apply movement with clean axis-separated wall sliding (+ Shift sprint!)
+      // Apply movement with clean axis-separated wall sliding (+ Shift sprint + Outdoor Bicycle/Toto speed!)
       const staminaBoost = curSave && curSave.stamina < 15 ? 0.78 : 1;
       const isSprinting =
         keysRef.current.has('shift') && Boolean(curSave && curSave.stamina >= 15);
       const userSpeedMult = Math.min(2, Math.max(0.5, curSave?.moveSpeed ?? 1));
-      const moveSpeed = PLAYER_SPEED * staminaBoost * userSpeedMult * (isSprinting ? 1.38 : 1);
+      const curRoomDef = getRoomAt(sim.x, sim.y);
+      const rideSpeedMult = curRoomDef.isOutdoor
+        ? rideModeRef.current === 'toto'
+          ? 1.65
+          : rideModeRef.current === 'bicycle'
+            ? 1.45
+            : 1
+        : 1;
+      const moveSpeed =
+        PLAYER_SPEED * staminaBoost * userSpeedMult * rideSpeedMult * (isSprinting ? 1.38 : 1);
       sim.vx = ix * moveSpeed;
       sim.vy = iy * moveSpeed;
 
@@ -1564,26 +1556,59 @@ export default function App() {
         if (pt.y > 1120) pt.y = 650;
       }
 
-      // Classmates gather in Assembly Hall at 10:40 AM, sit in Room 101 during active classes, roam otherwise, and go home at 4:30 PM!
+      // Living Peer Daily Routine:
+      // 10:40–11:00 Assembly Hall • active class → Room 101 • 1:15–2:00 Lunch → Canteen/Courtyard • 3:30–4:30 → Sports/Library/Courtyard
       const isClassInSession = curSave?.bellPhase === 'class_active';
-      const inAssembly = isAssemblyTime(gameMinutesRef.current);
-      const studentsPresent = areCollegeNpcsOnCampus(gameMinutesRef.current);
+      const nowMin = gameMinutesRef.current;
+      const inAssembly = isAssemblyTime(nowMin);
+      const inLunchBreak = nowMin >= 13 * 60 + 15 && nowMin < 14 * 60;
+      const inAfternoonActivity = nowMin >= 15 * 60 + 30 && nowMin < 16 * 60 + 30;
+      const studentsPresent = areCollegeNpcsOnCampus(nowMin);
       const visiblePeers = studentsPresent ? roamingPeersRef.current : [];
+      const canteenRoom = getRoomById('canteen');
+      const sportsRoom = getRoomById('sports_ground');
+      const libraryRoom = getRoomById('library');
+      const courtyardRoom = getRoomById('courtyard');
       visiblePeers.forEach((peer, idx) => {
+        const steerToward = (tx: number, ty: number, face: Direction = 'up') => {
+          const dx = tx - peer.x;
+          const dy = ty - peer.y;
+          const dist = Math.hypot(dx, dy);
+          peer.x += dx * Math.min(1, dt * 3.8);
+          peer.y += dy * Math.min(1, dt * 3.8);
+          if (dist > 8) {
+            peer.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+            peer.walkPhase += dt * 7.2;
+          } else {
+            peer.facing = face;
+            peer.walkPhase = 0;
+          }
+        };
+
         if (inAssembly) {
           const col = idx % 5;
           const row = Math.floor(idx / 5) % 4;
-          const targetX = 940 + col * 80;
-          const targetY = 1920 + row * 48;
-          peer.x += (targetX - peer.x) * Math.min(1, dt * 4.5);
-          peer.y += (targetY - peer.y) * Math.min(1, dt * 4.5);
-          peer.facing = 'up';
-          peer.walkPhase = Math.hypot(targetX - peer.x, targetY - peer.y) > 8 ? dt * 6 : 0;
+          steerToward(940 + col * 80, 1920 + row * 48, 'up');
         } else if (isClassInSession) {
-          peer.x += (peer.seatX - peer.x) * Math.min(1, dt * 8);
-          peer.y += (peer.seatY - peer.y) * Math.min(1, dt * 8);
-          peer.facing = 'up';
-          peer.walkPhase = 0;
+          steerToward(peer.seatX, peer.seatY, 'up');
+        } else if (inLunchBreak && canteenRoom && courtyardRoom) {
+          if (idx % 2 === 0) {
+            const col = Math.floor(idx / 2) % 3;
+            const row = Math.floor(idx / 6) % 2;
+            steerToward(canteenRoom.x + 160 + col * 140, canteenRoom.y + 180 + row * 80, 'down');
+          } else {
+            const col = Math.floor(idx / 2) % 4;
+            steerToward(courtyardRoom.x + 360 + col * 140, courtyardRoom.y + 240 + (idx % 3) * 45, 'right');
+          }
+        } else if (inAfternoonActivity && sportsRoom && libraryRoom && courtyardRoom) {
+          const group = idx % 3;
+          if (group === 0) {
+            steerToward(sportsRoom.x + 180 + ((idx * 73) % 520), sportsRoom.y + 140 + ((idx * 41) % 160), 'right');
+          } else if (group === 1) {
+            steerToward(libraryRoom.x + 120 + ((idx * 57) % 280), libraryRoom.y + 180 + ((idx * 37) % 120), 'up');
+          } else {
+            steerToward(courtyardRoom.x + 260 + ((idx * 89) % 680), courtyardRoom.y + 180 + ((idx * 53) % 160), 'down');
+          }
         } else {
           peer.y += (peer.roamY - peer.y) * Math.min(1, dt * 5);
           peer.x += peer.speed * peer.dir * dt;
@@ -1697,15 +1722,15 @@ export default function App() {
         setNearestPeerId(closestPeerId);
       }
 
-      // National Flag Vande Mataram soft instrumental (cy_flag center ≈ 1489, 743 in courtyard)
+      // National Flag Vande Mataram soft instrumental (or continuous when user explicitly toggles Calm Flute ON)
       const flagDist = Math.hypot(sim.x - 1489, sim.y - 743);
       const canPlayFlagMusic =
-        sim.roomId === 'courtyard' &&
         !curSave?.muted &&
-        modalRef.current.type === 'none';
-      if (canPlayFlagMusic && flagDist < 128) {
+        modalRef.current.type === 'none' &&
+        (ambientMusicOnRef.current || sim.roomId === 'courtyard');
+      if (canPlayFlagMusic && (ambientMusicOnRef.current || flagDist < 128)) {
         startVandeMataram();
-      } else if (!canPlayFlagMusic || flagDist > 168) {
+      } else if (!canPlayFlagMusic || (!ambientMusicOnRef.current && flagDist > 168)) {
         stopVandeMataram();
       }
 
@@ -1899,6 +1924,9 @@ export default function App() {
           name: curSave?.playerName || '',
           currentRoomId: sim.roomId,
           wearingUniform: uniformOnRef.current,
+          rideMode: rideModeRef.current,
+          casualOutfitId: curSave?.casualOutfitId,
+          hostelDecorIds: curSave?.hostelDecorIds,
         },
         npcsForRender,
         curSave?.language || 'bn',
@@ -3461,6 +3489,43 @@ export default function App() {
             <span>🪪</span>
             <span>{save.language === 'bn' ? 'আইডি' : 'ID'}</span>
           </button>
+          <button
+            type="button"
+            aria-label={save.language === 'bn' ? 'হাঁটা / সাইকেল / টোটো বদলাও' : 'Toggle Walk / Bicycle / Toto'}
+            onClick={() => {
+              const next: 'walk' | 'bicycle' | 'toto' =
+                rideMode === 'walk' ? 'bicycle' : rideMode === 'bicycle' ? 'toto' : 'walk';
+              setRideMode(next);
+              sfx.correct();
+              const label =
+                next === 'bicycle'
+                  ? '🚲 সাইকেল মোড চালু! (বাইরে দ্রুত চলবে)'
+                  : next === 'toto'
+                    ? '🛺 টোটো রাইড চালু! (বালুঘাটা রোডে +দ্রুত গতি)'
+                    : '🚶 হাঁটার মোড চালু!';
+              showToast(label);
+            }}
+            className={`flex h-9 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+              rideMode === 'walk'
+                ? 'bg-white/10 hover:bg-white/20 border-white/20 text-white'
+                : 'bg-[#15803D]/85 hover:bg-[#166534] border-[#86EFAC]/70 text-[#FEF08A]'
+            }`}
+          >
+            <span>{rideMode === 'bicycle' ? '🚲' : rideMode === 'toto' ? '🛺' : '🚶'}</span>
+            <span className="hidden sm:inline">
+              {rideMode === 'bicycle'
+                ? save.language === 'bn'
+                  ? 'সাইকেল'
+                  : 'Bike'
+                : rideMode === 'toto'
+                  ? save.language === 'bn'
+                    ? 'টোটো'
+                    : 'Toto'
+                  : save.language === 'bn'
+                    ? 'রাইড'
+                    : 'Ride'}
+            </span>
+          </button>
         </div>
       )}
 
@@ -4675,6 +4740,17 @@ export default function App() {
         onOpenBlackboard={() => setBlackboardOpen(true)}
         onOpenNoticeBoard={() => setNoticeBoardOpen(true)}
         onOpenConvocation={() => setConvocationOpen(true)}
+        onOpenSports={() => setSportsOpen(true)}
+        onOpenAlpana={() => setAlpanaOpen(true)}
+        onOpenPaperSetter={() => setPaperSetterOpen(true)}
+        onOpenReportCard={() => setReportCardOpen(true)}
+        onOpenHostelDecor={() => setHostelDecorOpen(true)}
+        onToggleAmbientMusic={() => {
+          const next = !save.ambientMusicOn;
+          updateSave((prev) => ({ ...prev, ambientMusicOn: next }));
+          showToast(next ? 'শান্ত বাঁশির সুর চালু হয়েছে ♪' : 'বাঁশির সুর বন্ধ করা হলো');
+        }}
+        onOpenQuickGuide={() => setQuickGuideOpen(true)}
       />
 
       {dayJourneyOpen && save && (
@@ -4912,6 +4988,123 @@ export default function App() {
           save={save}
           language={save.language}
           onClose={() => setConvocationOpen(false)}
+        />
+      )}
+
+      {sportsOpen && save && (
+        <SportsMiniGameModal
+          language={save.language}
+          bestScore={save.sportsBestScore || 0}
+          onReward={(xp, staminaGain, labelBn, newScore) => {
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + xp) > snap.level : false;
+            updateSave((prev) => {
+              const nextXp = prev.xp + xp;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                stamina: Math.min(prev.maxStamina, prev.stamina + staminaGain),
+                sportsBestScore: Math.max(prev.sportsBestScore || 0, newScore),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(leveledUp ? `লেভেল আপ! ${labelBn} (+${xp} XP)` : `${labelBn} (+${xp} XP)`);
+          }}
+          onClose={() => setSportsOpen(false)}
+        />
+      )}
+
+      {alpanaOpen && save && (
+        <AlpanaPujaModal
+          language={save.language}
+          offeringsCount={save.alpanaOfferings || 0}
+          onOfferPuja={(xp) => {
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + xp) > snap.level : false;
+            updateSave((prev) => {
+              const nextXp = prev.xp + xp;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                alpanaDone: true,
+                alpanaOfferings: (prev.alpanaOfferings || 0) + 1,
+                confidence: Math.min(100, prev.confidence + 6),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(
+              leveledUp
+                ? `লেভেল আপ! সরস্বতী পূজায় পুষ্পাঞ্জলি সম্পন্ন (+${xp} XP)`
+                : `পুষ্পাঞ্জলি ও আলপনা সম্পন্ন! (+${xp} XP)`
+            );
+          }}
+          onClose={() => setAlpanaOpen(false)}
+        />
+      )}
+
+      {paperSetterOpen && save && (
+        <MiniPaperSetterModal
+          language={save.language}
+          onReward={(xp, labelBn) => {
+            const snap = saveRef.current;
+            const leveledUp = snap ? computeLevelFromXp(snap.xp + xp) > snap.level : false;
+            updateSave((prev) => {
+              const nextXp = prev.xp + xp;
+              return {
+                ...prev,
+                xp: nextXp,
+                level: computeLevelFromXp(nextXp),
+                customPapersCount: (prev.customPapersCount || 0) + 1,
+                confidence: Math.min(100, prev.confidence + 5),
+              };
+            });
+            if (leveledUp) sfx.levelUp();
+            showToast(leveledUp ? `লেভেল আপ! ${labelBn} (+${xp} XP)` : `${labelBn} সম্পন্ন (+${xp} XP)`);
+          }}
+          onClose={() => setPaperSetterOpen(false)}
+        />
+      )}
+
+      {reportCardOpen && save && (
+        <ReportCardModal
+          save={save}
+          language={save.language}
+          onClose={() => setReportCardOpen(false)}
+        />
+      )}
+
+      {hostelDecorOpen && save && (
+        <HostelDecorModal
+          save={save}
+          language={save.language}
+          onBuyDecor={(id, cost, labelBn) => {
+            updateSave((prev) => {
+              const owned = prev.hostelDecorIds || [];
+              if (owned.includes(id) || prev.credits < cost) return prev;
+              return {
+                ...prev,
+                credits: prev.credits - cost,
+                hostelDecorIds: [...owned, id],
+              };
+            });
+            showToast(`হস্টেল রুমে বসানো হলো: ${labelBn}`);
+          }}
+          onSelectOutfit={(outfitId, labelBn) => {
+            updateSave((prev) => ({ ...prev, casualOutfitId: outfitId }));
+            showToast(`পোশাকের রঙ পরিবর্তন: ${labelBn}`);
+          }}
+          onClose={() => setHostelDecorOpen(false)}
+        />
+      )}
+
+      {quickGuideOpen && viewMode === '2d' && modal.type === 'none' && !menuOpen && (
+        <QuickGuideCard
+          onDismiss={() => {
+            setQuickGuideOpen(false);
+            updateSave((prev) => ({ ...prev, quickGuideSeen: true }));
+          }}
         />
       )}
 

@@ -8,18 +8,23 @@ import {
   ClipboardCheck,
   ClipboardList,
   CloudRain,
+  Compass,
   FileSpreadsheet,
+  FileText,
   Flower2,
   Gift,
   GraduationCap,
   Heart,
   HeartHandshake,
   IdCard,
+  Lamp,
   Layers,
   Map as MapIcon,
   Megaphone,
   Mic,
+  Music,
   PenTool,
+  Printer,
   School,
   ScrollText,
   Settings,
@@ -72,6 +77,13 @@ interface CampusMenuDrawerProps {
   onOpenBlackboard: () => void;
   onOpenNoticeBoard: () => void;
   onOpenConvocation: () => void;
+  onOpenSports: () => void;
+  onOpenAlpana: () => void;
+  onOpenPaperSetter: () => void;
+  onOpenReportCard: () => void;
+  onOpenHostelDecor: () => void;
+  onToggleAmbientMusic: () => void;
+  onOpenQuickGuide: () => void;
 }
 
 interface MenuItemProps {
@@ -157,6 +169,13 @@ export function CampusMenuDrawer({
   onOpenBlackboard,
   onOpenNoticeBoard,
   onOpenConvocation,
+  onOpenSports,
+  onOpenAlpana,
+  onOpenPaperSetter,
+  onOpenReportCard,
+  onOpenHostelDecor,
+  onToggleAmbientMusic,
+  onOpenQuickGuide,
 }: CampusMenuDrawerProps) {
   if (!open) return null;
 
@@ -360,6 +379,19 @@ export function CampusMenuDrawer({
                 onClick={() => run(onOpenConvocation)}
               />
               <MenuItem
+                icon={FileText}
+                title={bn ? 'প্রশ্নপত্র তৈরি (Paper Setter)' : 'Mini Paper Setter'}
+                subtitle={bn ? 'ব্লুমস ট্যাক্সোনমিতে প্রশ্ন সাজাও ও ফিডব্যাক পাও' : 'Design Bloom’s quiz & get feedback'}
+                onClick={() => run(onOpenPaperSetter)}
+                highlight
+              />
+              <MenuItem
+                icon={Printer}
+                title={bn ? 'রিপোর্ট কার্ড ও মার্কশিট' : 'Report Card & Marksheet'}
+                subtitle={bn ? '৪ সেমিস্টারের প্রিন্টযোগ্য ফলাফল ও PDF' : 'Printable 4-semester marksheet'}
+                onClick={() => run(onOpenReportCard)}
+              />
+              <MenuItem
                 icon={Layers}
                 title={bn ? 'স্টাডি ল্যাব ও ফ্ল্যাশকার্ড' : 'Study Lab & Flashcards'}
                 subtitle={bn ? 'মজার কুইজ ও কার্ড উল্টে শিখো' : 'Quick quizzes & flip flashcards'}
@@ -448,6 +480,27 @@ export function CampusMenuDrawer({
                 onClick={() => run(onOpenHostel)}
               />
               <MenuItem
+                icon={Lamp}
+                title={bn ? 'হস্টেল সাজানো ও পোশাক' : 'Hostel Decor & Outfits'}
+                subtitle={bn ? 'ল্যাম্প, গাছ, পোস্টার ও উৎসবের পোশাক বদলাও' : 'Decorate room & change casual outfit'}
+                onClick={() => run(onOpenHostelDecor)}
+                highlight
+              />
+              <MenuItem
+                icon={Trophy}
+                title={bn ? 'খেলার মাঠ: ক্রিকেট ও পেনাল্টি' : 'Sports Mini-Games'}
+                subtitle={bn ? 'ছক্কা ক্রিকেট ও ফুটবল পেনাল্টি শ্যুটআউট' : 'Cricket timing & penalty shootouts'}
+                onClick={() => run(onOpenSports)}
+                highlight
+              />
+              <MenuItem
+                icon={Flower2}
+                title={bn ? 'আলপনা আঁকা ও পুষ্পাঞ্জলি' : 'Alpana & Saraswati Puja'}
+                subtitle={bn ? '৮-ভাঁজের সুন্দর আলপনা এঁকে অঞ্জলি দাও' : '8-fold symmetrical mandala & offering'}
+                onClick={() => run(onOpenAlpana)}
+                highlight
+              />
+              <MenuItem
                 icon={HeartHandshake}
                 title={bn ? 'গ্রাম সচেতনতা (আউটরিচ)' : 'Village Outreach'}
                 subtitle={bn ? 'মণিরামপুর ও আশপাশের ৫টি গ্রামে সেবা' : 'Community service in nearby villages'}
@@ -507,6 +560,22 @@ export function CampusMenuDrawer({
                 title={bn ? `আবহাওয়া: ${isMonsoon ? 'বর্ষাকাল' : 'রোদেলা'}` : `Weather: ${isMonsoon ? 'Monsoon' : 'Sunny'}`}
                 subtitle={bn ? 'ট্যাপ করে ঋতু বদলাও' : 'Tap to switch season'}
                 onClick={() => run(onToggleWeather)}
+              />
+              <MenuItem
+                icon={Music}
+                title={
+                  bn
+                    ? `শান্ত বাঁশির সুর: ${save.ambientMusicOn ? 'চালু' : 'বন্ধ'}`
+                    : `Calm Flute Music: ${save.ambientMusicOn ? 'ON' : 'OFF'}`
+                }
+                subtitle={bn ? 'ঐচ্ছিক মৃদু রাগ দেশ আবহসঙ্গীত' : 'Optional soft Raag Desh flute'}
+                onClick={() => run(onToggleAmbientMusic)}
+              />
+              <MenuItem
+                icon={Compass}
+                title={bn ? 'দ্রুত নির্দেশিকা (৩ ধাপ)' : 'Quick Start Guide'}
+                subtitle={bn ? 'নতুনদের জন্য খেলার সহজ ৩টি নিয়ম' : '3 easy tips to explore campus'}
+                onClick={() => run(onOpenQuickGuide)}
               />
               <MenuItem
                 icon={FileSpreadsheet}

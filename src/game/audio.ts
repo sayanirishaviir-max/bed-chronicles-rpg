@@ -485,7 +485,7 @@ export function speakLecture(
   if (isMuted || !isVoiceEnabled || typeof window === 'undefined') return false;
   stopLectureSpeech();
 
-  const cleaned = truncateAtSentenceBoundary(cleanTextForSoftSpeech(text), 1850);
+  const cleaned = truncateAtSentenceBoundary(cleanTextForSoftSpeech(text), 650);
   if (!cleaned) return false;
 
   const reqId = ++speechRequestId;
@@ -529,16 +529,12 @@ export function speakLecture(
       if (activeTtsAbort === controller) activeTtsAbort = null;
       if (reqId !== speechRequestId) return;
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      // Autoplay block on silent room entry should simply clear speaking state cleanly
-      if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        if (currentSpeechTag === tag) {
-          currentSpeechTag = '';
-          notifySpeechListeners();
-        }
-        return;
+      // Do NOT fall back to harsh robotic OS speechSynthesis — simply clear speaking state cleanly!
+      if (currentSpeechTag === tag) {
+        currentSpeechTag = '';
+        notifySpeechListeners();
       }
-      console.warn('[Audio] Falling back to browser Bengali TTS:', err);
-      speakWithBrowserFallback(cleaned, tag, gender, reqId, onEnd);
+      console.warn('[Audio] Studio TTS unavailable, skipping robotic browser voice:', err);
     });
 
   return true;
@@ -1043,8 +1039,8 @@ export function updateWorldAmbience(opts: {
   if (!audioCtx || !ambRunning) return;
   const now = audioCtx.currentTime;
   const active = !isMuted && isSfxEnabled;
-  const windLevel = active ? (opts.insideBuilding ? 0.008 : 0.028) : 0.0001;
-  const roadLevel = active ? (opts.insideBuilding ? 0.006 : 0.012 + opts.roadProximity * 0.068) : 0.0001;
+  const windLevel = active ? (opts.insideBuilding ? 0.002 : 0.018) : 0.0001;
+  const roadLevel = active ? (opts.insideBuilding ? 0.001 : 0.008 + opts.roadProximity * 0.036) : 0.0001;
   ambWindGain?.gain.setTargetAtTime(windLevel, now, 0.35);
   ambRoadGain?.gain.setTargetAtTime(roadLevel, now, 0.25);
 }

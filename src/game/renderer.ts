@@ -26,6 +26,9 @@ export interface RenderPlayerState {
   name: string;
   currentRoomId: string;
   wearingUniform?: boolean;
+  rideMode?: 'walk' | 'bicycle' | 'toto';
+  casualOutfitId?: 'default' | 'teal_kurta' | 'crimson_fest' | 'sage_cotton' | 'royal_indigo';
+  hostelDecorIds?: string[];
 }
 
 export interface SpeechBubble {
@@ -2341,6 +2344,72 @@ export function renderCampusWorld(
       ctx.lineWidth = 6;
       ctx.strokeRect(room.x + 8, room.y + 8, room.w - 16, room.h - 16);
     }
+
+    // Owned personal Hostel Room Decor items rendered visibly inside hostel_room
+    if (room.id === 'hostel_room' && player.hostelDecorIds && player.hostelDecorIds.length > 0) {
+      const ownedDecor = new Set(player.hostelDecorIds);
+      if (ownedDecor.has('poster')) {
+        // Framed inspirational quote poster on top wall
+        ctx.save();
+        ctx.fillStyle = '#451A03';
+        drawRoundedRect(ctx, 2714, 74, 68, 34, 4);
+        ctx.fill();
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(2719, 79, 58, 24);
+        ctx.fillStyle = '#991B1B';
+        ctx.font = 'bold 9px "Noto Sans Bengali", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('উত্তিষ্ঠত!', 2748, 95);
+        ctx.restore();
+      }
+      if (ownedDecor.has('bonsai')) {
+        // Decorative indoor potted bonsai plant
+        ctx.save();
+        ctx.fillStyle = '#9A3412';
+        ctx.beginPath();
+        ctx.ellipse(2738, 146, 12, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#15803D';
+        ctx.beginPath();
+        ctx.arc(2734, 134, 9, 0, Math.PI * 2);
+        ctx.arc(2744, 132, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4ADE80';
+        ctx.beginPath();
+        ctx.arc(2738, 128, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (ownedDecor.has('lamp')) {
+        // Warm study table brass lamp with subtle glow
+        ctx.save();
+        const lg = ctx.createRadialGradient(2844, 124, 2, 2844, 124, 46);
+        lg.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        lg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(2844, 124, 46, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#D97706';
+        ctx.fillRect(2840, 118, 8, 10);
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(2844, 115, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (ownedDecor.has('books')) {
+        // Neat stack of colorful B.Ed. reference books on right side of study desk
+        ctx.save();
+        ctx.fillStyle = '#1E3A8A';
+        ctx.fillRect(2928, 118, 22, 6);
+        ctx.fillStyle = '#991B1B';
+        ctx.fillRect(2930, 112, 20, 6);
+        ctx.fillStyle = '#065F46';
+        ctx.fillRect(2929, 106, 18, 6);
+        ctx.restore();
+      }
+    }
   }
 
   // Garden connector walkway bridging Balughata Road south gate cleanly down to South Promenade / Sports Ground
@@ -2981,6 +3050,16 @@ export function renderCampusWorld(
   }
 
   const basePlayerAppearance = getPlayerAppearance(player.gender, player.avatarId);
+  const casualColorMap: Record<string, { top: string; accent: string }> = {
+    teal_kurta: { top: '#0F766E', accent: '#99F6E4' },
+    crimson_fest: { top: '#991B1B', accent: '#FDE68A' },
+    sage_cotton: { top: '#3F6212', accent: '#ECFCCB' },
+    royal_indigo: { top: '#1E3A8A', accent: '#BFDBFE' },
+  };
+  const casualOverride =
+    !player.wearingUniform && player.casualOutfitId && casualColorMap[player.casualOutfitId]
+      ? casualColorMap[player.casualOutfitId]
+      : null;
   const playerAppearance: CharacterAppearance = player.wearingUniform
     ? {
         ...basePlayerAppearance,
@@ -2990,18 +3069,96 @@ export function renderCampusWorld(
         outfit: player.gender === 'female' ? 'kurti_dupatta' : 'shirt_pants',
         hasLanyard: true,
       }
-    : basePlayerAppearance;
+    : casualOverride
+      ? {
+          ...basePlayerAppearance,
+          top: casualOverride.top,
+          accent: casualOverride.accent,
+        }
+      : basePlayerAppearance;
   const playerMoved = Math.hypot(player.vx, player.vy) > 5;
+  const pRoomForRide = ROOMS.find(
+    (r) => player.x >= r.x && player.x <= r.x + r.w && player.y >= r.y && player.y <= r.y + r.h
+  );
+  const activeRide =
+    pRoomForRide?.isOutdoor && player.rideMode && player.rideMode !== 'walk'
+      ? player.rideMode
+      : null;
   renderQueue.push({
     y: player.y + 4,
     draw: () => {
+      // Draw Bicycle or local green-gold Toto beneath player when riding outdoors!
+      if (activeRide === 'bicycle') {
+        const horiz = player.facing === 'left' || player.facing === 'right';
+        ctx.save();
+        ctx.translate(player.x, player.y + 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, horiz ? 26 : 12, horiz ? 8 : 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Tires
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 3.5;
+        if (horiz) {
+          ctx.beginPath();
+          ctx.ellipse(-18, 2, 10, 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(18, 2, 10, 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // Metallic frame
+          ctx.strokeStyle = '#DC2626';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-18, 2);
+          ctx.lineTo(0, -10);
+          ctx.lineTo(18, 2);
+          ctx.moveTo(0, -10);
+          ctx.lineTo(12, -22);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(-3, -24, 6, 14);
+          ctx.fillRect(-3, 4, 6, 14);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-14, -18);
+          ctx.lineTo(14, -18);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (activeRide === 'toto') {
+        ctx.save();
+        ctx.translate(player.x, player.y + 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.30)';
+        drawRoundedRect(ctx, -30, -14, 60, 28, 8);
+        ctx.fill();
+        ctx.fillStyle = '#15803D';
+        drawRoundedRect(ctx, -28, -18, 56, 26, 7);
+        ctx.fill();
+        ctx.strokeStyle = '#064E3B';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Golden canopy frame accent
+        ctx.fillStyle = '#FACC15';
+        drawRoundedRect(ctx, -22, -14, 44, 18, 5);
+        ctx.fill();
+        // Front headlight dots
+        const lx = player.facing === 'left' ? -29 : 25;
+        ctx.fillStyle = '#FEF9C3';
+        ctx.fillRect(lx, -12, 4, 5);
+        ctx.fillRect(lx, -3, 4, 5);
+        ctx.restore();
+      }
+
       drawCharacter(
         ctx,
         player.x,
-        player.y,
+        activeRide === 'toto' ? player.y - 8 : player.y,
         player.facing,
         player.walkPhase,
-        playerMoved,
+        activeRide ? false : playerMoved,
         playerAppearance,
         player.name,
         '#D9A441',

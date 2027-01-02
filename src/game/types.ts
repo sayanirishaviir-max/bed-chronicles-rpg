@@ -323,6 +323,13 @@ export interface PlayerSave {
   npcBonds?: Record<string, number>;
   claimedMemoryIds?: string[];
   scrapbookNotes?: Array<{ id: string; date: string; text: string }>;
+  hostelDecorIds?: string[];
+  casualOutfitId?: 'default' | 'teal_kurta' | 'crimson_fest' | 'sage_cotton' | 'royal_indigo';
+  ambientMusicOn?: boolean;
+  quickGuideSeen?: boolean;
+  customPapersCount?: number;
+  sportsBestScore?: number;
+  alpanaOfferings?: number;
 }
 
 export type ControlMode = 'joystick' | 'dpad' | 'tap' | 'keyboard';

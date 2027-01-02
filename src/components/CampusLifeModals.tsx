@@ -84,17 +84,9 @@ export function ClassSessionModal({
 
   const lectureTag = `class_lecture_${teacher.id}`;
   const lectureNarration = [
-    `${teacher.name.bn} বলছেন। ${teacher.subject.bn}।`,
+    `${teacher.name.bn} বলছেন, আজকের বিষয় ${teacher.subject.bn}।`,
     teacher.lecture.unitSummary.bn,
-    ...(teacher.lecture.learningObjectives?.length
-      ? ['আজকের শিক্ষণের লক্ষ্য।', ...teacher.lecture.learningObjectives.map((o, i) => `${i + 1}। ${o.bn}`)]
-      : []),
-    'মূল ধারণাগুলো হলো।',
-    ...teacher.lecture.keyPoints.map((pt, i) => `${i + 1}। ${pt.bn}`),
-    ...(teacher.lecture.realExample ? [`বাস্তব উদাহরণ। ${teacher.lecture.realExample.bn}`] : []),
-    ...(teacher.lecture.examFocus ? [`পরীক্ষা ও ভাইভা ফোকাস। ${teacher.lecture.examFocus.bn}`] : []),
-    teacher.lecture.classroomTip.bn,
-    ...(teacher.lecture.summaryTakeaway ? [teacher.lecture.summaryTakeaway.bn] : []),
+    teacher.lecture.summaryTakeaway ? teacher.lecture.summaryTakeaway.bn : teacher.lecture.classroomTip.bn,
   ].join(' ');
 
   const handleToggleLectureAudio = () => {
